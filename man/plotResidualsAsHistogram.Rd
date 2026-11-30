@@ -19,18 +19,18 @@ A ggplot object for the histogram plot.
 This function generates histogram plots of the residuals to visualize their distribution for a single outputPathId.
 }
 \seealso{
-Other plotting: 
-\code{\link{defaultColorsParameterPlots}()},
-\code{\link{plotBestVsStartParameter}()},
-\code{\link{plotConvergence}()},
-\code{\link{plotCorrelations}()},
-\code{\link{plotDistributions}()},
-\code{\link{plotParameterLimits}()},
-\code{\link{plotParameterValuesVsPrior}()},
-\code{\link{plotPredictedVsObserved}()},
-\code{\link{plotPredictedVsTime}()},
-\code{\link{plotResidualsAsQQ}()},
-\code{\link{plotResidualsDistribution}()},
-\code{\link{plotResidualsVsTime}()}
+Other plotting:
+\code{\link[=defaultColorsParameterPlots]{defaultColorsParameterPlots()}},
+\code{\link[=plotBestVsStartParameter]{plotBestVsStartParameter()}},
+\code{\link[=plotConvergence]{plotConvergence()}},
+\code{\link[=plotCorrelations]{plotCorrelations()}},
+\code{\link[=plotDistributions]{plotDistributions()}},
+\code{\link[=plotParameterLimits]{plotParameterLimits()}},
+\code{\link[=plotParameterValuesVsPrior]{plotParameterValuesVsPrior()}},
+\code{\link[=plotPredictedVsObserved]{plotPredictedVsObserved()}},
+\code{\link[=plotPredictedVsTime]{plotPredictedVsTime()}},
+\code{\link[=plotResidualsAsQQ]{plotResidualsAsQQ()}},
+\code{\link[=plotResidualsDistribution]{plotResidualsDistribution()}},
+\code{\link[=plotResidualsVsTime]{plotResidualsVsTime()}}
 }
 \concept{plotting}

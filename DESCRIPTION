@@ -19,6 +19,7 @@ Imports:
     ospsuite.utils,
     data.table,
     checkmate,
+    tictoc,
     fs,
     dplyr,
     tidyr
@@ -38,4 +39,4 @@ Suggests:
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 LazyData: true
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.1

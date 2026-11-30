@@ -32,18 +32,18 @@ This function checks the convergence of model parameters by reading a data.table
 containing convergence data and visualizing the results using ggplot2.
 }
 \seealso{
-Other plotting: 
-\code{\link{defaultColorsParameterPlots}()},
-\code{\link{plotBestVsStartParameter}()},
-\code{\link{plotCorrelations}()},
-\code{\link{plotDistributions}()},
-\code{\link{plotParameterLimits}()},
-\code{\link{plotParameterValuesVsPrior}()},
-\code{\link{plotPredictedVsObserved}()},
-\code{\link{plotPredictedVsTime}()},
-\code{\link{plotResidualsAsHistogram}()},
-\code{\link{plotResidualsAsQQ}()},
-\code{\link{plotResidualsDistribution}()},
-\code{\link{plotResidualsVsTime}()}
+Other plotting:
+\code{\link[=defaultColorsParameterPlots]{defaultColorsParameterPlots()}},
+\code{\link[=plotBestVsStartParameter]{plotBestVsStartParameter()}},
+\code{\link[=plotCorrelations]{plotCorrelations()}},
+\code{\link[=plotDistributions]{plotDistributions()}},
+\code{\link[=plotParameterLimits]{plotParameterLimits()}},
+\code{\link[=plotParameterValuesVsPrior]{plotParameterValuesVsPrior()}},
+\code{\link[=plotPredictedVsObserved]{plotPredictedVsObserved()}},
+\code{\link[=plotPredictedVsTime]{plotPredictedVsTime()}},
+\code{\link[=plotResidualsAsHistogram]{plotResidualsAsHistogram()}},
+\code{\link[=plotResidualsAsQQ]{plotResidualsAsQQ()}},
+\code{\link[=plotResidualsDistribution]{plotResidualsDistribution()}},
+\code{\link[=plotResidualsVsTime]{plotResidualsVsTime()}}
 }
 \concept{plotting}

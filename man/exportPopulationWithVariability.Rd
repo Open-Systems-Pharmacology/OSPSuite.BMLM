@@ -36,7 +36,7 @@ according to the distributions defined in a variability sheet. Parameters with t
 parameter group are strictly correlated.
 }
 \seealso{
-Other export: 
-\code{\link{exportOptimizedPopulation}()}
+Other export:
+\code{\link[=exportOptimizedPopulation]{exportOptimizedPopulation()}}
 }
 \concept{export}

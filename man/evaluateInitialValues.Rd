@@ -19,9 +19,9 @@ This function evaluates initial values for a given project configuration by runn
 It logs the progress and results to both the console and a designated log file.
 }
 \seealso{
-Other optimization: 
-\code{\link{calculateLogLikelihood}()},
-\code{\link{optimizeParameters}()},
-\code{\link{processScenario}()}
+Other optimization:
+\code{\link[=calculateLogLikelihood]{calculateLogLikelihood()}},
+\code{\link[=optimizeParameters]{optimizeParameters()}},
+\code{\link[=processScenario]{processScenario()}}
 }
 \concept{optimization}

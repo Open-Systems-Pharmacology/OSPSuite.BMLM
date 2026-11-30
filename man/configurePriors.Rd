@@ -20,12 +20,11 @@ NULL (invisible).
 This function configures priors based on the project configuration and observed data.
 }
 \seealso{
-Other configuration: 
-\code{\link{addBMLMPConfiguration}()},
-\code{\link{addBMLMWorkflowTemplate}()},
-\code{\link{convertVersionBMLM}()},
-\code{\link{getCurrentConfigTable}()},
-\code{\link{loadListsForRun}()},
-\code{\link{readIdentificationParameterFromSnapshot}()}
+Other configuration:
+\code{\link[=addBMLMPConfiguration]{addBMLMPConfiguration()}},
+\code{\link[=addBMLMWorkflowTemplate]{addBMLMWorkflowTemplate()}},
+\code{\link[=convertVersionBMLM]{convertVersionBMLM()}},
+\code{\link[=getCurrentConfigTable]{getCurrentConfigTable()}},
+\code{\link[=loadListsForRun]{loadListsForRun()}}
 }
 \concept{configuration}

@@ -50,9 +50,9 @@ A list containing the result of the optimization process.
 Performs the optimization of parameters using the specified method and control settings.
 }
 \seealso{
-Other optimization: 
-\code{\link{calculateLogLikelihood}()},
-\code{\link{evaluateInitialValues}()},
-\code{\link{processScenario}()}
+Other optimization:
+\code{\link[=calculateLogLikelihood]{calculateLogLikelihood()}},
+\code{\link[=evaluateInitialValues]{evaluateInitialValues()}},
+\code{\link[=processScenario]{processScenario()}}
 }
 \concept{optimization}

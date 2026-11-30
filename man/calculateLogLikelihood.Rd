@@ -22,9 +22,11 @@ will be compared against the predicted values.}
 measurements based on the model.}
 
 \item{model}{A string indicating the error model type. Options include:
-- "absolute": Assumes absolute errors in predictions.
-- "proportional": Assumes proportional errors in predictions.
-- "log_absolute": Assumes log-transformed absolute errors.}
+\itemize{
+\item "absolute": Assumes absolute errors in predictions.
+\item "proportional": Assumes proportional errors in predictions.
+\item "log_absolute": Assumes log-transformed absolute errors.
+}}
 
 \item{sigma}{A numeric value representing the standard deviation of the error term
 in the model, which quantifies the uncertainty in predictions.}
@@ -79,9 +81,9 @@ print(dt)
 
 }
 \seealso{
-Other optimization: 
-\code{\link{evaluateInitialValues}()},
-\code{\link{optimizeParameters}()},
-\code{\link{processScenario}()}
+Other optimization:
+\code{\link[=evaluateInitialValues]{evaluateInitialValues()}},
+\code{\link[=optimizeParameters]{optimizeParameters()}},
+\code{\link[=processScenario]{processScenario()}}
 }
 \concept{optimization}

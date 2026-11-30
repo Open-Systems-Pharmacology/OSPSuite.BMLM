@@ -30,7 +30,7 @@ exportOptimizedPopulation(
 This function exports optimized population data to CSV files for each scenario in the scenario list.
 }
 \seealso{
-Other export: 
-\code{\link{exportPopulationWithVariability}()}
+Other export:
+\code{\link[=exportPopulationWithVariability]{exportPopulationWithVariability()}}
 }
 \concept{export}

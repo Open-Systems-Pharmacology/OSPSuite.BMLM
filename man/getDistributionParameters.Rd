@@ -16,9 +16,9 @@ A vector of parameters for the specified distribution.
 This function retrieves the parameters for a specified distribution.
 }
 \seealso{
-Other distribution: 
-\code{\link{computeStatFunction}()},
-\code{\link{getAllDistributions}()},
+Other distribution:
+\code{\link[=computeStatFunction]{computeStatFunction()}},
+\code{\link[=getAllDistributions]{getAllDistributions()}},
 \code{\link{lognormal_geomean}}
 }
 \concept{distribution}

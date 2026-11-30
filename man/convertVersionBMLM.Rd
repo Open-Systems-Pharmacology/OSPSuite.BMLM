@@ -20,12 +20,11 @@ This script converts files generated with old package versions
 so that they can run with newer versions by updating the scaling method.
 }
 \seealso{
-Other configuration: 
-\code{\link{addBMLMPConfiguration}()},
-\code{\link{addBMLMWorkflowTemplate}()},
-\code{\link{configurePriors}()},
-\code{\link{getCurrentConfigTable}()},
-\code{\link{loadListsForRun}()},
-\code{\link{readIdentificationParameterFromSnapshot}()}
+Other configuration:
+\code{\link[=addBMLMPConfiguration]{addBMLMPConfiguration()}},
+\code{\link[=addBMLMWorkflowTemplate]{addBMLMWorkflowTemplate()}},
+\code{\link[=configurePriors]{configurePriors()}},
+\code{\link[=getCurrentConfigTable]{getCurrentConfigTable()}},
+\code{\link[=loadListsForRun]{loadListsForRun()}}
 }
 \concept{configuration}

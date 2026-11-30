@@ -31,9 +31,9 @@ This function updates parameter values for a given scenario, runs the scenario u
 and retrieves predictions based on the scenario results.
 }
 \seealso{
-Other optimization: 
-\code{\link{calculateLogLikelihood}()},
-\code{\link{evaluateInitialValues}()},
-\code{\link{optimizeParameters}()}
+Other optimization:
+\code{\link[=calculateLogLikelihood]{calculateLogLikelihood()}},
+\code{\link[=evaluateInitialValues]{evaluateInitialValues()}},
+\code{\link[=optimizeParameters]{optimizeParameters()}}
 }
 \concept{optimization}

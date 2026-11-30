@@ -32,12 +32,11 @@ This function creates and initializes a project configuration for BMLM (Biologic
 It sets up the necessary configuration table and updates parameters based on a provided snapshot file.
 }
 \seealso{
-Other configuration: 
-\code{\link{addBMLMWorkflowTemplate}()},
-\code{\link{configurePriors}()},
-\code{\link{convertVersionBMLM}()},
-\code{\link{getCurrentConfigTable}()},
-\code{\link{loadListsForRun}()},
-\code{\link{readIdentificationParameterFromSnapshot}()}
+Other configuration:
+\code{\link[=addBMLMWorkflowTemplate]{addBMLMWorkflowTemplate()}},
+\code{\link[=configurePriors]{configurePriors()}},
+\code{\link[=convertVersionBMLM]{convertVersionBMLM()}},
+\code{\link[=getCurrentConfigTable]{getCurrentConfigTable()}},
+\code{\link[=loadListsForRun]{loadListsForRun()}}
 }
 \concept{configuration}

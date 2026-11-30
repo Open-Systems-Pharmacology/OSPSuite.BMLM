@@ -24,7 +24,6 @@ export(getCurrentConfigTable)
 export(getDistributionParameters)
 export(getPredictionsForScenario)
 export(loadListsForRun)
-export(messages)
 export(optimizeParameters)
 export(plnorm_geomean)
 export(plotBestVsStartParameter)
@@ -43,17 +42,18 @@ export(prepareDataForMatch)
 export(preparePopulationForCorrelationCheck)
 export(processScenario)
 export(qlnorm_geomean)
-export(readIdentificationParameterFromSnapshot)
 export(rlnorm_geomean)
 import(data.table)
 import(ospsuite.reportingframework)
 import(ospsuite.utils)
-importFrom(data.table,":=")
-importFrom(data.table,.BY)
-importFrom(data.table,.EACHI)
-importFrom(data.table,.GRP)
-importFrom(data.table,.I)
-importFrom(data.table,.N)
-importFrom(data.table,.NGRP)
-importFrom(data.table,.SD)
+importFrom(data.table,
+  ":=",
+  .BY,
+  .EACHI,
+  .GRP,
+  .I,
+  .N,
+  .NGRP,
+  .SD
+)
 importFrom(tidyr,"%>%")

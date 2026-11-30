@@ -55,9 +55,9 @@ e.g. dlnorm_geomean(geomean, geosd, x = x) calls dlnorm(logmean = log(geomean), 
 }
 
 \seealso{
-Other distribution: 
-\code{\link{computeStatFunction}()},
-\code{\link{getAllDistributions}()},
-\code{\link{getDistributionParameters}()}
+Other distribution:
+\code{\link[=computeStatFunction]{computeStatFunction()}},
+\code{\link[=getAllDistributions]{getAllDistributions()}},
+\code{\link[=getDistributionParameters]{getDistributionParameters()}}
 }
 \concept{distribution}

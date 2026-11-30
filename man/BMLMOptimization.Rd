@@ -10,416 +10,416 @@ This class encapsulates the functionality for performing BMLM optimization.
 It manages the configuration, output directories, logging, and optimization processes.
 }
 \section{Active bindings}{
-\if{html}{\out{<div class="r6-active-bindings">}}
-\describe{
-\item{\code{runName}}{Identifier of optimization run.}
+  \if{html}{\out{<div class="r6-active-bindings">}}
+  \describe{
+    \item{\code{runName}}{Identifier of optimization run.}
 
-\item{\code{outputDir}}{Identifier of optimization run.
+    \item{\code{outputDir}}{Identifier of optimization run.
 Initialize BMLMOptimization
 
 This method initializes the BMLMOptimization object with the provided project configuration,
 run name, scenario list, observed data, and random seed.}
-}
-\if{html}{\out{</div>}}
+  }
+  \if{html}{\out{</div>}}
 }
 \section{Methods}{
 \subsection{Public methods}{
-\itemize{
-\item \href{#method-BMLMOptimization-new}{\code{BMLMOptimization$new()}}
-\item \href{#method-BMLMOptimization-cleanUpStatus}{\code{BMLMOptimization$cleanUpStatus()}}
-\item \href{#method-BMLMOptimization-print}{\code{BMLMOptimization$print()}}
-\item \href{#method-BMLMOptimization-exportIndividualResultsToPkml}{\code{BMLMOptimization$exportIndividualResultsToPkml()}}
-\item \href{#method-BMLMOptimization-exportResultAsPopulation}{\code{BMLMOptimization$exportResultAsPopulation()}}
-\item \href{#method-BMLMOptimization-exportIndividualValuesToConfigTable}{\code{BMLMOptimization$exportIndividualValuesToConfigTable()}}
-\item \href{#method-BMLMOptimization-exportModelParametersToConfigTables}{\code{BMLMOptimization$exportModelParametersToConfigTables()}}
-\item \href{#method-BMLMOptimization-exportHyperParametersToConfigTables}{\code{BMLMOptimization$exportHyperParametersToConfigTables()}}
-\item \href{#method-BMLMOptimization-exportFinalValuesToBMLConfigTable}{\code{BMLMOptimization$exportFinalValuesToBMLConfigTable()}}
-\item \href{#method-BMLMOptimization-getCurrentConfigTable}{\code{BMLMOptimization$getCurrentConfigTable()}}
-\item \href{#method-BMLMOptimization-checkResidualsAsQQ}{\code{BMLMOptimization$checkResidualsAsQQ()}}
-\item \href{#method-BMLMOptimization-checkResidualsVsTime}{\code{BMLMOptimization$checkResidualsVsTime()}}
-\item \href{#method-BMLMOptimization-checkResidualDistribution}{\code{BMLMOptimization$checkResidualDistribution()}}
-\item \href{#method-BMLMOptimization-checkResidualsAsHistogram}{\code{BMLMOptimization$checkResidualsAsHistogram()}}
-\item \href{#method-BMLMOptimization-checkPredictedVsObserved}{\code{BMLMOptimization$checkPredictedVsObserved()}}
-\item \href{#method-BMLMOptimization-checkPredictedVsTime}{\code{BMLMOptimization$checkPredictedVsTime()}}
-\item \href{#method-BMLMOptimization-checkCorrelations}{\code{BMLMOptimization$checkCorrelations()}}
-\item \href{#method-BMLMOptimization-checkParameterValuesVsPrior}{\code{BMLMOptimization$checkParameterValuesVsPrior()}}
-\item \href{#method-BMLMOptimization-checkBestVsStartParameter}{\code{BMLMOptimization$checkBestVsStartParameter()}}
-\item \href{#method-BMLMOptimization-checkParameterLimits}{\code{BMLMOptimization$checkParameterLimits()}}
-\item \href{#method-BMLMOptimization-checkDistributions}{\code{BMLMOptimization$checkDistributions()}}
-\item \href{#method-BMLMOptimization-checkConvergence}{\code{BMLMOptimization$checkConvergence()}}
-\item \href{#method-BMLMOptimization-evaluateInitialValues}{\code{BMLMOptimization$evaluateInitialValues()}}
-\item \href{#method-BMLMOptimization-startOptimization}{\code{BMLMOptimization$startOptimization()}}
-\item \href{#method-BMLMOptimization-openLogFile}{\code{BMLMOptimization$openLogFile()}}
-}
+  \itemize{
+    \item \href{#method-BMLMOptimization-initialize}{\code{BMLMOptimization$new()}}
+    \item \href{#method-BMLMOptimization-cleanUpStatus}{\code{BMLMOptimization$cleanUpStatus()}}
+    \item \href{#method-BMLMOptimization-print}{\code{BMLMOptimization$print()}}
+    \item \href{#method-BMLMOptimization-exportIndividualResultsToPkml}{\code{BMLMOptimization$exportIndividualResultsToPkml()}}
+    \item \href{#method-BMLMOptimization-exportResultAsPopulation}{\code{BMLMOptimization$exportResultAsPopulation()}}
+    \item \href{#method-BMLMOptimization-exportIndividualValuesToConfigTable}{\code{BMLMOptimization$exportIndividualValuesToConfigTable()}}
+    \item \href{#method-BMLMOptimization-exportModelParametersToConfigTables}{\code{BMLMOptimization$exportModelParametersToConfigTables()}}
+    \item \href{#method-BMLMOptimization-exportHyperParametersToConfigTables}{\code{BMLMOptimization$exportHyperParametersToConfigTables()}}
+    \item \href{#method-BMLMOptimization-exportFinalValuesToBMLConfigTable}{\code{BMLMOptimization$exportFinalValuesToBMLConfigTable()}}
+    \item \href{#method-BMLMOptimization-getCurrentConfigTable}{\code{BMLMOptimization$getCurrentConfigTable()}}
+    \item \href{#method-BMLMOptimization-checkResidualsAsQQ}{\code{BMLMOptimization$checkResidualsAsQQ()}}
+    \item \href{#method-BMLMOptimization-checkResidualsVsTime}{\code{BMLMOptimization$checkResidualsVsTime()}}
+    \item \href{#method-BMLMOptimization-checkResidualDistribution}{\code{BMLMOptimization$checkResidualDistribution()}}
+    \item \href{#method-BMLMOptimization-checkResidualsAsHistogram}{\code{BMLMOptimization$checkResidualsAsHistogram()}}
+    \item \href{#method-BMLMOptimization-checkPredictedVsObserved}{\code{BMLMOptimization$checkPredictedVsObserved()}}
+    \item \href{#method-BMLMOptimization-checkPredictedVsTime}{\code{BMLMOptimization$checkPredictedVsTime()}}
+    \item \href{#method-BMLMOptimization-checkCorrelations}{\code{BMLMOptimization$checkCorrelations()}}
+    \item \href{#method-BMLMOptimization-checkParameterValuesVsPrior}{\code{BMLMOptimization$checkParameterValuesVsPrior()}}
+    \item \href{#method-BMLMOptimization-checkBestVsStartParameter}{\code{BMLMOptimization$checkBestVsStartParameter()}}
+    \item \href{#method-BMLMOptimization-checkParameterLimits}{\code{BMLMOptimization$checkParameterLimits()}}
+    \item \href{#method-BMLMOptimization-checkDistributions}{\code{BMLMOptimization$checkDistributions()}}
+    \item \href{#method-BMLMOptimization-checkConvergence}{\code{BMLMOptimization$checkConvergence()}}
+    \item \href{#method-BMLMOptimization-evaluateInitialValues}{\code{BMLMOptimization$evaluateInitialValues()}}
+    \item \href{#method-BMLMOptimization-startOptimization}{\code{BMLMOptimization$startOptimization()}}
+    \item \href{#method-BMLMOptimization-openLogFile}{\code{BMLMOptimization$openLogFile()}}
+  }
 }
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-BMLMOptimization-new"></a>}}
-\if{latex}{\out{\hypertarget{method-BMLMOptimization-new}{}}}
-\subsection{Method \code{new()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$new(
+\if{html}{\out{<a id="method-BMLMOptimization-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-BMLMOptimization-initialize}{}}}
+\subsection{\code{BMLMOptimization$new()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$new(
   projectConfiguration,
   runName,
   scenarioList,
   dataObserved,
   seed = 1234
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details.}
-
-\item{\code{runName}}{A character string representing the name of the current run.}
-
-\item{\code{scenarioList}}{A list of scenarios to be optimized.}
-
-\item{\code{dataObserved}}{A data.table containing the observed data to be fitted.}
-
-\item{\code{seed}}{A numeric value to set the random seed for start value generation (default is 1234).}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-An invisible reference to the BMLMOptimization object.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details.}
+      \item{\code{runName}}{A character string representing the name of the current run.}
+      \item{\code{scenarioList}}{A list of scenarios to be optimized.}
+      \item{\code{dataObserved}}{A data.table containing the observed data to be fitted.}
+      \item{\code{seed}}{A numeric value to set the random seed for start value generation (default is 1234).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An invisible reference to the BMLMOptimization object.
 Clean up the status of the optimization run
 
 This method checks the status of the optimization run and updates it accordingly.
+  }
 }
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-cleanUpStatus"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-cleanUpStatus}{}}}
-\subsection{Method \code{cleanUpStatus()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$cleanUpStatus()}\if{html}{\out{</div>}}
+\subsection{\code{BMLMOptimization$cleanUpStatus()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$cleanUpStatus()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An invisible reference to the BMLMOptimization object.
+Print properties and status of the BMLMOptimization object
+  }
 }
 
-\subsection{Returns}{
-An invisible reference to the BMLMOptimization object.
-Print properties and status of the BMLMOptimization object
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-print"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-print}{}}}
-\subsection{Method \code{print()}}{
-This method prints the current properties and status of the BMLMOptimization object to the console.
+\subsection{\code{BMLMOptimization$print()}}{
+  This method prints the current properties and status of the BMLMOptimization object to the console.
 This function exports individual results to a PKML file for a specified individual ID across scenarios.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$print()}\if{html}{\out{</div>}}
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$print()}
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-exportIndividualResultsToPkml"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-exportIndividualResultsToPkml}{}}}
-\subsection{Method \code{exportIndividualResultsToPkml()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$exportIndividualResultsToPkml(
+\subsection{\code{BMLMOptimization$exportIndividualResultsToPkml()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$exportIndividualResultsToPkml(
   projectConfiguration,
   individualId
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths for saving PKML files.}
-
-\item{\code{individualId}}{A string representing the ID of the individual whose results will be exported.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths for saving PKML files.}
+      \item{\code{individualId}}{A string representing the ID of the individual whose results will be exported.
 This function exports optimized population data to CSV files for each scenario in the scenario list.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-exportResultAsPopulation"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-exportResultAsPopulation}{}}}
-\subsection{Method \code{exportResultAsPopulation()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$exportResultAsPopulation(
+\subsection{\code{BMLMOptimization$exportResultAsPopulation()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$exportResultAsPopulation(
   projectConfiguration,
   addAsNewScenarios = TRUE,
   overwrite = FALSE
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths for saving population files.}
-
-\item{\code{addAsNewScenarios}}{A boolean indicating whether to add new scenarios to the workbook.}
-
-\item{\code{overwrite}}{A boolean indicating whether to overwrite existing files.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths for saving population files.}
+      \item{\code{addAsNewScenarios}}{A boolean indicating whether to add new scenarios to the workbook.}
+      \item{\code{overwrite}}{A boolean indicating whether to overwrite existing files.
 This function exports individual values from a given data table to a specified
 configuration table in an Excel workbook.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-exportIndividualValuesToConfigTable"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-exportIndividualValuesToConfigTable}{}}}
-\subsection{Method \code{exportIndividualValuesToConfigTable()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$exportIndividualValuesToConfigTable(projectConfiguration)}\if{html}{\out{</div>}}
+\subsection{\code{BMLMOptimization$exportIndividualValuesToConfigTable()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$exportIndividualValuesToConfigTable(projectConfiguration)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the Excel file.
+This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the Excel file.
-This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-exportModelParametersToConfigTables"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-exportModelParametersToConfigTables}{}}}
-\subsection{Method \code{exportModelParametersToConfigTables()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$exportModelParametersToConfigTables(
+\subsection{\code{BMLMOptimization$exportModelParametersToConfigTables()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$exportModelParametersToConfigTables(
   projectConfiguration,
   sheetName = NULL,
   overwrite = FALSE
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.}
-
-\item{\code{sheetName}}{A string representing the name of the exported sheets. If NULL The name of the run (myRun$runName) is sued}
-
-\item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.}
+      \item{\code{sheetName}}{A string representing the name of the exported sheets. If NULL The name of the run (myRun$runName) is sued}
+      \item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet.
 This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-exportHyperParametersToConfigTables"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-exportHyperParametersToConfigTables}{}}}
-\subsection{Method \code{exportHyperParametersToConfigTables()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$exportHyperParametersToConfigTables(
+\subsection{\code{BMLMOptimization$exportHyperParametersToConfigTables()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$exportHyperParametersToConfigTables(
   projectConfiguration,
   overwrite = FALSE
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.}
-
-\item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.}
+      \item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet.
 This function saves final values from a provided data table to specified sheets in an Excel workbook.}
+      \item{\code{dtList}}{A list of data.tables containing the prior values.}
+      \item{\code{runName}}{A string representing the name of the run.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
 
-\item{\code{dtList}}{A list of data.tables containing the prior values.}
-
-\item{\code{runName}}{A string representing the name of the run.}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-exportFinalValuesToBMLConfigTable"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-exportFinalValuesToBMLConfigTable}{}}}
-\subsection{Method \code{exportFinalValuesToBMLConfigTable()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$exportFinalValuesToBMLConfigTable(projectConfiguration)}\if{html}{\out{</div>}}
+\subsection{\code{BMLMOptimization$exportFinalValuesToBMLConfigTable()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$exportFinalValuesToBMLConfigTable(projectConfiguration)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths to Excel files.
+This function retrieves the configuration table from the specified sheet in the Excel workbook and add the finalValues}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths to Excel files.
-This function retrieves the configuration table from the specified sheet in the Excel workbook and add the finalValues}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-getCurrentConfigTable"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-getCurrentConfigTable}{}}}
-\subsection{Method \code{getCurrentConfigTable()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$getCurrentConfigTable(
+\subsection{\code{BMLMOptimization$getCurrentConfigTable()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$getCurrentConfigTable(
   projectConfiguration,
   sheetName = c("Prior", "IndividualStartValues")
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths to Excel files.}
-
-\item{\code{sheetName}}{A character string specifying the name of the sheet to retrieve data from. Options are 'Prior' or 'IndividualStartValues'.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths to Excel files.}
+      \item{\code{sheetName}}{A character string specifying the name of the sheet to retrieve data from. Options are 'Prior' or 'IndividualStartValues'.
 Check Residuals as QQ Plot
 
 This method generates a QQ plot to assess the normality of the residuals.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkResidualsAsQQ"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkResidualsAsQQ}{}}}
-\subsection{Method \code{checkResidualsAsQQ()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkResidualsAsQQ(
+\subsection{\code{BMLMOptimization$checkResidualsAsQQ()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkResidualsAsQQ(
   nCols = 2,
   excludeCensored = TRUE,
   filteroutputPathId = NULL,
   filterScenarioName = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-
-\item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
-
-\item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-
-\item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
-
-\item{\code{...}}{Additional arguments passed to the plot function.}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-An invisible reference to the BMLMOptimization object.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
+      \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
+      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
+      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
+      \item{\code{...}}{Additional arguments passed to the plot function.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An invisible reference to the BMLMOptimization object.
 Check Residuals vs Time
 
 This method generates residuals vs time plots to visualize the residuals over time.
+  }
 }
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkResidualsVsTime"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkResidualsVsTime}{}}}
-\subsection{Method \code{checkResidualsVsTime()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkResidualsVsTime(
+\subsection{\code{BMLMOptimization$checkResidualsVsTime()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkResidualsVsTime(
   nCols = 2,
   filteroutputPathId = NULL,
   filterScenarioName = NULL,
   excludeCensored = TRUE,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-
-\item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-
-\item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
-
-\item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
-
-\item{\code{...}}{Additional arguments passed to the plot function.}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-An invisible reference to the BMLMOptimization object.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
+      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
+      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
+      \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
+      \item{\code{...}}{Additional arguments passed to the plot function.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An invisible reference to the BMLMOptimization object.
 Check Residuals as Distribution
 
 This method generates histogram plots of the residuals to visualize their distribution.
+  }
 }
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkResidualDistribution"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkResidualDistribution}{}}}
-\subsection{Method \code{checkResidualDistribution()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkResidualDistribution(
+\subsection{\code{BMLMOptimization$checkResidualDistribution()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkResidualDistribution(
   nCols = 2,
   filteroutputPathId = NULL,
   filterScenarioName = NULL,
   excludeCensored = TRUE,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-
-\item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-
-\item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
-
-\item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
-
-\item{\code{...}}{Additional arguments passed to the plot function.}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-An invisible reference to the BMLMOptimization object.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
+      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
+      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
+      \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
+      \item{\code{...}}{Additional arguments passed to the plot function.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An invisible reference to the BMLMOptimization object.
 Check Residuals as Histogram
 
 This method generates histogram plots of the residuals to visualize their distribution.
+  }
 }
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkResidualsAsHistogram"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkResidualsAsHistogram}{}}}
-\subsection{Method \code{checkResidualsAsHistogram()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkResidualsAsHistogram(
+\subsection{\code{BMLMOptimization$checkResidualsAsHistogram()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkResidualsAsHistogram(
   nCols = 2,
   filteroutputPathId = NULL,
   filterScenarioName = NULL,
   excludeCensored = TRUE,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-
-\item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-
-\item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
-
-\item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
-
-\item{\code{...}}{Additional arguments passed to the plot function.}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-An invisible reference to the BMLMOptimization object.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
+      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
+      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
+      \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
+      \item{\code{...}}{Additional arguments passed to the plot function.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An invisible reference to the BMLMOptimization object.
 Create and Print Predicted vs Observed of best result
 
 This function generates a plot for each unique outputPathId in the provided dataset.
 Each plot displays predicted vs observed values and includes facets for scenario and group.
+  }
 }
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkPredictedVsObserved"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkPredictedVsObserved}{}}}
-\subsection{Method \code{checkPredictedVsObserved()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkPredictedVsObserved(
+\subsection{\code{BMLMOptimization$checkPredictedVsObserved()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkPredictedVsObserved(
   addRegression = TRUE,
   xyScale = unlist(SCALING),
   nCols = 2,
@@ -427,234 +427,217 @@ Each plot displays predicted vs observed values and includes facets for scenario
   filterScenarioName = NULL,
   excludeCensored = FALSE,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{addRegression}}{A logical value indicating whether to add regression lines to the plot.}
-
-\item{\code{xyScale}}{A character string specifying the scale type for the x and y axes (default "log").}
-
-\item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-
-\item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-
-\item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
-
-\item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
-
-\item{\code{...}}{additional arguments passed on to ospsuite.plots::plotPredVsObs
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{addRegression}}{A logical value indicating whether to add regression lines to the plot.}
+      \item{\code{xyScale}}{A character string specifying the scale type for the x and y axes (default "log").}
+      \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
+      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
+      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
+      \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
+      \item{\code{...}}{additional arguments passed on to ospsuite.plots::plotPredVsObs
 Check Predicted vs Time
 
 This method generates plots to compare predicted values against time.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkPredictedVsTime"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkPredictedVsTime}{}}}
-\subsection{Method \code{checkPredictedVsTime()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkPredictedVsTime(
+\subsection{\code{BMLMOptimization$checkPredictedVsTime()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkPredictedVsTime(
   yScale = unlist(SCALING),
   nCols = 4,
   filteroutputPathId = NULL,
   filterScenarioName = NULL,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{yScale}}{A character string specifying the scale for the y-axis (default is "log").}
-
-\item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 4)}
-
-\item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-
-\item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
-
-\item{\code{...}}{Additional arguments passed to the plot function.}
-
-\item{\code{dtRes}}{A data frame containing the data to be plotted.}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-An invisible reference to the BMLMOptimization object.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{yScale}}{A character string specifying the scale for the y-axis (default is "log").}
+      \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 4)}
+      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
+      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
+      \item{\code{...}}{Additional arguments passed to the plot function.}
+      \item{\code{dtRes}}{A data frame containing the data to be plotted.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An invisible reference to the BMLMOptimization object.
 Plot Correlations
 This function generates a correlation matrix plot for the specified status and checks
 for relevant columns in the population data.
+  }
 }
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkCorrelations"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkCorrelations}{}}}
-\subsection{Method \code{checkCorrelations()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkCorrelations(
+\subsection{\code{BMLMOptimization$checkCorrelations()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkCorrelations(
   method = "spearman",
   statusToShow = c("best", "current", "start"),
   corCut = 0.5,
   pValueCut = 0.1,
   nPlotsPopulation = 12
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{method}}{A character string specifying the correlation method to use (default is 'spearman').}
-
-\item{\code{statusToShow}}{A character string indicating which status to show. Options are 'best', 'current', and 'start'.}
-
-\item{\code{corCut}}{A numeric value for the correlation cutoff threshold. Default is 0.5.}
-
-\item{\code{pValueCut}}{A numeric value for the Kruskal-Wallis test cutoff threshold. Default is 0.1.}
-
-\item{\code{nPlotsPopulation}}{Number of plots in one figure for correlations with population
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{method}}{A character string specifying the correlation method to use (default is 'spearman').}
+      \item{\code{statusToShow}}{A character string indicating which status to show. Options are 'best', 'current', and 'start'.}
+      \item{\code{corCut}}{A numeric value for the correlation cutoff threshold. Default is 0.5.}
+      \item{\code{pValueCut}}{A numeric value for the Kruskal-Wallis test cutoff threshold. Default is 0.1.}
+      \item{\code{nPlotsPopulation}}{Number of plots in one figure for correlations with population
 This function creates ggplot objects to display the parameter Values vs the prior distributions.}
-
-\item{\code{dtList}}{A list containing prior and start values data tables.}
-
-\item{\code{statusList}}{A list containing the current and best parameter values.}
-
-\item{\code{titeltxt}}{A string to include in the plot title.}
-
-\item{\code{scenarioList}}{A list of scenarios to analyze.}
+      \item{\code{dtList}}{A list containing prior and start values data tables.}
+      \item{\code{statusList}}{A list containing the current and best parameter values.}
+      \item{\code{titeltxt}}{A string to include in the plot title.}
+      \item{\code{scenarioList}}{A list of scenarios to analyze.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkParameterValuesVsPrior"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkParameterValuesVsPrior}{}}}
-\subsection{Method \code{checkParameterValuesVsPrior()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkParameterValuesVsPrior(xScale = unlist(SCALING), ...)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{xScale}}{character 'linear' or 'log', scale of x axis}
-
-\item{\code{...}}{additional arguments passed on to plotDistributions
+\subsection{\code{BMLMOptimization$checkParameterValuesVsPrior()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkParameterValuesVsPrior(xScale = unlist(SCALING), ...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{xScale}}{character 'linear' or 'log', scale of x axis}
+      \item{\code{...}}{additional arguments passed on to plotDistributions
 This function creates ggplot objects to display the parameter Values vs the prior distributions.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkBestVsStartParameter"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkBestVsStartParameter}{}}}
-\subsection{Method \code{checkBestVsStartParameter()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkBestVsStartParameter(
+\subsection{\code{BMLMOptimization$checkBestVsStartParameter()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkBestVsStartParameter(
   xyScale = unlist(SCALING),
   nCols = 2,
   nRows = 3,
   parameterFilter,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{xyScale}}{A character string specifying the scale of the x- and y-axis. Default is 'log'.}
-
-\item{\code{nCols}}{An integer specifying the number of columns for faceting. Default is 2.}
-
-\item{\code{nRows}}{An integer specifying the maximum number of rows for faceting. Default is 3.}
-
-\item{\code{parameterFilter}}{A character vector for filtering parameter names. Default is NULL.}
-
-\item{\code{...}}{additional arguments passed on to plotBestVsStartParameter
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{xyScale}}{A character string specifying the scale of the x- and y-axis. Default is 'log'.}
+      \item{\code{nCols}}{An integer specifying the number of columns for faceting. Default is 2.}
+      \item{\code{nRows}}{An integer specifying the maximum number of rows for faceting. Default is 3.}
+      \item{\code{parameterFilter}}{A character vector for filtering parameter names. Default is NULL.}
+      \item{\code{...}}{additional arguments passed on to plotBestVsStartParameter
 This function creates ggplot objects to display the current best and start values of the fitted parameter.
 all values a display as relative between min and max value using defined scaling}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkParameterLimits"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkParameterLimits}{}}}
-\subsection{Method \code{checkParameterLimits()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkParameterLimits(nCols = 2, nRows = 3, ...)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{nCols}}{An integer specifying the number of columns for the plot layout.}
-
-\item{\code{nRows}}{An integer specifying the number of rows for the plot layout.}
-
-\item{\code{...}}{arguments passed on to function plotParameterLimits
+\subsection{\code{BMLMOptimization$checkParameterLimits()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkParameterLimits(nCols = 2, nRows = 3, ...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{nCols}}{An integer specifying the number of columns for the plot layout.}
+      \item{\code{nRows}}{An integer specifying the number of rows for the plot layout.}
+      \item{\code{...}}{arguments passed on to function plotParameterLimits
 This function creates ggplot objects to display the individual Values vs the fitted distributions.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkDistributions"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkDistributions}{}}}
-\subsection{Method \code{checkDistributions()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkDistributions(
+\subsection{\code{BMLMOptimization$checkDistributions()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkDistributions(
   nCols = 2,
   nRows = 3,
   xScale = unlist(SCALING),
   parameterFilter = NULL,
   zoomOnData = FALSE,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{nCols}}{An integer specifying the number of columns for the plot layout.}
-
-\item{\code{nRows}}{An integer specifying the number of rows for the plot layout.}
-
-\item{\code{xScale}}{character 'linear' or 'log', scale of x axis}
-
-\item{\code{parameterFilter}}{A character vector for filtering parameter names. Default is NULL.}
-
-\item{\code{zoomOnData}}{A logical value indicating whether to zoom in on data. Default is FALSE.}
-
-\item{\code{...}}{additional arguments passed on to plotDistributions
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{nCols}}{An integer specifying the number of columns for the plot layout.}
+      \item{\code{nRows}}{An integer specifying the number of rows for the plot layout.}
+      \item{\code{xScale}}{character 'linear' or 'log', scale of x axis}
+      \item{\code{parameterFilter}}{A character vector for filtering parameter names. Default is NULL.}
+      \item{\code{zoomOnData}}{A logical value indicating whether to zoom in on data. Default is FALSE.}
+      \item{\code{...}}{additional arguments passed on to plotDistributions
 Check Convergence of Model Parameters
 
 This function checks the convergence of model parameters by reading a CSV file
 containing convergence data and visualizing the results using ggplot2.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-checkConvergence"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-checkConvergence}{}}}
-\subsection{Method \code{checkConvergence()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$checkConvergence(
+\subsection{\code{BMLMOptimization$checkConvergence()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$checkConvergence(
   displayVariablesIndx = NULL,
   nPoints = 200,
   selectionMode = c("last", "random", "first")
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{displayVariablesIndx}}{An integer vector specifying which variables to display.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{displayVariablesIndx}}{An integer vector specifying which variables to display.
 1 = 'value of objective function: -loglikelihood',
 2 = '- loglikelihood TimeProfile', 3 = '- loglikelihood HyperParameter',
 4 ='- loglikelihood Prior',  5 = 'percentage of failed iterations' and
@@ -664,43 +647,38 @@ Check Initial Values for Project Configuration
 
 This function evaluates initial values for a given project configuration by running simulations for specified scenarios.
 It logs the progress and results to both the console and a designated log file.}
-
-\item{\code{nPoints}}{An integer specifying the number of points to select for plotting.
+      \item{\code{nPoints}}{An integer specifying the number of points to select for plotting.
 Default is 200.}
-
-\item{\code{selectionMode}}{A character string indicating the mode of selection for points.
+      \item{\code{selectionMode}}{A character string indicating the mode of selection for points.
 Options are 'last'  'random', and 'first' (the first nPoints). Default is 'last'.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
-\if{html}{\out{</div>}}
-}
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-evaluateInitialValues"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-evaluateInitialValues}{}}}
-\subsection{Method \code{evaluateInitialValues()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$evaluateInitialValues()}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{failValue}}{A numeric value to set if evaluation of the objective function fails.}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-NULL This function does not return any value but logs information to the console and a log file.
+\subsection{\code{BMLMOptimization$evaluateInitialValues()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$evaluateInitialValues()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    NULL This function does not return any value but logs information to the console and a log file.
 This method initiates the optimization process using the specified method and control parameters.
 Internally, the function \code{optim} is used, so please check the help for more details.
+  }
 }
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-startOptimization"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-startOptimization}{}}}
-\subsection{Method \code{startOptimization()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$startOptimization(
+\subsection{\code{BMLMOptimization$startOptimization()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$startOptimization(
   projectConfiguration,
   method = "BFGS",
   control = list(),
@@ -711,47 +689,41 @@ Internally, the function \code{optim} is used, so please check the help for more
   withInternalOptimization = FALSE,
   startInBackground = TRUE,
   ...
-)}\if{html}{\out{</div>}}
-}
-
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details.}
-
-\item{\code{method}}{A character string specifying the optimization method to be used (default is "BFGS").}
-
-\item{\code{control}}{A list of control parameters for the optimization process.}
-
-\item{\code{simulationRunOptions}}{Optional additional simulation run options.}
-
-\item{\code{failValue}}{A numeric value to set if evaluation of the objective function fails (default is 1e+10).}
-
-\item{\code{scalingMethod}}{A character string specifying the scaling method.}
-
-\item{\code{lastStatusSavingIntervalInSecs}}{An integer specifying the interval for saving the last status (default is 60 seconds).}
-
-\item{\code{withInternalOptimization}}{A logical indicating whether to perform internal optimization (default is FALSE).}
-
-\item{\code{startInBackground}}{A logical indicating whether to start the optimization in the background (default is TRUE).}
-
-\item{\code{...}}{Additional arguments to be passed to the optimization function \code{optim}.}
-}
-\if{html}{\out{</div>}}
-}
-\subsection{Returns}{
-An invisible reference to the BMLMOptimization object.
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details.}
+      \item{\code{method}}{A character string specifying the optimization method to be used (default is "BFGS").}
+      \item{\code{control}}{A list of control parameters for the optimization process.}
+      \item{\code{simulationRunOptions}}{Optional additional simulation run options.}
+      \item{\code{failValue}}{A numeric value to set if evaluation of the objective function fails (default is 1e+10).}
+      \item{\code{scalingMethod}}{A character string specifying the scaling method.}
+      \item{\code{lastStatusSavingIntervalInSecs}}{An integer specifying the interval for saving the last status (default is 60 seconds).}
+      \item{\code{withInternalOptimization}}{A logical indicating whether to perform internal optimization (default is FALSE).}
+      \item{\code{startInBackground}}{A logical indicating whether to start the optimization in the background (default is TRUE).}
+      \item{\code{...}}{Additional arguments to be passed to the optimization function \code{optim}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An invisible reference to the BMLMOptimization object.
 Opens logfile of the BMLMOptimization object
+  }
 }
-}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-BMLMOptimization-openLogFile"></a>}}
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-openLogFile}{}}}
-\subsection{Method \code{openLogFile()}}{
-This method opens the current logfile
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{BMLMOptimization$openLogFile()}\if{html}{\out{</div>}}
+\subsection{\code{BMLMOptimization$openLogFile()}}{
+  This method opens the current logfile
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$openLogFile()}
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 }

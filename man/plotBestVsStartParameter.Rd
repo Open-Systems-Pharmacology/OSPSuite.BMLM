@@ -37,18 +37,18 @@ An invisible ggplot object visualizing the best values vs start values.
 This function generates a plot comparing the best values against the start values.
 }
 \seealso{
-Other plotting: 
-\code{\link{defaultColorsParameterPlots}()},
-\code{\link{plotConvergence}()},
-\code{\link{plotCorrelations}()},
-\code{\link{plotDistributions}()},
-\code{\link{plotParameterLimits}()},
-\code{\link{plotParameterValuesVsPrior}()},
-\code{\link{plotPredictedVsObserved}()},
-\code{\link{plotPredictedVsTime}()},
-\code{\link{plotResidualsAsHistogram}()},
-\code{\link{plotResidualsAsQQ}()},
-\code{\link{plotResidualsDistribution}()},
-\code{\link{plotResidualsVsTime}()}
+Other plotting:
+\code{\link[=defaultColorsParameterPlots]{defaultColorsParameterPlots()}},
+\code{\link[=plotConvergence]{plotConvergence()}},
+\code{\link[=plotCorrelations]{plotCorrelations()}},
+\code{\link[=plotDistributions]{plotDistributions()}},
+\code{\link[=plotParameterLimits]{plotParameterLimits()}},
+\code{\link[=plotParameterValuesVsPrior]{plotParameterValuesVsPrior()}},
+\code{\link[=plotPredictedVsObserved]{plotPredictedVsObserved()}},
+\code{\link[=plotPredictedVsTime]{plotPredictedVsTime()}},
+\code{\link[=plotResidualsAsHistogram]{plotResidualsAsHistogram()}},
+\code{\link[=plotResidualsAsQQ]{plotResidualsAsQQ()}},
+\code{\link[=plotResidualsDistribution]{plotResidualsDistribution()}},
+\code{\link[=plotResidualsVsTime]{plotResidualsVsTime()}}
 }
 \concept{plotting}

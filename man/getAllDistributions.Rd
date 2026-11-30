@@ -13,9 +13,9 @@ A vector of unique distribution names.
 This function retrieves all distributions available for prior definitions and hyperprameter.
 }
 \seealso{
-Other distribution: 
-\code{\link{computeStatFunction}()},
-\code{\link{getDistributionParameters}()},
+Other distribution:
+\code{\link[=computeStatFunction]{computeStatFunction()}},
+\code{\link[=getDistributionParameters]{getDistributionParameters()}},
 \code{\link{lognormal_geomean}}
 }
 \concept{distribution}

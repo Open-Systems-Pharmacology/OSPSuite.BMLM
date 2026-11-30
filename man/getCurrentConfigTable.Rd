@@ -24,12 +24,11 @@ A data.table containing the current configuration values.
 This function retrieves the current configuration table from the specified sheet in the Excel workbook.
 }
 \seealso{
-Other configuration: 
-\code{\link{addBMLMPConfiguration}()},
-\code{\link{addBMLMWorkflowTemplate}()},
-\code{\link{configurePriors}()},
-\code{\link{convertVersionBMLM}()},
-\code{\link{loadListsForRun}()},
-\code{\link{readIdentificationParameterFromSnapshot}()}
+Other configuration:
+\code{\link[=addBMLMPConfiguration]{addBMLMPConfiguration()}},
+\code{\link[=addBMLMWorkflowTemplate]{addBMLMWorkflowTemplate()}},
+\code{\link[=configurePriors]{configurePriors()}},
+\code{\link[=convertVersionBMLM]{convertVersionBMLM()}},
+\code{\link[=loadListsForRun]{loadListsForRun()}}
 }
 \concept{configuration}

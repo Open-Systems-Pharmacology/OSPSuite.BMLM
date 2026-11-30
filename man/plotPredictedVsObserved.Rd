@@ -28,18 +28,18 @@ An invisible ggplot object for the predicted vs observed plot.
 This function generates a plot to compare predicted values against time for a single outputPathId and scenario.
 }
 \seealso{
-Other plotting: 
-\code{\link{defaultColorsParameterPlots}()},
-\code{\link{plotBestVsStartParameter}()},
-\code{\link{plotConvergence}()},
-\code{\link{plotCorrelations}()},
-\code{\link{plotDistributions}()},
-\code{\link{plotParameterLimits}()},
-\code{\link{plotParameterValuesVsPrior}()},
-\code{\link{plotPredictedVsTime}()},
-\code{\link{plotResidualsAsHistogram}()},
-\code{\link{plotResidualsAsQQ}()},
-\code{\link{plotResidualsDistribution}()},
-\code{\link{plotResidualsVsTime}()}
+Other plotting:
+\code{\link[=defaultColorsParameterPlots]{defaultColorsParameterPlots()}},
+\code{\link[=plotBestVsStartParameter]{plotBestVsStartParameter()}},
+\code{\link[=plotConvergence]{plotConvergence()}},
+\code{\link[=plotCorrelations]{plotCorrelations()}},
+\code{\link[=plotDistributions]{plotDistributions()}},
+\code{\link[=plotParameterLimits]{plotParameterLimits()}},
+\code{\link[=plotParameterValuesVsPrior]{plotParameterValuesVsPrior()}},
+\code{\link[=plotPredictedVsTime]{plotPredictedVsTime()}},
+\code{\link[=plotResidualsAsHistogram]{plotResidualsAsHistogram()}},
+\code{\link[=plotResidualsAsQQ]{plotResidualsAsQQ()}},
+\code{\link[=plotResidualsDistribution]{plotResidualsDistribution()}},
+\code{\link[=plotResidualsVsTime]{plotResidualsVsTime()}}
 }
 \concept{plotting}

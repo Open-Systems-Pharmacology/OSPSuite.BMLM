@@ -10,12 +10,11 @@ addBMLMWorkflowTemplate()
 Opens the workflow template as new document
 }
 \seealso{
-Other configuration: 
-\code{\link{addBMLMPConfiguration}()},
-\code{\link{configurePriors}()},
-\code{\link{convertVersionBMLM}()},
-\code{\link{getCurrentConfigTable}()},
-\code{\link{loadListsForRun}()},
-\code{\link{readIdentificationParameterFromSnapshot}()}
+Other configuration:
+\code{\link[=addBMLMPConfiguration]{addBMLMPConfiguration()}},
+\code{\link[=configurePriors]{configurePriors()}},
+\code{\link[=convertVersionBMLM]{convertVersionBMLM()}},
+\code{\link[=getCurrentConfigTable]{getCurrentConfigTable()}},
+\code{\link[=loadListsForRun]{loadListsForRun()}}
 }
 \concept{configuration}

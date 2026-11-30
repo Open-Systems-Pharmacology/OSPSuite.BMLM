@@ -24,8 +24,8 @@ from multiple scenarios, removes unnecessary columns, converts character columns
 to factors, and excludes identical factor columns that lead to the same patient groups.
 }
 \seealso{
-Other data-preparation: 
-\code{\link{getPredictionsForScenario}()},
-\code{\link{prepareDataForMatch}()}
+Other data-preparation:
+\code{\link[=getPredictionsForScenario]{getPredictionsForScenario()}},
+\code{\link[=prepareDataForMatch]{prepareDataForMatch()}}
 }
 \concept{data-preparation}

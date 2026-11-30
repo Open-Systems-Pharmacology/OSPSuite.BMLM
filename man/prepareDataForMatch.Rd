@@ -23,8 +23,8 @@ This function prepares observed data for matching with simulation results based 
 The function checks for valid scenarios, merges data tables, calculates conversion factors, and ensures that the data class matches the expected format.
 }
 \seealso{
-Other data-preparation: 
-\code{\link{getPredictionsForScenario}()},
-\code{\link{preparePopulationForCorrelationCheck}()}
+Other data-preparation:
+\code{\link[=getPredictionsForScenario]{getPredictionsForScenario()}},
+\code{\link[=preparePopulationForCorrelationCheck]{preparePopulationForCorrelationCheck()}}
 }
 \concept{data-preparation}

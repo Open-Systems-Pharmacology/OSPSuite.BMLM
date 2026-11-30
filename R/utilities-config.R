@@ -22,25 +22,40 @@
 #' @export
 #' @family configuration
 #'
-addBMLMPConfiguration <- function(projectConfiguration,
-                                  nameOfParameterIdentification = NULL,
-                                  snapshotFile = NULL,
-                                  overwrite = FALSE) {
-  checkmate::assertClass(projectConfiguration, classes = "ProjectConfiguration")
+addBMLMPConfiguration <- function(
+  projectConfiguration,
+  nameOfParameterIdentification = NULL,
+  snapshotFile = NULL,
+  overwrite = FALSE
+) {
+  checkmate::assertClass(
+    projectConfiguration,
+    classes = "ProjectConfigurationRF"
+  )
   checkmate::assertString(nameOfParameterIdentification)
-  checkmate::assertString(snapshotFile, null.ok = TRUE)
+  if (!is.null(snapshotFile)) {
+    checkmate::assertFileExists(snapshotFile)
+  }
   checkmate::assertFlag(overwrite)
-  bMLMConfigurationFile <- paste0("BMLMConfiguration_", nameOfParameterIdentification, ".xlsx")
+  bMLMConfigurationFile <- paste0(
+    "BMLMConfiguration_",
+    nameOfParameterIdentification,
+    ".xlsx"
+  )
 
   projectConfiguration$addAddOnFileToConfiguration(
     property = "bMLMConfigurationFile",
     value = bMLMConfigurationFile,
     description = "Configuration file for Baysian Multi Level Parameteridentification",
-    templatePath = system.file("templates", "BMLMConfiguration.xlsx", package = "ospsuite.bmlm")
+    templatePath = system.file(
+      "templates",
+      "BMLMConfiguration.xlsx",
+      package = "ospsuite.bmlm"
+    )
   )
 
   if (!is.null(snapshotFile) && !is.null(nameOfParameterIdentification)) {
-    readIdentificationParameterFromSnapshot(
+    .readIdentificationParameterFromSnapshot(
       snapshotFile = snapshotFile,
       nameOfParameterIdentification = nameOfParameterIdentification,
       projectConfiguration = projectConfiguration,
@@ -49,13 +64,15 @@ addBMLMPConfiguration <- function(projectConfiguration,
   }
 
   copyConfigSheet(
-    projectConfiguration = projectConfiguration,
+    targetFile = projectConfiguration$populationsFile,
+    targetSheetName = "Template_Variability",
     sourceSheetName = "Template_Variability",
-    destinationSheetName = "Template_Variability",
-    sourceFile = system.file("templates", "Populations.xlsx",
+    sourceFile = system.file(
+      "templates",
+      "Populations.xlsx",
       package = "ospsuite.bmlm"
     ),
-    destinationFile = projectConfiguration$populationsFile
+    overwrite = overwrite
   )
 
   return(projectConfiguration)
@@ -82,14 +99,18 @@ addBMLMPConfiguration <- function(projectConfiguration,
 #'
 #' @return NULL (invisible), as the function performs side effects by modifying the configuration file directly.
 #'
-#' @export
-#' @family configuration
+#' @keywords internal
+#' @noRd
 #'
-readIdentificationParameterFromSnapshot <- function(snapshotFile,
-                                                    nameOfParameterIdentification,
-                                                    projectConfiguration,
-                                                    overwrite = FALSE) {
-  bMLMConfigurationFile <- file.path(projectConfiguration$addOns$bMLMConfigurationFile)
+.readIdentificationParameterFromSnapshot <- function(
+  snapshotFile,
+  nameOfParameterIdentification,
+  projectConfiguration,
+  overwrite = FALSE
+) {
+  bMLMConfigurationFile <- file.path(
+    projectConfiguration$addOns$bMLMConfigurationFile
+  )
   checkmate::assertFileExists(fs::path_abs(bMLMConfigurationFile))
   wb <- openxlsx::loadWorkbook(bMLMConfigurationFile)
 
@@ -98,41 +119,56 @@ readIdentificationParameterFromSnapshot <- function(snapshotFile,
   if (nrow(definitionDTHeader) == 1 || overwrite) {
     checkmate::assertFileExists(fs::path_abs(snapshotFile))
     snp <- jsonlite::fromJSON(fs::path_abs(snapshotFile))
-    checkmate::assertChoice(nameOfParameterIdentification, snp$ParameterIdentifications$Name)
+    checkmate::assertChoice(
+      nameOfParameterIdentification,
+      snp$ParameterIdentifications$Name
+    )
 
-    selectedPI <- which(snp$ParameterIdentifications$Name == nameOfParameterIdentification)
+    selectedPI <- which(
+      snp$ParameterIdentifications$Name == nameOfParameterIdentification
+    )
 
-    linkedParameter <- snp$ParameterIdentifications$IdentificationParameters[[selectedPI]]
-    linkedParameterDT <- extractIdentificationParameter(linkedParameter)
+    linkedParameter <- snp$ParameterIdentifications$IdentificationParameters[[
+      selectedPI
+    ]]
+    linkedParameterDT <- .extractIdentificationParameter(linkedParameter)
 
-    updateDefinitionDT(
+    .updateDefinitionDT(
       linkedParameterDT = linkedParameterDT,
       definitionDTHeader = definitionDTHeader,
       wb = wb
     )
-    updateMappedPaths(
+    .updateMappedPaths(
       wb = wb,
       linkedParameter = linkedParameter,
       projectConfiguration = projectConfiguration
     )
-    updateOutputMappings(
+    .updateOutputMappings(
       projectConfiguration = projectConfiguration,
       snp = snp,
       selectedPI = selectedPI,
       wb = wb
     )
 
-    openxlsx::saveWorkbook(wb, projectConfiguration$addOns$bMLMConfigurationFile, overwrite = TRUE)
+    openxlsx::saveWorkbook(
+      wb,
+      projectConfiguration$addOns$bMLMConfigurationFile,
+      overwrite = TRUE
+    )
 
     if (any(linkedParameterDT$isFixed)) {
-      updateFixedParameters(
-        linkedParameterDT = linkedParameterDT, # nolint identation
+      .updateFixedParameters(
+        linkedParameterDT = linkedParameterDT,
         projectConfiguration = projectConfiguration,
         nameOfParameterIdentification = nameOfParameterIdentification
       )
     }
 
-    message(paste0("Add '", nameOfParameterIdentification, " from snapshot to Configurationfile"))
+    message(paste0(
+      "Add '",
+      nameOfParameterIdentification,
+      " from snapshot to Configurationfile"
+    ))
   }
 
   return(invisible())
@@ -149,11 +185,11 @@ readIdentificationParameterFromSnapshot <- function(snapshotFile,
 #' @return NULL (invisible), as the function performs side effects by writing to a workbook.
 #' @keywords internal
 #' @noRd
-updateDefinitionDT <- function(linkedParameterDT, definitionDTHeader, wb) {
+.updateDefinitionDT <- function(linkedParameterDT, definitionDTHeader, wb) {
   # Initialize variables to NULL to avoid linter messages
   isFixed <- useAsFactor <- NULL
 
-  definitionDT <- xlsxReadData(wb = wb, sheetName = "ParameterDefinition") # nolint
+  definitionDT <- xlsxReadData(wb = wb, sheetName = "ParameterDefinition")
 
   if ("isFixed" %in% names(linkedParameterDT)) {
     definitionDT[, isFixed := as.logical(isFixed)]
@@ -169,7 +205,6 @@ updateDefinitionDT <- function(linkedParameterDT, definitionDTHeader, wb) {
     definitionDT$useAsFactor <- 0
   }
   definitionDT[, useAsFactor := as.numeric(useAsFactor)]
-
 
   xlsxWriteData(
     wb = wb,
@@ -188,26 +223,38 @@ updateDefinitionDT <- function(linkedParameterDT, definitionDTHeader, wb) {
 #' @param linkedParameter A list of linked parameters.
 #' @param projectConfiguration An object of class `ProjectConfigurationBMLM`, which contains configuration details for the project.
 #'
+#' @return NULL (invisible), as the function performs side effects by writing to a workbook.
 #' @keywords internal
 #' @noRd
-updateMappedPaths <- function(wb, linkedParameter, projectConfiguration) {
+.updateMappedPaths <- function(wb, linkedParameter, projectConfiguration) {
   # Initialize variables to NULL to avoid linter messages
   LinkedParameters <- NULL # nolint object_name
 
-  dtMappedPaths <- tidyr::unnest(linkedParameter %>%
-    dplyr::select(c("Name", "LinkedParameters")), "LinkedParameters") %>% # nolint identation
+  dtMappedPaths <- tidyr::unnest(
+    linkedParameter %>%
+      dplyr::select(c("Name", "LinkedParameters")),
+    "LinkedParameters"
+  ) %>% # nolint identation
     data.table::setDT()
 
-  dtMappedPaths[, LinkedParameters := .replaceModelPath(LinkedParameters), by = LinkedParameters]
+  dtMappedPaths[,
+    LinkedParameters := .replaceModelPath(LinkedParameters),
+    by = "LinkedParameters"
+  ]
   dtMappedPaths <- unique(dtMappedPaths)
 
   dtMappedPaths <-
-    rbind(xlsxReadData(wb = wb, sheetName = "ParameterMappedPaths", convertHeaders = FALSE), # nolint identation
-      dtMappedPaths, # nolint identation
+    rbind(
+      xlsxReadData(
+        wb = wb,
+        sheetName = "ParameterMappedPaths",
+        convertHeaders = FALSE
+      ),
+      dtMappedPaths,
       fill = TRUE
     )
 
-  xlsxWriteData(wb = wb, sheetName = "ParameterMappedPaths", dt = dtMappedPaths) # nolint
+  xlsxWriteData(wb = wb, sheetName = "ParameterMappedPaths", dt = dtMappedPaths)
 
   return(invisible())
 }
@@ -221,22 +268,27 @@ updateMappedPaths <- function(wb, linkedParameter, projectConfiguration) {
 #' @param selectedPI An integer representing the selected parameter identification index.
 #' @param wb The workbook object to be updated.
 #'
+#' @return NULL (invisible), as the function performs side effects by writing to a workbook.
 #' @keywords internal
 #' @noRd
-updateOutputMappings <- function(projectConfiguration, snp, selectedPI, wb) {
+.updateOutputMappings <- function(projectConfiguration, snp, selectedPI, wb) {
   # Initialize variables to NULL to avoid linter messages
   path <- errorModel <- scaling <- modelErrorId <- outputPathId <- NULL
 
-  dtOutputPathIds <- getOutputPathIds(projectConfiguration$plotsFile)
+  dtOutputPathIds <- getOutputPathIds(projectConfiguration$addOns$reportsFile)
 
-  if (is.null(snp$ParameterIdentifications$OutputMappings) ||
-    is.null(snp$ParameterIdentifications$OutputMappings[[selectedPI]])) {
+  if (
+    is.null(snp$ParameterIdentifications$OutputMappings) ||
+      is.null(snp$ParameterIdentifications$OutputMappings[[selectedPI]])
+  ) {
     dtOutputMappings <- data.table(
       outputPathId = dtOutputPathIds$outputPathId,
       scaling = SCALING$log
     )
   } else {
-    dtOutputMappings <- data.table::copy(snp$ParameterIdentifications$OutputMappings[[selectedPI]]) %>%
+    dtOutputMappings <- data.table::copy(snp$ParameterIdentifications$OutputMappings[[
+      selectedPI
+    ]]) %>%
       data.table::setDT() %>%
       setHeadersToLowerCase()
 
@@ -264,24 +316,29 @@ updateOutputMappings <- function(projectConfiguration, snp, selectedPI, wb) {
     dtOutputMappings[, path := NULL]
   }
 
-  dtOutputMappings[, errorModel := ifelse(tolower(scaling) == SCALING$log,
-    ERRORMODEL$log_absolute,
-    ERRORMODEL$absolute
-  ),
-  by = "outputPathId"
-  ] # nolint identation
+  dtOutputMappings[,
+    errorModel := ifelse(
+      tolower(scaling) == SCALING$log,
+      ERRORMODEL$log_absolute,
+      ERRORMODEL$absolute
+    ),
+    by = "outputPathId"
+  ]
 
   dtOutputMappings[, scaling := NULL]
 
-  dtOutputMappings[, modelErrorId := paste0("sigma_", outputPathId),
+  dtOutputMappings[,
+    modelErrorId := paste0("sigma_", outputPathId),
     by = "outputPathId"
-  ] # nolint identation
+  ]
 
   dtOutputMappingsHeader <- xlsxReadData(wb = wb, sheetName = "ModelError")
   dtOutputMappings <-
     rbind(dtOutputMappingsHeader, dtOutputMappings, fill = TRUE)
 
-  xlsxWriteData(wb = wb, sheetName = "ModelError", dt = dtOutputMappings) # nolint
+  xlsxWriteData(wb = wb, sheetName = "ModelError", dt = dtOutputMappings)
+
+  return(invisible(NULL))
 }
 
 #' Update Fixed Parameters
@@ -292,24 +349,41 @@ updateOutputMappings <- function(projectConfiguration, snp, selectedPI, wb) {
 #' @param projectConfiguration An object of class `ProjectConfigurationBMLM`, which contains configuration details for the project.
 #' @param nameOfParameterIdentification A string representing the name of the parameter identification.
 #'
+#' @return NULL (invisible), as the function performs side effects by writing to a workbook.
 #' @keywords internal
 #' @noRd
-updateFixedParameters <- function(linkedParameterDT, projectConfiguration, nameOfParameterIdentification) {
+.updateFixedParameters <- function(
+  linkedParameterDT,
+  projectConfiguration,
+  nameOfParameterIdentification
+) {
   # Initialize variables to NULL to avoid linter messages
   linkedParameters <- isFixed <- NULL
 
-  dtMappedPaths <- xlsxReadData(wb = projectConfiguration$addOns$bMLMConfigurationFile, sheetName = "ParameterMappedPaths")
+  dtMappedPaths <- xlsxReadData(
+    wb = projectConfiguration$addOns$bMLMConfigurationFile,
+    sheetName = "ParameterMappedPaths"
+  )
 
   getContainerPath <- function(pathName) {
     x <- strsplit(x = pathName, split = "\\|")[[1]]
     return(paste(x[seq(2, length(x) - 1)], collapse = "|"))
   }
 
-  dtMappedPaths[, ("container Path") := getContainerPath(pathName = linkedParameters), by = "linkedParameters"]
-  dtMappedPaths[, ("parameter Name") := utils::tail(strsplit(x = linkedParameters, split = "\\|")[[1]], 1), by = "linkedParameters"]
+  dtMappedPaths[,
+    ("containerPath") := getContainerPath(pathName = linkedParameters),
+    by = "linkedParameters"
+  ]
+  dtMappedPaths[,
+    ("parameterName") := utils::tail(
+      strsplit(x = linkedParameters, split = "\\|")[[1]],
+      1
+    ),
+    by = "linkedParameters"
+  ]
 
   dtMappedPaths <- dtMappedPaths %>%
-    dplyr::select(c("name", "container Path", "parameter Name")) %>%
+    dplyr::select(c("name", "containerPath", "parameterName")) %>%
     unique()
 
   modelParameters <- dtMappedPaths %>%
@@ -322,17 +396,34 @@ updateFixedParameters <- function(linkedParameterDT, projectConfiguration, nameO
         ),
       by = "name"
     ) %>%
-    dplyr::mutate(name = NULL)
+    dplyr::select(-"name")
 
   checkmate::assertFileExists(projectConfiguration$modelParamsFile)
 
-  if (!(nameOfParameterIdentification %in% openxlsx::getSheetNames(projectConfiguration$modelParamsFile))) {
+  if (
+    !(nameOfParameterIdentification %in%
+      openxlsx::getSheetNames(projectConfiguration$modelParamsFile))
+  ) {
     wbP <- openxlsx::loadWorkbook(projectConfiguration$modelParamsFile)
-    xlsxCloneAndSet(wb = wbP, clonedSheet = "Template", sheetName = nameOfParameterIdentification, dt = modelParameters)
-    openxlsx::saveWorkbook(wb = wbP, projectConfiguration$modelParamsFile, overwrite = TRUE)
+    xlsxCloneAndSet(
+      wb = wbP,
+      clonedSheet = "Template",
+      sheetName = nameOfParameterIdentification,
+      dt = modelParameters
+    )
+    openxlsx::saveWorkbook(
+      wb = wbP,
+      projectConfiguration$modelParamsFile,
+      overwrite = TRUE
+    )
   } else {
-    warning(messages$warningSheetExists(nameOfParameterIdentification, projectConfiguration$modelParamsFile))
+    warning(messages$warningSheetExists(
+      nameOfParameterIdentification,
+      projectConfiguration$modelParamsFile
+    ))
   }
+
+  return(invisible(NULL))
 }
 
 #' Extract Identification Parameter
@@ -344,7 +435,7 @@ updateFixedParameters <- function(linkedParameterDT, projectConfiguration, nameO
 #' @return A data.table containing the extracted parameters, including columns for parameter names, values, and their configurations.
 #' @keywords internal
 #' @noRd
-extractIdentificationParameter <- function(linkedParameter) {
+.extractIdentificationParameter <- function(linkedParameter) {
   # Initialize variables to NULL to avoid linter messages
   Name <- Value <- NULL # nolint object_name
   linkedParameterDT <-
@@ -357,7 +448,7 @@ extractIdentificationParameter <- function(linkedParameter) {
           seq_len(nrow(linkedParameter)),
           function(iRow) {
             linkedParameter$Parameters[[iRow]] %>%
-              tidyr::pivot_wider(names_from = Name, values_from = Value) %>%
+              tidyr::pivot_wider(names_from = "Name", values_from = "Value") %>%
               data.table::setDT() %>%
               data.table::setnames(
                 old = c("Start value", "Start.value"),
@@ -374,7 +465,6 @@ extractIdentificationParameter <- function(linkedParameter) {
 
   data.table::setDT(linkedParameterDT)
 
-  # nolint start
   data.table::setnames(
     linkedParameterDT,
     sapply(
@@ -384,11 +474,9 @@ extractIdentificationParameter <- function(linkedParameter) {
       }
     )
   )
-  # nolint end
 
   return(linkedParameterDT)
 }
-
 
 
 ## configuratePriors ---------------------
@@ -404,19 +492,32 @@ extractIdentificationParameter <- function(linkedParameter) {
 #' @return NULL (invisible).
 #' @export
 #' @family configuration
-configurePriors <- function(projectConfiguration, dataObserved, overwrite = FALSE) {
-  wb <- openxlsx::loadWorkbook(projectConfiguration$addOns$bMLMConfigurationFile)
-  dtPrior <- loadPriorData(wb, overwrite)
-  dtDefinition <- xlsxReadData(wb = wb, sheetName = "ParameterDefinition", skipDescriptionRow = TRUE) # nolint
+configurePriors <- function(
+  projectConfiguration,
+  dataObserved,
+  overwrite = FALSE
+) {
+  wb <- openxlsx::loadWorkbook(
+    projectConfiguration$addOns$bMLMConfigurationFile
+  )
+  dtPrior <- .loadPriorData(wb, overwrite)
+  dtDefinition <- xlsxReadData(
+    wb = wb,
+    sheetName = "ParameterDefinition",
+    skipDescriptionRow = TRUE
+  )
   dtDefinition[, categoricCovariate := as.character(categoricCovariate)]
   dtDefinition[is.na(categoricCovariate), categoricCovariate := ""]
 
-  validateParameterDefinition(dtDefinition = dtDefinition, dataObserved = dataObserved)
+  .validateParameterDefinition(
+    dtDefinition = dtDefinition,
+    dataObserved = dataObserved
+  )
   isEdited <- FALSE
 
   if (nrow(dtPrior) == 1 | overwrite) {
     dtPrior <-
-      updatePriorParameters(
+      .updatePriorParameters(
         dtPrior = dtPrior,
         dtDefinition = dtDefinition,
         dataObserved = dataObserved,
@@ -427,20 +528,28 @@ configurePriors <- function(projectConfiguration, dataObserved, overwrite = FALS
     warning(messages$warningPriorSheetAlreadyEdited())
   }
 
-  dtStartValuesHeaders <- loadStartValuesHeader(wb, overwrite)
+  dtStartValuesHeaders <- .loadStartValuesHeader(wb, overwrite)
 
   if (nrow(dtStartValuesHeaders) == 1 | overwrite) {
-    dtStartValues <- createStartValues(dtDefinition, dataObserved)
+    dtStartValues <- .createStartValues(dtDefinition, dataObserved)
     dtStartValues <- rbind(dtStartValuesHeaders, dtStartValues, fill = TRUE)
 
-    xlsxWriteData(wb = wb, sheetName = "IndividualStartValues", dt = dtStartValues) # nolint
+    xlsxWriteData(
+      wb = wb,
+      sheetName = "IndividualStartValues",
+      dt = dtStartValues
+    )
     isEdited <- TRUE
   } else {
     warning(messages$warningStartValueSheetAlreadyEdited())
   }
 
   if (isEdited) {
-    openxlsx::saveWorkbook(wb = wb, projectConfiguration$addOns$bMLMConfigurationFile, overwrite = TRUE)
+    openxlsx::saveWorkbook(
+      wb = wb,
+      projectConfiguration$addOns$bMLMConfigurationFile,
+      overwrite = TRUE
+    )
   }
 
   return(invisible())
@@ -458,8 +567,8 @@ configurePriors <- function(projectConfiguration, dataObserved, overwrite = FALS
 #' @return A data.table containing the prior data.
 #' @keywords internal
 #' @noRd
-loadPriorData <- function(wb, overwrite) {
-  dtPrior <- xlsxReadData(wb = wb, sheetName = "Prior") # nolint
+.loadPriorData <- function(wb, overwrite) {
+  dtPrior <- xlsxReadData(wb = wb, sheetName = "Prior")
   if (overwrite & nrow(dtPrior) > 1) {
     dtPrior <- dtPrior[1]
   }
@@ -478,7 +587,7 @@ loadPriorData <- function(wb, overwrite) {
 #' @return invisible(NULL). This function is called for its side effects (validation).
 #' @keywords internal
 #' @noRd
-validateParameterDefinition <- function(dtDefinition, dataObserved) {
+.validateParameterDefinition <- function(dtDefinition, dataObserved) {
   checkmate::assertCharacter(
     dtDefinition$name,
     unique = TRUE,
@@ -495,11 +604,14 @@ validateParameterDefinition <- function(dtDefinition, dataObserved) {
   }
 
   checkmate::assertNames(
-    unique(dtDefinition[!is.na(categoricCovariate) & categoricCovariate != ""]$categoricCovariate),
+    unique(
+      dtDefinition[
+        !is.na(categoricCovariate) & categoricCovariate != ""
+      ]$categoricCovariate
+    ),
     subset.of = names(dataObserved),
     .var.name = paste("column 'CategoricCovariate' in", "ParameterDefinition")
   )
-
 
   return(invisible())
 }
@@ -518,15 +630,21 @@ validateParameterDefinition <- function(dtDefinition, dataObserved) {
 #' @return A data.table containing the updated prior parameters.
 #' @keywords internal
 #' @noRd
-updatePriorParameters <- function(dtPrior, dtDefinition, dataObserved, wb) {
+.updatePriorParameters <- function(dtPrior, dtDefinition, dataObserved, wb) {
   # Initialize variables to NULL to avoid linter messages
   valueMode <- startValue <- hyperParameter <- NULL
 
-  dtPrior <- addGlobalPriorParameter(dtPrior = dtPrior, dtDefinition = dtDefinition)
-  dtPrior <- addHyperPriorParameter(dtPrior = dtPrior, dtDefinition = dtDefinition, dataObserved = dataObserved)
+  dtPrior <- .addGlobalPriorParameter(
+    dtPrior = dtPrior,
+    dtDefinition = dtDefinition
+  )
+  dtPrior <- .addHyperPriorParameter(
+    dtPrior = dtPrior,
+    dtDefinition = dtDefinition,
+    dataObserved = dataObserved
+  )
 
-  dtPrior <- addModelErrorParameter(dtPrior, wb)
-
+  dtPrior <- .addModelErrorParameter(dtPrior, wb)
 
   xlsxWriteData(wb = wb, sheetName = "Prior", dt = dtPrior)
 
@@ -543,8 +661,13 @@ updatePriorParameters <- function(dtPrior, dtDefinition, dataObserved, wb) {
 #'                  Default is FALSE.
 #'
 #' @return A data.table containing the start values header.
-loadStartValuesHeader <- function(wb, overwrite) {
-  dtStartValuesHeaders <- xlsxReadData(wb = wb, sheetName = "IndividualStartValues")
+#' @keywords internal
+#' @noRd
+.loadStartValuesHeader <- function(wb, overwrite) {
+  dtStartValuesHeaders <- xlsxReadData(
+    wb = wb,
+    sheetName = "IndividualStartValues"
+  )
   if (overwrite & nrow(dtStartValuesHeaders) > 1) {
     dtStartValuesHeaders <- dtStartValuesHeaders[1]
   }
@@ -564,21 +687,33 @@ loadStartValuesHeader <- function(wb, overwrite) {
 #' @return A data.table containing start values for each individual parameter.
 #' @keywords internal
 #' @noRd
-createStartValues <- function(dtDefinition, dataObserved) {
+.createStartValues <- function(dtDefinition, dataObserved) {
   dtStartValues <- data.table()
 
   for (iRow in which(dtDefinition$valueMode == PARAMETERTYPE$individual)) {
     covariates <- dtDefinition$categoricCovariate[iRow]
-    if (is.na(covariates) | covariates == "") covariates <- NULL
+    if (is.na(covariates) | covariates == "") {
+      covariates <- NULL
+    }
 
     tmpStartValues <- dataObserved %>%
       dplyr::select(dplyr::any_of(c("individualId", covariates))) %>%
       unique() %>%
       data.table::setDT()
-    tmpStartValues <- cbind(tmpStartValues, dtDefinition[iRow, c("name", "minValue", "maxValue", "scaling", "useAsFactor", "unit")])
+    tmpStartValues <- cbind(
+      tmpStartValues,
+      dtDefinition[
+        iRow,
+        c("name", "minValue", "maxValue", "scaling", "useAsFactor", "unit")
+      ]
+    )
 
     if (!is.null(covariates)) {
-      tmpStartValues[, categoricCovariate := paste(.SD), by = c("individualId", "name"), .SDcols = covariates]
+      tmpStartValues[,
+        categoricCovariate := paste(.SD),
+        by = c("individualId", "name"),
+        .SDcols = covariates
+      ]
       tmpStartValues <- tmpStartValues %>% dplyr::select(!all_of(covariates))
     }
 
@@ -602,11 +737,11 @@ createStartValues <- function(dtDefinition, dataObserved) {
 #' @return A data.table containing updated prior parameters.
 #' @keywords internal
 #' @noRd
-addGlobalPriorParameter <- function(dtPrior, dtDefinition) {
+.addGlobalPriorParameter <- function(dtPrior, dtDefinition) {
   # Initialize variables to NULL to avoid linter messages
-  valueMode <- startValue <- NULL # nolint camelCase
+  valueMode <- startValue <- NULL
 
-  globalParams <- dtDefinition[valueMode == PARAMETERTYPE$global] %>% # nolint identation
+  globalParams <- dtDefinition[valueMode == PARAMETERTYPE$global] %>%
     dplyr::mutate(distribution = "flat")
 
   dtPrior <-
@@ -624,6 +759,11 @@ addGlobalPriorParameter <- function(dtPrior, dtDefinition) {
 #'
 #' This function adds hyper prior parameters based on the parameter definition and observed data.
 #'
+#' @details
+#' This function processes individual-level parameters and creates hyper-priors for
+#' distributions other than flat. It handles categorical covariates by creating separate
+#' rows for each covariate level and distribution parameter type.
+#'
 #' @param dtPrior A data.table containing prior parameters.
 #' @param dtDefinition A data.table containing parameter definitions.
 #' @param dataObserved A data.frame of observed data.
@@ -631,12 +771,14 @@ addGlobalPriorParameter <- function(dtPrior, dtDefinition) {
 #' @return A data.table containing updated prior parameters.
 #' @keywords internal
 #' @noRd
-addHyperPriorParameter <- function(dtPrior, dtDefinition, dataObserved) {
+.addHyperPriorParameter <- function(dtPrior, dtDefinition, dataObserved) {
   # Initialize a list to store new rows
   newRows <- list()
 
   # Process each parameter row
-  for (iRow in which(dtDefinition$valueMode == "individual" & "distribution" != "flat")) {
+  for (iRow in which(
+    dtDefinition$valueMode == "individual" & dtDefinition$distribution != "flat"
+  )) {
     par <- dtDefinition[iRow, ]
 
     # Determine subgroups
@@ -648,7 +790,9 @@ addHyperPriorParameter <- function(dtPrior, dtDefinition, dataObserved) {
 
     # Create rows for each subgroup
     for (sG in subGroups) {
-      for (parType in getDistributionParameters(distributionName = par$distribution)) {
+      for (parType in getDistributionParameters(
+        distributionName = par$distribution
+      )) {
         # Prepare common values to pass
         commonValues <- list(
           name = par$name,
@@ -667,14 +811,17 @@ addHyperPriorParameter <- function(dtPrior, dtDefinition, dataObserved) {
         )
 
         valueNames <- c("minValue", "maxValue", "startValue", "scaling")
-        specificValues <- stats::setNames(lapply(valueNames, function(name) {
-          newValue <- distributionRow[[name]]
-          if (newValue %in% names(par)) {
-            return(par[[name]])
-          } else {
-            return(newValue)
-          }
-        }), valueNames)
+        specificValues <- stats::setNames(
+          lapply(valueNames, function(name) {
+            newValue <- distributionRow[[name]]
+            if (newValue %in% names(par)) {
+              return(par[[name]])
+            } else {
+              return(newValue)
+            }
+          }),
+          valueNames
+        )
 
         # Create the hyperparameter row with common and specific values
         newRows[[length(newRows) + 1]] <-
@@ -701,27 +848,32 @@ addHyperPriorParameter <- function(dtPrior, dtDefinition, dataObserved) {
 #' This function adds model error parameters based on output mappings.
 #'
 #' @param dtPrior A data.table containing prior parameters.
-#' @param wb the open workkbook with the BMLM configurations
+#' @param wb The open workbook with the BMLM configurations
 #'
 #' @return A data.table containing updated prior parameters.
 #' @keywords internal
 #' @noRd
-addModelErrorParameter <- function(dtPrior, wb) {
+.addModelErrorParameter <- function(dtPrior, wb) {
   # Initialize variables to NULL to avoid linter messages
   errorModel <- NULL
 
-  dtOutputMappings <- xlsxReadData(wb = wb, sheetName = "ModelError", skipDescriptionRow = TRUE)
+  dtOutputMappings <- xlsxReadData(
+    wb = wb,
+    sheetName = "ModelError",
+    skipDescriptionRow = TRUE
+  )
 
   modelErrorParams <-
-    dtOutputMappings[, .(
-      valueMode = PARAMETERTYPE$outputError,
-      startValue = 1,
-      minValue = 0,
-      maxValue = 4,
-      distribution = "flat",
-      scaling = SCALING$linear
-    ),
-    by = "modelErrorId"
+    dtOutputMappings[,
+      .(
+        valueMode = PARAMETERTYPE$outputError,
+        startValue = 1,
+        minValue = 0,
+        maxValue = 4,
+        distribution = "flat",
+        scaling = SCALING$linear
+      ),
+      by = "modelErrorId"
     ] %>%
     data.table::setnames("modelErrorId", "name")
 
@@ -731,6 +883,18 @@ addModelErrorParameter <- function(dtPrior, wb) {
 }
 
 # auxiliaries -------
+#' Replace Model Path
+#'
+#' Helper function to remove the first element from a pipe-separated path string.
+#' This function is used internally to transform model paths during configuration.
+#'
+#' @param pathName A character string containing pipe-separated path elements
+#'                 (e.g., "model|container|parameter")
+#'
+#' @return A character string with the first path element removed
+#'         (e.g., "container|parameter")
+#' @keywords internal
+#' @noRd
 .replaceModelPath <- function(pathName) {
   x <- strsplit(x = pathName, split = "\\|")[[1]]
   return(paste(x[seq(2, length(x))], collapse = "|"))

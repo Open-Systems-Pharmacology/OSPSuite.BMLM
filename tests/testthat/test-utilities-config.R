@@ -1,8 +1,10 @@
-# setup create test setup with projectconfiguration
-
+# Tests for BMLM configuration utilities
+# Note: These tests depend on projectConfiguration from integration setup
 
 # Unit tests for addBMLMPConfiguration
-test_that("addBMLMPConfiguration works correctly with out snapshotFile", {
+test_that("addBMLMPConfiguration works correctly without snapshotFile", {
+  skip_if_no_integration_setup()
+  
   result <- addBMLMPConfiguration(
     projectConfiguration = projectConfiguration,
     nameOfParameterIdentification = "TestIdentification",
@@ -15,8 +17,10 @@ test_that("addBMLMPConfiguration works correctly with out snapshotFile", {
   expect_true(file.exists(result$addOns$bMLMConfigurationFile))
 })
 
-# Unit tests for addBMLMPConfiguration
-test_that("addBMLMPConfiguration works correctly with out snapshotFile", {
+# Unit tests for addBMLMPConfiguration with snapshot
+test_that("addBMLMPConfiguration works correctly with snapshotFile", {
+  skip_if_no_integration_setup()
+  
   result <- addBMLMPConfiguration(
     projectConfiguration = projectConfiguration,
     nameOfParameterIdentification = "PI",
@@ -42,6 +46,8 @@ mockManualEditingsUpdateParameterDefinition(projectConfiguration)
 
 # Unit tests for configurePriors
 test_that("configurePriors updates prior parameters", {
+  skip_if_no_integration_setup()
+  
   expect_invisible(configurePriors(projectConfiguration, dataObserved, overwrite = TRUE))
 
   wb <- openxlsx::loadWorkbook(projectConfiguration$addOns$bMLMConfigurationFile)
@@ -51,10 +57,12 @@ test_that("configurePriors updates prior parameters", {
 
 # Unit tests for updateFixedParameters
 test_that("updateFixedParameters adds fixed parameters correctly", {
+  skip_if_no_integration_setup()
+  
   # Ensure the initial state
   initial_sheets <- openxlsx::getSheetNames(projectConfiguration$modelParamsFile)
 
-  updateFixedParameters(
+  .updateFixedParameters(
     linkedParameterDT = data.table(name = "FixedParam", isFixed = TRUE, startValue = 1, unit = "unit"),
     projectConfiguration = projectConfiguration,
     nameOfParameterIdentification = "TestIdentification"

@@ -33,8 +33,8 @@ The function validates the input names, loops through each scenario to generate 
 It also handles individual matching if 'ObservedIndividualId' is present in the scenario results.
 }
 \seealso{
-Other data-preparation: 
-\code{\link{prepareDataForMatch}()},
-\code{\link{preparePopulationForCorrelationCheck}()}
+Other data-preparation:
+\code{\link[=prepareDataForMatch]{prepareDataForMatch()}},
+\code{\link[=preparePopulationForCorrelationCheck]{preparePopulationForCorrelationCheck()}}
 }
 \concept{data-preparation}

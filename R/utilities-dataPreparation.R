@@ -10,7 +10,12 @@
 #' @return A list of data.tables required for the BMLM optimization process.
 #' @keywords internal
 #' @noRd
-createDtList <- function(projectConfiguration, scenarioList, dataObserved, seed) {
+createDtList <- function(
+  projectConfiguration,
+  scenarioList,
+  dataObserved,
+  seed
+) {
   dtList <- list()
 
   set.seed(seed)
@@ -73,13 +78,17 @@ createDtList <- function(projectConfiguration, scenarioList, dataObserved, seed)
 #'
 #' @export
 #' @family data-preparation
-prepareDataForMatch <- function(projectConfiguration, dataObserved, scenarioList) {
+prepareDataForMatch <- function(
+  projectConfiguration,
+  dataObserved,
+  scenarioList
+) {
   # make sure not to change dataObserved outside function
   dataObservedForMatch <- data.table::copy(dataObserved)
 
   # Retrieve data groups and output paths
-  dtDataGroups <- getDataGroups(projectConfiguration$plotsFile)
-  dtOutputs <- getOutputPathIds(projectConfiguration$plotsFile)
+  dtDataGroups <- getDataGroups(projectConfiguration$addOns$reportsFile)
+  dtOutputs <- getOutputPathIds(projectConfiguration$addOns$reportsFile)
   scenarioNames <- names(scenarioList)
 
   # Check if all scenario names are in the default scenarios
@@ -90,19 +99,32 @@ prepareDataForMatch <- function(projectConfiguration, dataObserved, scenarioList
   }
 
   # Clean up observed data columns
-  if ("scenario" %in% names(dataObservedForMatch)) dataObservedForMatch[, scenario := NULL]
-  if ("outputPath" %in% names(dataObservedForMatch)) dataObservedForMatch[, outputPath := NULL]
+  if ("scenario" %in% names(dataObservedForMatch)) {
+    dataObservedForMatch[, scenario := NULL]
+  }
+  if ("outputPath" %in% names(dataObservedForMatch)) {
+    dataObservedForMatch[, outputPath := NULL]
+  }
 
   # Merge data tables
   dataObservedForMatch <- dataObservedForMatch %>%
-    merge(unique(dtDataGroups[, c("group", "defaultScenario")]), by = "group") %>%
+    merge(
+      unique(dtDataGroups[, c("group", "defaultScenario")]),
+      by = "group"
+    ) %>%
     data.table::setnames(old = "defaultScenario", "scenario") %>%
     merge(dtOutputs[, c("outputPathId", "outputPath")], by = "outputPathId")
 
   # reduce data for selected scenarios
-  dataObservedForMatch <- dataObservedForMatch[scenario %in% names(scenarioList)]
+  dataObservedForMatch <- dataObservedForMatch[
+    scenario %in% names(scenarioList)
+  ]
 
-  dataObservedForMatch <- calculateUnitFactors(dataObservedForMatch, dtOutputs, scenarioList)
+  dataObservedForMatch <- calculateUnitFactors(
+    dataObservedForMatch,
+    dtOutputs,
+    scenarioList
+  )
 
   # Check data class
   if (!all(dataObservedForMatch$dataClass == DATACLASS$tpIndividual)) {
@@ -135,7 +157,13 @@ calculateUnitFactors <- function(dataObserved, dtOutputs, scenarioList) {
     merge(dtOutputs, by = "outputPathId")
 
   # Calculate unit factor for x
-  dtUnit[, unitFactorX := ospsuite::toUnit(quantityOrDimension = "Time", values = 1, targetUnit = dataObserved$xUnit[1])]
+  dtUnit[,
+    unitFactorX := ospsuite::toUnit(
+      quantityOrDimension = "Time",
+      values = 1,
+      targetUnit = dataObserved$xUnit[1]
+    )
+  ]
 
   # Initialize conversion factors
   dtUnit[, dataFactor := NA_real_]
@@ -146,7 +174,10 @@ calculateUnitFactors <- function(dataObserved, dtOutputs, scenarioList) {
   for (iRow in seq_len(nrow(dtUnit))) {
     sim <- scenarioList[[dtUnit$scenario[iRow]]]$simulation
 
-    quantity <- ospsuite::getQuantity(path = dtUnit$outputPath[iRow], container = sim)
+    quantity <- ospsuite::getQuantity(
+      path = dtUnit$outputPath[iRow],
+      container = sim
+    )
 
     dtUnit$dataFactor[iRow] <- ospsuite::toUnit(
       quantityOrDimension = quantity$dimension,
@@ -164,12 +195,22 @@ calculateUnitFactors <- function(dataObserved, dtOutputs, scenarioList) {
       molWeight = sim$molWeightFor(dtUnit$outputPath[iRow])
     )
 
-    dtUnit$endTimeSimulation[iRow] <- sim$outputSchema$endTime * dtUnit$unitFactorX[iRow]
+    dtUnit$endTimeSimulation[iRow] <- sim$outputSchema$endTime *
+      dtUnit$unitFactorX[iRow]
   }
 
   # Merge conversion factors back to observed data
   dataObserved <- dataObserved %>%
-    merge(dtUnit[, c("scenario", "outputPathId", "unitFactorX", "unitFactorY", "dataFactor", "displayUnit", "endTimeSimulation")],
+    merge(
+      dtUnit[, c(
+        "scenario",
+        "outputPathId",
+        "unitFactorX",
+        "unitFactorY",
+        "dataFactor",
+        "displayUnit",
+        "endTimeSimulation"
+      )],
       by = c("scenario", "outputPathId")
     )
 
@@ -184,16 +225,19 @@ calculateUnitFactors <- function(dataObserved, dtOutputs, scenarioList) {
     dataObserved <- dataObserved[xValues >= 0]
   }
   if (any(dataObserved$xValues > dataObserved$endTimeSimulation)) {
-    writeTableToLog(dataObserved[xValues > endTimeSimulation] %>%
-      dplyr::select(any_of(c(
-        getColumnsForColumnType(dataObserved, "identifier"),
-        "xValues", "endTimeSimulation", "timeUnit"
-      ))))
+    writeTableToLog(
+      dataObserved[xValues > endTimeSimulation] %>%
+        dplyr::select(any_of(c(
+          getColumnsForColumnType(dataObserved, "identifier"),
+          "xValues",
+          "endTimeSimulation",
+          "timeUnit"
+        )))
+    )
     warning(messages$warningDataOutsideSimulationRange())
     dataObserved <- dataObserved[xValues <= endTimeSimulation]
   }
   dataObserved[, endTimeSimulation := NULL]
-
 
   return(dataObserved)
 }
@@ -209,7 +253,11 @@ calculateUnitFactors <- function(dataObserved, dtOutputs, scenarioList) {
 #' @return The data.table `dataObservedForMatch` with merged error model information.
 #' @keywords internal
 #' @noRd
-addAndValidateErrorModel <- function(projectConfiguration = projectConfiguration, dtPrior, dataObservedForMatch) {
+addAndValidateErrorModel <- function(
+  projectConfiguration = projectConfiguration,
+  dtPrior,
+  dataObservedForMatch
+) {
   # initialize variables to avoid linter messages
   lowerBound <- valueMode <- NULL
 
@@ -219,32 +267,56 @@ addAndValidateErrorModel <- function(projectConfiguration = projectConfiguration
     skipDescriptionRow = TRUE
   )
 
-  checkmate::assertNames(dtErrorModel$outputPathId, must.include = unique(dataObservedForMatch$outputPathId))
-  checkmate::assertNames(dtErrorModel$modelErrorId, must.include = dtPrior[valueMode == PARAMETERTYPE$outputError, ]$name)
-  checkmate::assertNames(dtErrorModel$errorModel, subset.of = unlist(ERRORMODEL))
+  checkmate::assertNames(
+    dtErrorModel$outputPathId,
+    must.include = unique(dataObservedForMatch$outputPathId)
+  )
+  checkmate::assertNames(
+    dtErrorModel$modelErrorId,
+    must.include = dtPrior[valueMode == PARAMETERTYPE$outputError, ]$name
+  )
+  checkmate::assertNames(
+    dtErrorModel$errorModel,
+    subset.of = unlist(ERRORMODEL)
+  )
   checkmate::assertNumeric(dtErrorModel$lowerBound)
 
   dtErrorModel[is.na(lowerBound), lowerBound := 0]
 
   dataObservedForMatch <- dataObservedForMatch %>%
-    merge(dtErrorModel,
-      by = "outputPathId"
-    )
+    merge(dtErrorModel, by = "outputPathId")
 
   if (nrow(dataObservedForMatch[yValues < lloq / 2]) > 0) {
     warning(messages$warningDataBelowLLOQ())
-    writeTableToLog(dt = dataObservedForMatch[yValues < lloq, c("outputPathId", "group", "individualId", "xValues", "yValues", "lloq")])
+    writeTableToLog(
+      dt = dataObservedForMatch[
+        yValues < lloq,
+        c("outputPathId", "group", "individualId", "xValues", "yValues", "lloq")
+      ]
+    )
     dataObservedForMatch[yValues < lloq, yValues := lloq / 2]
   }
 
-  tmp <- dataObservedForMatch[errorModel %in% c(ERRORMODEL$proportional, ERRORMODEL$log_absolute) & yValues <= 0, ]
+  tmp <- dataObservedForMatch[
+    errorModel %in%
+      c(ERRORMODEL$proportional, ERRORMODEL$log_absolute) &
+      yValues <= 0,
+  ]
 
   if (nrow(tmp) > 0) {
-    writeTableToLog(dt = tmp[, c("outputPathId", "group", "individualId", "xValues", "yValues", "lloq", "errorModel")])
+    writeTableToLog(
+      dt = tmp[, c(
+        "outputPathId",
+        "group",
+        "individualId",
+        "xValues",
+        "yValues",
+        "lloq",
+        "errorModel"
+      )]
+    )
     stop(messages$errorValuesNotAllowedForErrorModel())
   }
-
-
 
   return(dataObservedForMatch)
 }
@@ -269,7 +341,9 @@ validateAndLoadPriorDefinition <- function(projectConfiguration) {
     skipDescriptionRow = TRUE,
     alwaysCharacter = c("P1_type", "P2_type", "P3_type")
   )
-  if (nrow(dtPrior) == 0) stop(messages$errorEmptyPriorSheet())
+  if (nrow(dtPrior) == 0) {
+    stop(messages$errorEmptyPriorSheet())
+  }
 
   checkmate::assertCharacter(dtPrior$name, any.missing = FALSE)
   checkmate::assertNames(dtPrior$valueMode, subset.of = unlist(PARAMETERTYPE))
@@ -296,14 +370,29 @@ validateAndLoadPriorDefinition <- function(projectConfiguration) {
   )
   checkConsistencyWithDefinition(
     dtDefinition[valueMode == PARAMETERTYPE$global],
-    colNamesDefiniton = c("unit", "startValue", "minValue", "maxValue", "scaling", "useAsFactor"),
+    colNamesDefiniton = c(
+      "unit",
+      "startValue",
+      "minValue",
+      "maxValue",
+      "scaling",
+      "useAsFactor"
+    ),
     dtPrior[valueMode == PARAMETERTYPE$global],
-    colNamesTable = c("unit", "startValue", "minValue", "maxValue", "scaling", "useAsFactor"),
+    colNamesTable = c(
+      "unit",
+      "startValue",
+      "minValue",
+      "maxValue",
+      "scaling",
+      "useAsFactor"
+    ),
     tableName = "Prior"
   )
 
   if (any(dtPrior$valueMode == PARAMETERTYPE$hyperParameter)) {
-    checkmate::assertNames(dtPrior[valueMode == PARAMETERTYPE$hyperParameter][["hyperDistribution"]],
+    checkmate::assertNames(
+      dtPrior[valueMode == PARAMETERTYPE$hyperParameter][["hyperDistribution"]],
       subset.of = c("flat", getAllDistributions())
     )
   }
@@ -324,7 +413,8 @@ validateAndLoadPriorDefinition <- function(projectConfiguration) {
   checkmate::assertNumeric(dtPrior$maxValue, any.missing = FALSE)
 
   if (any(is.na(dtPrior$startValue))) {
-    dtPrior[is.na(startValue),
+    dtPrior[
+      is.na(startValue),
       startValue := runif(1, min = minValue, max = maxValue),
       by = c("name", "categoricCovariate", "hyperParameter")
     ]
@@ -334,11 +424,16 @@ validateAndLoadPriorDefinition <- function(projectConfiguration) {
 
   dtPrior <- checkMinMaxValues(dtPrior)
 
-  checkmate::assertNames(tolower(dtPrior[valueMode != PARAMETERTYPE$outputError]$scaling),
+  checkmate::assertNames(
+    tolower(dtPrior[valueMode != PARAMETERTYPE$outputError]$scaling),
     subset.of = unlist(SCALING)
   )
-  checkmate::assertLogical(as.logical(dtPrior[valueMode != PARAMETERTYPE$outputError]$useAsFactor), any.missing = FALSE)
-  checkmate::assertNames(dtPrior$distribution,
+  checkmate::assertLogical(
+    as.logical(dtPrior[valueMode != PARAMETERTYPE$outputError]$useAsFactor),
+    any.missing = FALSE
+  )
+  checkmate::assertNames(
+    dtPrior$distribution,
     subset.of = c("flat", getAllDistributions())
   )
 
@@ -383,7 +478,8 @@ adjustHyperParameter <- function(dtPrior, dtStartValues) {
 
   # Reduce hyperparameter to match available data
   dtHyperParameter <- dtPrior[valueMode == PARAMETERTYPE$hyperParameter] %>%
-    merge(unique(dtStartValues[, .(name, categoricCovariate)]),
+    merge(
+      unique(dtStartValues[, .(name, categoricCovariate)]),
       by = c("name", "categoricCovariate")
     )
 
@@ -434,10 +530,7 @@ getHyperParameter <- function(dtPrior) {
 #' @keywords internal
 #' @noRd
 validateAndLoadIndividualStartValues <-
-  function(projectConfiguration,
-           dtHyperParameter,
-           dataObserved,
-           seed) {
+  function(projectConfiguration, dtHyperParameter, dataObserved, seed) {
     # initialize variables to avoid linter messages
     value <- startValue <- NULL
 
@@ -448,21 +541,28 @@ validateAndLoadIndividualStartValues <-
     )
 
     # use only values available in observed data
-    dtStartValues <- dtStartValues[individualId %in% unique(dataObserved$individualId)]
+    dtStartValues <- dtStartValues[
+      individualId %in% unique(dataObserved$individualId)
+    ]
 
     # validate
     if (nrow(dtStartValues) == 0) {
       return(dtStartValues)
     }
 
-    checkmate::assertNames(tolower(dtStartValues$scaling), subset.of = unlist(SCALING))
-    checkmate::assertLogical(as.logical(dtStartValues$useAsFactor), any.missing = FALSE)
+    checkmate::assertNames(
+      tolower(dtStartValues$scaling),
+      subset.of = unlist(SCALING)
+    )
+    checkmate::assertLogical(
+      as.logical(dtStartValues$useAsFactor),
+      any.missing = FALSE
+    )
     validateGroupConsistency(
       dt = dtStartValues,
       valueColumns = c("minValue", "maxValue", "scaling", "useAsFactor"),
       groupingColumns = c("name", "categoricCovariate")
     )
-
 
     dtDefinition <- xlsxReadData(
       projectConfiguration$addOns$bMLMConfigurationFile,
@@ -478,7 +578,6 @@ validateAndLoadIndividualStartValues <-
       colNamesTable = c("minValue", "maxValue", "scaling", "useAsFactor"),
       tableName = "Prior"
     )
-
 
     checkDuplicates(
       dt = dtStartValues,
@@ -504,7 +603,6 @@ validateAndLoadIndividualStartValues <-
 
     dtStartValuesNew[, id := paste0("S", .I)]
 
-
     return(dtStartValuesNew)
   }
 
@@ -526,7 +624,8 @@ randomizeIndividualStartValues <-
 
     # Merge with hyperparameters
     tmp <-
-      merge(dtHyperParameter,
+      merge(
+        dtHyperParameter,
         unique(indGroup[, .(name, categoricCovariate)]),
         by = c("name", "categoricCovariate")
       )
@@ -542,7 +641,6 @@ randomizeIndividualStartValues <-
         max = indGroup$maxValue[1]
       )
     }
-
 
     # Generate new values based on the distribution
     trials <- 0
@@ -566,7 +664,10 @@ randomizeIndividualStartValues <-
 
     # Check if all values are within the distribution range
     probs <-
-      do.call(paste0("d", hyperDistribution), c(list(x = indGroup$value), paramList))
+      do.call(
+        paste0("d", hyperDistribution),
+        c(list(x = indGroup$value), paramList)
+      )
 
     if (any(is.na(probs)) | any(probs <= 0)) {
       writeTableToLog(indGroup[which(is.na(probs) | probs <= 0)])
@@ -575,7 +676,6 @@ randomizeIndividualStartValues <-
 
     return(indGroup)
   }
-
 
 
 # Mapped Paths ---------
@@ -590,16 +690,16 @@ randomizeIndividualStartValues <-
 #' @keywords internal
 #' @noRd
 validateAndLoadMappedPaths <- # nolint cyclocomp
-  function(projectConfiguration,
-           dtPrior,
-           dtStartValues,
-           scenarioList) {
+  function(projectConfiguration, dtPrior, dtStartValues, scenarioList) {
     # initialize variable to avoid linter message
     scenarioName <- linkedParameters <- NULL
 
     if (any(dtPrior$valueMode == PARAMETERTYPE$global)) {
       dtDefinition <-
-        dtPrior[valueMode %in% PARAMETERTYPE$global, c("name", "unit", "useAsFactor")]
+        dtPrior[
+          valueMode %in% PARAMETERTYPE$global,
+          c("name", "unit", "useAsFactor")
+        ]
     } else {
       dtDefinition <- data.table()
     }
@@ -607,9 +707,13 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
       dtDefinition <-
         rbind(
           dtDefinition,
-          dtPrior[valueMode %in% PARAMETERTYPE$hyperParameter, c("name", "unit")] %>%
+          dtPrior[
+            valueMode %in% PARAMETERTYPE$hyperParameter,
+            c("name", "unit")
+          ] %>%
             unique() %>%
-            merge(dtStartValues[, c("name", "useAsFactor")] %>% unique(),
+            merge(
+              dtStartValues[, c("name", "useAsFactor")] %>% unique(),
               by = c("name")
             ) %>%
             unique()
@@ -623,14 +727,24 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
         skipDescriptionRow = TRUE
       )
 
-    checkDuplicates(dt = dtMappedPaths, identifierCols = c("name", "linkedParameters"), sheetName = "MappedPaths")
+    checkDuplicates(
+      dt = dtMappedPaths,
+      identifierCols = c("name", "linkedParameters"),
+      sheetName = "MappedPaths"
+    )
 
-    checkmate::assertNames(unique(dtMappedPaths$name), must.include = unique(dtDefinition$name))
+    checkmate::assertNames(
+      unique(dtMappedPaths$name),
+      must.include = unique(dtDefinition$name)
+    )
 
     dtMappedPaths <- dtMappedPaths %>%
-      merge(dtDefinition[, c("name", "unit", "useAsFactor")], by = "name", sort = FALSE)
+      merge(
+        dtDefinition[, c("name", "unit", "useAsFactor")],
+        by = "name",
+        sort = FALSE
+      )
     dtMappedPaths[is.na(unit), unit := ""]
-
 
     for (scenarioName in names(scenarioList)) {
       scenario <- scenarioList[[scenarioName]]
@@ -639,8 +753,11 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
       dtMappedPaths[, (scenarioName) := NA_real_]
 
       for (dp in split(dtMappedPaths, by = "linkedParameters")) {
-        if (is.na(dp$scenarios) ||
-          grepl(scenarioName, splitInputs(dp$scenarios))) { # nolint identation
+        if (
+          is.na(dp$scenarios) ||
+            grepl(scenarioName, splitInputs(dp$scenarios))
+        ) {
+          # nolint identation
           par <-
             ospsuite::getParameter(
               path = dp$linkedParameters,
@@ -654,7 +771,7 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
             # for factors multiplicator returns the base parameter value of the scenario model
             multiplicator <- par$value
           } else {
-            # for basolut fit parameter multiplicator returns the unit factor to the base unit
+            # for absolut fit parameter multiplicator returns the unit factor to the base unit
             multiplicator <-
               ospsuite::toBaseUnit(
                 quantityOrDimension = par$dimension,
@@ -662,10 +779,16 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
                 unit = dp$unit
               )
           }
-          dtMappedPaths[linkedParameters == dp$linkedParameters, (scenarioName) := as.numeric(multiplicator)]
+          dtMappedPaths[
+            linkedParameters == dp$linkedParameters,
+            (scenarioName) := as.numeric(multiplicator)
+          ]
 
           # set all parameters as population parameters
-          if (!(dp$linkedParameters %in% scenario$population$allParameterPaths) & !is.na(multiplicator)) {
+          if (
+            !(dp$linkedParameters %in% scenario$population$allParameterPaths) &
+              !is.na(multiplicator)
+          ) {
             scenario$population$setParameterValues(
               parameterOrPath = dp$linkedParameters,
               values = rep(par$value, scenario$population$count)
@@ -677,7 +800,6 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
 
     return(dtMappedPaths)
   }
-
 
 
 # get Tables -----------
@@ -693,7 +815,11 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
 #' @return A data.table containing the current configuration values.
 #' @export
 #' @family configuration
-getCurrentConfigTable <- function(projectConfiguration, dtList, sheetName = c("Prior", "IndividualStartValues")) {
+getCurrentConfigTable <- function(
+  projectConfiguration,
+  dtList,
+  sheetName = c("Prior", "IndividualStartValues")
+) {
   sheetName <- match.arg(sheetName)
 
   if (sheetName == "IndividualStartValues" & nrow(dtList$startValues) == 0) {
@@ -701,20 +827,24 @@ getCurrentConfigTable <- function(projectConfiguration, dtList, sheetName = c("P
     return(data.table())
   }
 
-  identifier <- switch(sheetName,
+  identifier <- switch(
+    sheetName,
     Prior = c("name", "hyperParameter", "categoricCovariate"),
     IndividualStartValues = c("name", "individualId", "categoricCovariate")
   )
 
-  dtOld <- switch(sheetName,
+  dtOld <- switch(
+    sheetName,
     Prior = dtList$prior,
     IndividualStartValues = dtList$startValues
   )
 
+  wb <- openxlsx::loadWorkbook(
+    file = projectConfiguration$addOns$bMLMConfigurationFile
+  )
 
-  wb <- openxlsx::loadWorkbook(file = projectConfiguration$addOns$bMLMConfigurationFile)
-
-  dtNew <- addFinalValue(wb,
+  dtNew <- addFinalValue(
+    wb,
     sheetName = sheetName,
     identifier = identifier,
     newTable = dtOld
@@ -724,10 +854,13 @@ getCurrentConfigTable <- function(projectConfiguration, dtList, sheetName = c("P
 }
 
 # auxiliaries --------------
-checkConsistencyWithDefinition <- function(dtDefinition,
-                                           colNamesDefiniton,
-                                           dt, colNamesTable,
-                                           tableName) {
+checkConsistencyWithDefinition <- function(
+  dtDefinition,
+  colNamesDefiniton,
+  dt,
+  colNamesTable,
+  tableName
+) {
   tmp <- merge(
     dtDefinition %>%
       dplyr::select(any_of(c("name", colNamesDefiniton))) %>%
@@ -746,14 +879,16 @@ checkConsistencyWithDefinition <- function(dtDefinition,
       tmpInconsistent <- tmp[get(col) != get(paste0(col, ".", tableName))]
       if (nrow(tmpInconsistent) > 0) {
         print(tmpInconsistent)
-        warning(messages$warningInconsistentDefinition(tableName, col, tmpInconsistent$name))
+        warning(messages$warningInconsistentDefinition(
+          tableName,
+          col,
+          tmpInconsistent$name
+        ))
       }
     }
   }
   return(invisible())
 }
-
-
 
 
 #' Add Min and Max Values
@@ -779,9 +914,13 @@ checkMinMaxValues <- function(dt) {
   }
 
   if ("scaling" %in% names(dt)) {
-    tmpFailing <- dt[scaling == SCALING$log &
-      (value <= 0 | minValue < 0 | maxValue < 0)]
-    if ("valueMode" %in% names(dt)) tmpFailing <- tmpFailing[valueMode != PARAMETERTYPE$hyperParameter]
+    tmpFailing <- dt[
+      scaling == SCALING$log &
+        (value <= 0 | minValue < 0 | maxValue < 0)
+    ]
+    if ("valueMode" %in% names(dt)) {
+      tmpFailing <- tmpFailing[valueMode != PARAMETERTYPE$hyperParameter]
+    }
 
     if (nrow(tmpFailing) > 0) {
       writeTableToLog(tmpFailing)
@@ -807,7 +946,11 @@ checkMinMaxValues <- function(dt) {
 checkDuplicates <- function(dt, identifierCols, sheetName) {
   if (any(duplicated(dt[, ..identifierCols]))) {
     duplicateNames <- unique(dt[duplicated(dt[, ..identifierCols]), ]$name)
-    stop(messages$errorDuplicateNames(sheetName, identifierCols, duplicateNames))
+    stop(messages$errorDuplicateNames(
+      sheetName,
+      identifierCols,
+      duplicateNames
+    ))
   }
 }
 
@@ -868,7 +1011,6 @@ loadListsForRun <- function(outputDir, runName) {
 
     dtList[[gsub(".csv", "", csvFile)]] <- tmp
   }
-
 
   return(dtList)
 }
