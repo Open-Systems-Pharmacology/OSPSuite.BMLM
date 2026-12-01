@@ -80,203 +80,149 @@ addBMLMPConfiguration <- function(
 
 ## read snapshot -------------------
 
-#' Read Identification Parameter From Snapshot
+#' Prepare Identification Parameter Data
 #'
-#' This function reads specified identification parameters from a snapshot file and updates the BMLM project configuration accordingly.
-#' It performs checks to ensure the validity of the snapshot and the specified parameter identification.
+#' Pure data transformation: processes snapshot and returns all transformed
+#' data.tables ready for writing. This function is testable with data.table inputs.
 #'
-#' @param snapshotFile A string representing the path to the snapshot file. This file should be in JSON format and contain
-#' parameter identifications that can be extracted and used to update the project configuration.
+#' @param snapshotFile Path to snapshot JSON file.
+#' @param nameOfParameterIdentification Name of parameter identification in snapshot.
+#' @param definitionDTHeader Header row from ParameterDefinition sheet (data.table).
+#' @param projectConfiguration Project configuration object.
 #'
-#' @param nameOfParameterIdentification A string representing the name of the parameter identification to be read from the snapshot.
-#' This should correspond to a valid entry under `ParameterIdentifications` in the snapshot file.
-#'
-#' @param projectConfiguration An object of class `ProjectConfigurationBMLM`, which contains configuration details for the project.
-#' This object will be modified to incorporate the new identification parameters extracted from the snapshot.
-#'
-#' @param overwrite A logical indicating whether to overwrite existing data in the ParameterDefinition sheet of the configuration file.
-#' Default is FALSE. If TRUE, existing data will be replaced with the new values from the snapshot.
-#'
-#' @return NULL (invisible), as the function performs side effects by modifying the configuration file directly.
-#'
+#' @return List containing transformed data.tables: definitionDT, mappedPathsDT,
+#'         outputMappingsDT, linkedParameterDT
 #' @keywords internal
 #' @noRd
-#'
-.readIdentificationParameterFromSnapshot <- function(
+.prepareIdentificationParameterData <- function(
   snapshotFile,
   nameOfParameterIdentification,
-  projectConfiguration,
-  overwrite = FALSE
+  definitionDTHeader,
+  projectConfiguration
 ) {
-  bMLMConfigurationFile <- file.path(
-    projectConfiguration$addOns$bMLMConfigurationFile
+  checkmate::assertFileExists(fs::path_abs(snapshotFile))
+  snp <- jsonlite::fromJSON(fs::path_abs(snapshotFile))
+  checkmate::assertChoice(
+    nameOfParameterIdentification,
+    snp$ParameterIdentifications$Name
   )
-  checkmate::assertFileExists(fs::path_abs(bMLMConfigurationFile))
-  wb <- openxlsx::loadWorkbook(bMLMConfigurationFile)
+  selectedPI <- which(
+    snp$ParameterIdentifications$Name == nameOfParameterIdentification
+  )
+  linkedParameter <- snp$ParameterIdentifications$IdentificationParameters[[
+    selectedPI
+  ]]
+  linkedParameterDT <- .extractIdentificationParameter(linkedParameter)
+  bMLMConfigurationFile <-
+    projectConfiguration$addOns$bMLMConfigurationFile
 
-  definitionDTHeader <- xlsxReadData(wb = wb, sheetName = "ParameterDefinition") # nolint
-
-  if (nrow(definitionDTHeader) == 1 || overwrite) {
-    checkmate::assertFileExists(fs::path_abs(snapshotFile))
-    snp <- jsonlite::fromJSON(fs::path_abs(snapshotFile))
-    checkmate::assertChoice(
-      nameOfParameterIdentification,
-      snp$ParameterIdentifications$Name
-    )
-
-    selectedPI <- which(
-      snp$ParameterIdentifications$Name == nameOfParameterIdentification
-    )
-
-    linkedParameter <- snp$ParameterIdentifications$IdentificationParameters[[
-      selectedPI
-    ]]
-    linkedParameterDT <- .extractIdentificationParameter(linkedParameter)
-
-    .updateDefinitionDT(
-      linkedParameterDT = linkedParameterDT,
-      definitionDTHeader = definitionDTHeader,
-      wb = wb
-    )
-    .updateMappedPaths(
-      wb = wb,
-      linkedParameter = linkedParameter,
-      projectConfiguration = projectConfiguration
-    )
-    .updateOutputMappings(
-      projectConfiguration = projectConfiguration,
-      snp = snp,
-      selectedPI = selectedPI,
-      wb = wb
-    )
-
-    openxlsx::saveWorkbook(
-      wb,
-      projectConfiguration$addOns$bMLMConfigurationFile,
-      overwrite = TRUE
-    )
-
-    if (any(linkedParameterDT$isFixed)) {
-      .updateFixedParameters(
-        linkedParameterDT = linkedParameterDT,
-        projectConfiguration = projectConfiguration,
-        nameOfParameterIdentification = nameOfParameterIdentification
-      )
-    }
-
-    message(paste0(
-      "Add '",
-      nameOfParameterIdentification,
-      " from snapshot to Configurationfile"
-    ))
-  }
-
-  return(invisible())
+  mappedPathsHeader <- xlsxReadData(
+    wb = bMLMConfigurationFile,
+    sheetName = "ParameterMappedPaths",
+    convertHeaders = FALSE
+  )
+  outputMappingsHeader <- xlsxReadData(
+    wb = bMLMConfigurationFile,
+    sheetName = "ModelError",
+  )
+  definitionDT <- .prepareDefinitionDT(
+    linkedParameterDT = linkedParameterDT,
+    definitionDTHeader = definitionDTHeader
+  )
+  mappedPathsDT <- .prepareMappedPaths(
+    linkedParameter = linkedParameter,
+    mappedPathsHeader = mappedPathsHeader
+  )
+  outputMappingsDT <- .prepareOutputMappings(
+    projectConfiguration = projectConfiguration,
+    snp = snp,
+    selectedPI = selectedPI,
+    outputMappingsHeader = outputMappingsHeader
+  )
+  return(list(
+    definitionDT = definitionDT,
+    mappedPathsDT = mappedPathsDT,
+    outputMappingsDT = outputMappingsDT,
+    linkedParameterDT = linkedParameterDT
+  ))
 }
 
-#' Update Definition Data Table
+#' Prepare Definition Data Table
 #'
-#' This helper function prepares and updates the definition data table by filtering and modifying the linked parameter data.
+#' Pure data transformation: filters out fixed parameters and formats for Excel write.
 #'
-#' @param linkedParameterDT A data.table containing linked parameters, including their fixed status and values.
-#' @param definitionDTHeader A data.table containing the header for the definition data.
-#' @param wb A workbook object to write the updated data table.
+#' @param linkedParameterDT Extracted parameters from snapshot (data.table).
+#' @param definitionDTHeader Header row from configuration file (data.table).
 #'
-#' @return NULL (invisible), as the function performs side effects by writing to a workbook.
+#' @return data.table ready for ParameterDefinition sheet.
 #' @keywords internal
 #' @noRd
-.updateDefinitionDT <- function(linkedParameterDT, definitionDTHeader, wb) {
-  # Initialize variables to NULL to avoid linter messages
-  isFixed <- useAsFactor <- NULL
-
-  definitionDT <- xlsxReadData(wb = wb, sheetName = "ParameterDefinition")
-
-  if ("isFixed" %in% names(linkedParameterDT)) {
+.prepareDefinitionDT <- function(linkedParameterDT, definitionDTHeader) {
+  definitionDT <- data.table::copy(linkedParameterDT)
+  if ("isFixed" %in% names(definitionDT)) {
     definitionDT[, isFixed := as.logical(isFixed)]
-    definitionDT <- linkedParameterDT[is.na(isFixed) | isFixed == FALSE]
+    definitionDT <- definitionDT[is.na(isFixed) | isFixed == FALSE]
     definitionDT[, isFixed := NULL]
-  } else {
-    definitionDT <- linkedParameterDT
   }
-
   if ("useAsFactor" %in% names(definitionDT)) {
-    set(definitionDT, which(is.na(definitionDT$useAsFactor)), "useAsFactor", 0)
+    data.table::set(
+      definitionDT,
+      which(is.na(definitionDT$useAsFactor)),
+      "useAsFactor",
+      0
+    )
   } else {
     definitionDT$useAsFactor <- 0
   }
   definitionDT[, useAsFactor := as.numeric(useAsFactor)]
-
-  xlsxWriteData(
-    wb = wb,
-    sheetName = "ParameterDefinition",
-    dt = rbind(definitionDTHeader, definitionDT, fill = TRUE)
-  )
-
-  return(invisible(NULL))
+  return(rbind(definitionDTHeader, definitionDT, fill = TRUE))
 }
 
-#' Update Mapped Paths
+#' Prepare Mapped Paths
 #'
-#' This helper function updates the mapped paths in the workbook based on the linked parameters.
+#' Pure data transformation: processes linked parameters to path mappings format.
 #'
-#' @param wb The workbook object to be updated.
-#' @param linkedParameter A list of linked parameters.
-#' @param projectConfiguration An object of class `ProjectConfigurationBMLM`, which contains configuration details for the project.
+#' @param linkedParameter List of linked parameters from snapshot.
+#' @param mappedPathsHeader Header row from configuration file (data.table).
 #'
-#' @return NULL (invisible), as the function performs side effects by writing to a workbook.
+#' @return data.table ready for ParameterMappedPaths sheet.
 #' @keywords internal
 #' @noRd
-.updateMappedPaths <- function(wb, linkedParameter, projectConfiguration) {
-  # Initialize variables to NULL to avoid linter messages
-  LinkedParameters <- NULL # nolint object_name
-
+.prepareMappedPaths <- function(linkedParameter, mappedPathsHeader) {
+  LinkedParameters <- NULL
   dtMappedPaths <- tidyr::unnest(
-    linkedParameter %>%
-      dplyr::select(c("Name", "LinkedParameters")),
+    linkedParameter %>% dplyr::select(c("Name", "LinkedParameters")),
     "LinkedParameters"
-  ) %>% # nolint identation
+  ) %>%
     data.table::setDT()
-
   dtMappedPaths[,
     LinkedParameters := .replaceModelPath(LinkedParameters),
     by = "LinkedParameters"
   ]
   dtMappedPaths <- unique(dtMappedPaths)
-
-  dtMappedPaths <-
-    rbind(
-      xlsxReadData(
-        wb = wb,
-        sheetName = "ParameterMappedPaths",
-        convertHeaders = FALSE
-      ),
-      dtMappedPaths,
-      fill = TRUE
-    )
-
-  xlsxWriteData(wb = wb, sheetName = "ParameterMappedPaths", dt = dtMappedPaths)
-
-  return(invisible())
+  return(rbind(mappedPathsHeader, dtMappedPaths, fill = TRUE))
 }
 
-#' Update Output Mappings
+#' Prepare Output Mappings
 #'
-#' This helper function updates the output mappings in the workbook based on the project configuration and snapshot.
+#' Pure data transformation: processes output path mappings and creates model error entries.
 #'
-#' @param projectConfiguration An object of class `ProjectConfigurationBMLM`, which contains configuration details for the project.
-#' @param snp A list representing the snapshot data.
-#' @param selectedPI An integer representing the selected parameter identification index.
-#' @param wb The workbook object to be updated.
+#' @param projectConfiguration Project configuration object.
+#' @param snp Snapshot data (list).
+#' @param selectedPI Index of selected parameter identification.
+#' @param outputMappingsHeader Header row from configuration file (data.table).
 #'
-#' @return NULL (invisible), as the function performs side effects by writing to a workbook.
+#' @return data.table ready for ModelError sheet.
 #' @keywords internal
 #' @noRd
-.updateOutputMappings <- function(projectConfiguration, snp, selectedPI, wb) {
-  # Initialize variables to NULL to avoid linter messages
+.prepareOutputMappings <- function(
+  projectConfiguration,
+  snp,
+  selectedPI,
+  outputMappingsHeader
+) {
   path <- errorModel <- scaling <- modelErrorId <- outputPathId <- NULL
-
   dtOutputPathIds <- getOutputPathIds(projectConfiguration$addOns$reportsFile)
-
   if (
     is.null(snp$ParameterIdentifications$OutputMappings) ||
       is.null(snp$ParameterIdentifications$OutputMappings[[selectedPI]])
@@ -291,31 +237,25 @@ addBMLMPConfiguration <- function(
     ]]) %>%
       data.table::setDT() %>%
       setHeadersToLowerCase()
-
     dtOutputMappings[, path := .replaceModelPath(path), by = "path"]
     dtOutputMappings <- dtOutputMappings %>%
       setDT() %>%
       dplyr::select(c("path", "scaling")) %>%
       unique()
-
     dtOutputMappings <- dtOutputMappings %>%
       merge(
-        dtOutputPathIds %>%
-          dplyr::select(c("outputPathId", "outputPath")),
+        dtOutputPathIds %>% dplyr::select(c("outputPathId", "outputPath")),
         by.x = "path",
         by.y = "outputPath",
         all.x = TRUE
       )
-
     if (any(is.na(dtOutputMappings$outputPathId))) {
       stop(messages$errorMissingOutputIdentifier(
         dtOutputMappings[is.na(outputPathId)]$path
       ))
     }
-
     dtOutputMappings[, path := NULL]
   }
-
   dtOutputMappings[,
     errorModel := ifelse(
       tolower(scaling) == SCALING$log,
@@ -324,34 +264,83 @@ addBMLMPConfiguration <- function(
     ),
     by = "outputPathId"
   ]
-
   dtOutputMappings[, scaling := NULL]
-
   dtOutputMappings[,
     modelErrorId := paste0("sigma_", outputPathId),
     by = "outputPathId"
   ]
-
-  dtOutputMappingsHeader <- xlsxReadData(wb = wb, sheetName = "ModelError")
-  dtOutputMappings <-
-    rbind(dtOutputMappingsHeader, dtOutputMappings, fill = TRUE)
-
-  xlsxWriteData(wb = wb, sheetName = "ModelError", dt = dtOutputMappings)
-
-  return(invisible(NULL))
+  return(rbind(outputMappingsHeader, dtOutputMappings, fill = TRUE))
 }
 
-#' Update Fixed Parameters
+
+#' Read Identification Parameter From Snapshot
 #'
-#' This helper function updates fixed parameters in the project configuration by writing them to the appropriate sheet.
+#' Orchestrates reading snapshot and updating configuration file.
+#' Handles workbook I/O and calls pure data transformation function.
 #'
-#' @param linkedParameterDT A data.table containing linked parameters, including their fixed status and values.
-#' @param projectConfiguration An object of class `ProjectConfigurationBMLM`, which contains configuration details for the project.
+#' @param snapshotFile A string representing the path to the snapshot file (JSON).
 #' @param nameOfParameterIdentification A string representing the name of the parameter identification.
+#' @param projectConfiguration An object of class `ProjectConfigurationBMLM`.
+#' @param overwrite A logical indicating whether to overwrite existing data. Default is FALSE.
 #'
-#' @return NULL (invisible), as the function performs side effects by writing to a workbook.
+#' @return NULL (invisible).
 #' @keywords internal
 #' @noRd
+#'
+.readIdentificationParameterFromSnapshot <- function(
+  snapshotFile,
+  nameOfParameterIdentification,
+  projectConfiguration,
+  overwrite = FALSE
+) {
+  bMLMConfigurationFile <-
+    projectConfiguration$addOns$bMLMConfigurationFile
+
+  checkmate::assertFileExists(fs::path_abs(bMLMConfigurationFile))
+  definitionDTHeader <- xlsxReadData(
+    wb = bMLMConfigurationFile,
+    sheetName = "ParameterDefinition"
+  )
+  if (nrow(definitionDTHeader) == 1 || overwrite) {
+    preparedData <- .prepareIdentificationParameterData(
+      snapshotFile = snapshotFile,
+      nameOfParameterIdentification = nameOfParameterIdentification,
+      definitionDTHeader = definitionDTHeader,
+      projectConfiguration = projectConfiguration
+    )
+    wb <- openxlsx::loadWorkbook(bMLMConfigurationFile)
+    xlsxWriteData(
+      wb = wb,
+      sheetName = "ParameterDefinition",
+      dt = preparedData$definitionDT
+    )
+    xlsxWriteData(
+      wb = wb,
+      sheetName = "ParameterMappedPaths",
+      dt = preparedData$mappedPathsDT
+    )
+    xlsxWriteData(
+      wb = wb,
+      sheetName = "ModelError",
+      dt = preparedData$outputMappingsDT
+    )
+    openxlsx::saveWorkbook(wb, bMLMConfigurationFile, overwrite = TRUE)
+    if (any(preparedData$linkedParameterDT$isFixed)) {
+      .updateFixedParameters(
+        linkedParameterDT = preparedData$linkedParameterDT,
+        projectConfiguration = projectConfiguration,
+        nameOfParameterIdentification = nameOfParameterIdentification
+      )
+    }
+    message(paste0(
+      "Add '",
+      nameOfParameterIdentification,
+      " from snapshot to Configurationfile"
+    ))
+  }
+  return(invisible())
+}
+
 .updateFixedParameters <- function(
   linkedParameterDT,
   projectConfiguration,
@@ -407,7 +396,7 @@ addBMLMPConfiguration <- function(
     wbP <- openxlsx::loadWorkbook(projectConfiguration$modelParamsFile)
     xlsxCloneAndSet(
       wb = wbP,
-      clonedSheet = "Template",
+      clonedSheet = wbP$sheet_names[1],
       sheetName = nameOfParameterIdentification,
       dt = modelParameters
     )
@@ -497,8 +486,24 @@ configurePriors <- function(
   dataObserved,
   overwrite = FALSE
 ) {
+  checkmate::assertClass(
+    projectConfiguration,
+    classes = "ProjectConfigurationRF"
+  )
+  checkmate::assertDataTable(dataObserved)
+  checkmate::assertFlag(overwrite)
+
+  if (is.null(projectConfiguration$addOns$bMLMConfigurationFile)) {
+    stop(messages$errorBMLMConfigurationFileNotSet())
+  }
+
+  bMLMConfigFile <- projectConfiguration$addOns$bMLMConfigurationFile
+  checkmate::assertFileExists(
+    fs::path_abs(bMLMConfigFile),
+    access = "r"
+  )
   wb <- openxlsx::loadWorkbook(
-    projectConfiguration$addOns$bMLMConfigurationFile
+    bMLMConfigFile
   )
   dtPrior <- .loadPriorData(wb, overwrite)
   dtDefinition <- xlsxReadData(
@@ -896,6 +901,13 @@ configurePriors <- function(
 #' @keywords internal
 #' @noRd
 .replaceModelPath <- function(pathName) {
+  checkmate::assertCharacter(pathName, len = 1, any.missing = FALSE)
+
   x <- strsplit(x = pathName, split = "\\|")[[1]]
+
+  if (length(x) < 2) {
+    stop(messages$errorInvalidModelPath(pathName))
+  }
+
   return(paste(x[seq(2, length(x))], collapse = "|"))
 }

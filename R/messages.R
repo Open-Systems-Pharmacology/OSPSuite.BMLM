@@ -237,3 +237,15 @@ messages$warningSkippingParametersForLogScale <- function(parameterNames) {
     paste(parameterNames, collapse = ", ")
   )
 }
+
+messages$errorBMLMConfigurationFileNotSet <- function() {
+  "BMLM configuration file not set. Run addBMLMPConfiguration first."
+}
+
+messages$errorBMLMConfigurationFileNotFound <- function(filePath) {
+  paste("BMLM configuration file not found:", filePath)
+}
+
+messages$errorInvalidModelPath <- function(pathName) {
+  paste("Invalid model path. Path must contain at least 2 segments separated by pipe (|). Got:", pathName)
+}
