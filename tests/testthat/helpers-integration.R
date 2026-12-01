@@ -196,6 +196,8 @@ setupInitialConfiguration <- function(
 #' @param scenarioNames Scenario names to set up (default: c("BMLM_iv", "BMLM_po"))
 #' @param loadData Load observed data (default: TRUE). Set to FALSE for fast config-only tests
 #' @param createScenarios Create scenarios (default: TRUE). Set to FALSE if not needed
+#' @param configStatus Configuration status level (default: 0). When > 0, adds BMLM configuration
+#'   and modifies parameter definitions with distributions and ontogeny settings
 #'
 #' @return List containing:
 #'   - projectConfiguration: Project configuration object (always returned)
