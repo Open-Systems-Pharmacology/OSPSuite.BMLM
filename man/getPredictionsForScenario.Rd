@@ -34,7 +34,6 @@ It also handles individual matching if 'ObservedIndividualId' is present in the 
 }
 \seealso{
 Other data-preparation:
-\code{\link[=prepareDataForMatch]{prepareDataForMatch()}},
 \code{\link[=preparePopulationForCorrelationCheck]{preparePopulationForCorrelationCheck()}}
 }
 \concept{data-preparation}

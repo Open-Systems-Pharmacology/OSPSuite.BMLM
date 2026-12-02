@@ -17,6 +17,7 @@ Language: en-US
 Imports: 
     ospsuite.plots,
     ospsuite.utils,
+    ospsuite,
     data.table,
     checkmate,
     tictoc,
@@ -40,3 +41,7 @@ VignetteBuilder: knitr
 Config/testthat/edition: 3
 LazyData: true
 Config/roxygen2/version: 8.1.1
+Remotes: 
+    ospsuite.utils=Open-Systems-Pharmacology/OSPSuite.RUtils,
+    ospsuite.plots=Open-Systems-Pharmacology/OSPSuite.Plots,
+    ospsuite=Open-Systems-Pharmacology/OSPSuite-R

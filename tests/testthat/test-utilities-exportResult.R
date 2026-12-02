@@ -1,5 +1,8 @@
-# setup functions loads testproject with variable projectConfiguration
+# Tests for exporting results
+# Note: These are integration tests that require projectConfiguration setup
+
 test_that("exportPopulationWithVariability creates new population file", {
+  skip_if_no_integration_setup()
   skip_if_not_installed("ospsuite.reportingframework")
 
   # Get population name from test data
@@ -110,6 +113,7 @@ test_that("exportPopulationWithVariability creates new population file", {
 })
 
 test_that("exportPopulationWithVariability handles missing files gracefully", {
+  skip_if_no_integration_setup()
   skip_if_not_installed("ospsuite.reportingframework")
 
   # Test with non-existent population
@@ -124,6 +128,7 @@ test_that("exportPopulationWithVariability handles missing files gracefully", {
 })
 
 test_that("exportPopulationWithVariability handles missing variability sheet", {
+  skip_if_no_integration_setup()
   skip_if_not_installed("ospsuite.reportingframework")
 
 
@@ -143,6 +148,7 @@ test_that("exportPopulationWithVariability handles missing variability sheet", {
 })
 
 test_that("exportPopulationWithVariability uses default newName", {
+  skip_if_no_integration_setup()
   skip_if_not_installed("ospsuite.reportingframework")
 
   populationName <- "testPopulation"
@@ -209,6 +215,7 @@ test_that("exportPopulationWithVariability uses default newName", {
 })
 
 test_that("exportPopulationWithVariability respects overwrite flag", {
+  skip_if_no_integration_setup()
   skip_if_not_installed("ospsuite.reportingframework")
 
   populationName <- "testPopulation"

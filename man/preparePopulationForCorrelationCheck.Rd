@@ -25,7 +25,6 @@ to factors, and excludes identical factor columns that lead to the same patient 
 }
 \seealso{
 Other data-preparation:
-\code{\link[=getPredictionsForScenario]{getPredictionsForScenario()}},
-\code{\link[=prepareDataForMatch]{prepareDataForMatch()}}
+\code{\link[=getPredictionsForScenario]{getPredictionsForScenario()}}
 }
 \concept{data-preparation}
