@@ -1058,7 +1058,7 @@ BMLMOptimization <- R6::R6Class(
       dtRes[, isCensored := !is.na(lloq) & lloq > yValues]
 
       # Apply the function to calculate likelihood
-      dtRes[, resNorm := mapply(calculateResidual, yValues, predicted, errorModel, sigma, isCensored, lloq)]
+      dtRes[, resNorm := mapply(.calculateResidual, yValues, predicted, errorModel, sigma, isCensored, lloq)]
 
       if (!is.null(filteroutputPathId)) {
         checkmate::assertNames(filteroutputPathId, subset.of = dtRes$outputPathId)

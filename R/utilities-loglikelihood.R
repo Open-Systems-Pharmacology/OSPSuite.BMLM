@@ -2,51 +2,46 @@
 #'
 #' This function calculates the log likelihood based on the provided parameters and observed data.
 #'
-#' @param params A numeric vector of parameters for the likelihood calculation.
-#' @param scenarioList A list of scenarios for the optimization.
-#' @param dtList A list containing various data.tables used in the optimization process.
-#' @param simulationRunOptions Optional parameters for running simulations.
+#' @param dtPrior A data.table containing prior values.
+#' @param dtStartValues A data.table containing start values.
+#' @param dtRes A data.table containing result/prediction data.
 #'
-#' @return A numeric value representing the negative log likelihood.
+#' @return A numeric vector with named elements: logTimeProfile, logHyperParameter, logPrior.
 #' @keywords internal
 #' @noRd
-getLogLikelihood <-
+.getLogLikelihood <-
   function(dtPrior,
            dtStartValues,
            dtRes) {
     # Likelihood observed data given simulated time profiles
-    logTimeProfile <- getLikelihoodTimeProfiles(
+    logTimeProfile <- .getLikelihoodTimeProfiles(
       dtPrior = dtPrior,
       dtRes = dtRes
     )
     # Likelihood of hyper parameter
-    logHyperParameter <- getLikelihoodHyperParameter(
+    logHyperParameter <- .getLikelihoodHyperParameter(
       dtStartValues = dtStartValues,
       dtPrior = dtPrior
     )
     # Likelihood of parameter estimates given prior distribution
-    logPrior <- getLikelihoodPriors(dtPrior)
+    logPrior <- .getLikelihoodPriors(dtPrior)
     return(c(logTimeProfile = logTimeProfile, logHyperParameter = logHyperParameter, logPrior = logPrior))
   }
 
-" Get Likelihood Time Profiles
-#"
+#' Get Likelihood Time Profiles
+#'
 #' This function calculates the likelihood of observed data given simulated time profiles.
 #'
-#' @param scenarioList A list of scenarios for the optimization.
 #' @param dtPrior A data.table containing prior values.
-#' @param dtStartValues A data.table containing start values.
-#' @param dataObservedForMatch A data.table containing observed data for matching.
-#' @param dtMappedPaths A data.table containing mapped paths for parameters.
-#' @param simulationRunOptions Optional parameters for running simulations.
+#' @param dtRes A data.table containing result/prediction data.
 #'
-#' @return A numeric value representing the total log likelihood of the time profiles.
+#' @return A numeric value representing the total log likelihood of the time profiles, or NA if any likelihoods are non-finite.
 #' @keywords internal
 #' @noRd
-getLikelihoodTimeProfiles <- function(dtPrior,
-                                      dtRes) {
+.getLikelihoodTimeProfiles <- function(dtPrior,
+                                       dtRes) {
   # initialize variables to avoid linter messages
-  yValues <- predicted <- errorModel <- sigma <- isCensored <- lloq <- lowerBound <- logLikelihood <- valueMode <- NULL
+  yValues <- predicted <- errorModel <- sigma <- isCensored <- lloq <- lowerBound <- logLikelihood <- NULL
   dtRes <- updateModelError(dtPrior, dtRes)
 
   dtRes[, isCensored := !is.na(lloq) & lloq > yValues]
@@ -151,7 +146,7 @@ calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, 
     )
     p <- log(p - pLB) # Log-transform the probability adjusted for the lower bound
   } else {
-    # If the data is notored, calculate the log likelihood based on the chosen model
+    # If the data is not censored, calculate the log likelihood based on the chosen model
     p <- switch(model,
       absolute = dnorm(x = yValue, mean = predicted, sd = sigma, log = TRUE),
       proportional = dnorm(x = yValue, mean = predicted, sd = sigma * predicted, log = TRUE),
@@ -172,10 +167,10 @@ calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, 
 #'
 #' @param dtPrior A data.table containing prior information.
 #'
-#' @return The updated data.table with calculated probabilities.
+#' @return A numeric value representing the sum of log likelihoods for all priors.
 #' @keywords internal
 #' @noRd
-getLikelihoodPriors <- function(dtPrior) {
+.getLikelihoodPriors <- function(dtPrior) {
   # initialize variable to avoid linter message
   logLikelihood <- NULL
 
@@ -190,14 +185,14 @@ getLikelihoodPriors <- function(dtPrior) {
 #' This function calculates the likelihood of hyperparameters based on start values.
 #'
 #' @param dtStartValues A data.table containing start values.
-#' @param dtHyperParameter A data.table containing hyperparameters and their distributions.
+#' @param dtPrior A data.table containing prior hyperparameter distributions.
 #'
 #' @return A numeric value representing the total log likelihood of hyperparameters.
 #' @keywords internal
 #' @noRd
-getLikelihoodHyperParameter <-
+.getLikelihoodHyperParameter <-
   function(dtStartValues, dtPrior) {
-    dtHyperParameter <- setlogTruncationOffset(
+    dtHyperParameter <- .setlogTruncationOffset(
       dtPrior = dtPrior,
       dtStartValues = dtStartValues
     )
@@ -205,7 +200,7 @@ getLikelihoodHyperParameter <-
     logLikelihood <- sum(unlist(
       lapply(
         split(dtStartValues, by = c("name", "categoricCovariate")),
-        getLikelihoodForIndividualGroup,
+        .getLikelihoodForIndividualGroup,
         dtHyperParameter = dtHyperParameter
       )
     ))
@@ -231,7 +226,7 @@ getLikelihoodHyperParameter <-
 #'
 #' @keywords internal
 #' @noRd
-setlogTruncationOffset <- function(dtPrior, dtStartValues,
+.setlogTruncationOffset <- function(dtPrior, dtStartValues,
                                    identifier = c("name", "categoricCovariate"),
                                    colsToKeep = c(
                                      "hyperParameter",
@@ -293,7 +288,7 @@ setlogTruncationOffset <- function(dtPrior, dtStartValues,
 #' @return A numeric value representing the total log likelihood for the individual group.
 #' @keywords internal
 #' @noRd
-getLikelihoodForIndividualGroup <-
+.getLikelihoodForIndividualGroup <-
   function(indGroup, dtHyperParameter) {
     # initialize variable to avoid linter message
     value <- scaling <- categoricCovariate <- name <- NULL
@@ -333,25 +328,25 @@ getLikelihoodForIndividualGroup <-
 #' @param isCensored A logical value indicating whether the data is censored.
 #' @param lloq A numeric value representing the lower limit of quantification.
 #'
-#' @return A numeric value representing the calculated residual.
+#' @return A numeric value representing the calculated residual, or NA if predicted is NA or sigma is zero.
 #' @keywords internal
 #' @noRd
-calculateResidual <- function(yValue, predicted, model, sigma, isCensored, lloq) {
-  # Validate that all inputs are of the correct type and length
-  checkmate::assertNumeric(yValue, len = 1) # yValue should be a single numeric value
-  checkmate::assertNumeric(predicted, len = 1) # predicted should be a single numeric value
-  checkmate::assertChoice(model, c("absolute", "proportional", "log_absolute")) # model must be one of the specified choices
-  checkmate::assertNumeric(sigma, len = 1) # sigma should be a single numeric value
-  checkmate::assertLogical(isCensored, len = 1) # isCensored should be a single logical value
-  checkmate::assertNumeric(lloq, len = 1) # lloq should be a single numeric value
+.calculateResidual <- function(yValue, predicted, model, sigma, isCensored, lloq) {
+  checkmate::assertNumeric(yValue, len = 1)
+  checkmate::assertNumeric(predicted, len = 1)
+  checkmate::assertChoice(model, c("absolute", "proportional", "log_absolute"))
+  checkmate::assertNumeric(sigma, len = 1)
+  checkmate::assertLogical(isCensored, len = 1)
+  checkmate::assertNumeric(lloq, len = 1)
 
-  # If predicted value is NA or below the lower bound, return log(0) (indicating a very low likelihood)
   if (is.na(predicted)) {
     return(NA)
   }
 
+  if (sigma == 0) {
+    return(NA)
+  }
 
-  # If the data is censored, calculate the probability of being above the lower limit of quantification (lloq)
   if (isCensored) {
     res <- switch(model,
       absolute = (lloq - predicted) / sigma,
@@ -359,7 +354,6 @@ calculateResidual <- function(yValue, predicted, model, sigma, isCensored, lloq)
       log_absolute = (log(lloq) - log(predicted)) / sigma
     )
   } else {
-    # If the data is notored, calculate the log likelihood based on the chosen model
     res <- switch(model,
       absolute = (yValue - predicted) / sigma,
       proportional = (yValue - predicted) / (sigma * predicted),
@@ -367,6 +361,5 @@ calculateResidual <- function(yValue, predicted, model, sigma, isCensored, lloq)
     )
   }
 
-
-  return(res) # Return the final log likelihood value
+  return(res)
 }

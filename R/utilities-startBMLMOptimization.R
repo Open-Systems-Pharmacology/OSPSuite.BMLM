@@ -117,7 +117,7 @@ evaluateInitialValues <- function(dtList,
     outputDir = outputDir
   )
 
-  loglikelihoods <- getLogLikelihood(
+  loglikelihoods <- .getLogLikelihood(
     dtPrior = dtList$prior,
     dtStartValues = dtList$startValues,
     dtRes = rbindlist(optimEnv$dtResList)
@@ -343,7 +343,7 @@ createObjectiveFunction <-
             )
           }
 
-          loglikelihoods <- getLogLikelihood(
+          loglikelihoods <- .getLogLikelihood(
             dtPrior = dtList$prior,
             dtStartValues = dtList$startValues,
             dtRes = rbindlist(optimEnv$dtResList)
@@ -407,7 +407,7 @@ runInternalOptimization <- function(dtList, optimEnv, outputDir) {
       )
 
       loglikelihoods <-
-        getLogLikelihood(
+        .getLogLikelihood(
           dtPrior = dtList$prior,
           dtStartValues = dtList$startValues,
           dtRes = rbindlist(optimEnv$dtResList)

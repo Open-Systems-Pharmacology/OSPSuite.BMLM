@@ -131,7 +131,7 @@ plotDistributions <- function(dtList,
 
   dtValues[, ecdf := seq_len(.N) / .N, by = c("status", "label")]
 
-  hyperParameter <- setlogTruncationOffset(
+  hyperParameter <- .setlogTruncationOffset(
     dtPrior = plotData[valueMode == PARAMETERTYPE$hyperParameter] %>%
       merge(
         dtList$prior[, c("name", "categoricCovariate", "hyperDistribution")] %>%
@@ -585,7 +585,7 @@ createDistributionTables <- function(dtPrior, hyperParameter, plotList, dtValues
     )
 
     tmpLog <- rbind(stats::setNames(lapply(unique(dtHyper$status), function(testStatus) {
-      getLikelihoodForIndividualGroup(
+      .getLikelihoodForIndividualGroup(
         copy(dtValues)[label == dtHyper$label[1] &
           status == testStatus] %>%
           setnames("statusValue", "value"),
