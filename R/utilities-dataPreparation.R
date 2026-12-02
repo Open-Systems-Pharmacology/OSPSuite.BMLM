@@ -10,7 +10,7 @@
 #' @return A list of data.tables required for the BMLM optimization process.
 #' @keywords internal
 #' @noRd
-createDtList <- function(
+.createDtList <- function(
   projectConfiguration,
   scenarioList,
   dataObserved,
@@ -20,7 +20,7 @@ createDtList <- function(
 
   set.seed(seed)
 
-  dtList$data <- prepareDataForMatch(
+  dtList$data <- .prepareDataForMatch(
     projectConfiguration = projectConfiguration,
     dataObserved = dataObserved,
     scenarioList = scenarioList
@@ -29,31 +29,60 @@ createDtList <- function(
   # reduce list to match available data
   scenarioList <- scenarioList[unique(dtList$data$scenario)]
 
-  dtList$prior <- validateAndLoadPriorDefinition(
-    projectConfiguration = projectConfiguration
+  dtList$prior <- .validatePriorDefinition(
+    dtPrior = xlsxReadData(
+      projectConfiguration$addOns$bMLMConfigurationFile,
+      sheetName = "Prior",
+      skipDescriptionRow = TRUE,
+      alwaysCharacter = c("P1_type", "P2_type", "P3_type")
+    ),
+    dtDefinition = xlsxReadData(
+      projectConfiguration$addOns$bMLMConfigurationFile,
+      sheetName = "ParameterDefinition",
+      skipDescriptionRow = TRUE
+    )
   )
 
-  dtList$startValues <- validateAndLoadIndividualStartValues(
-    projectConfiguration = projectConfiguration,
-    dtHyperParameter = getHyperParameter(dtPrior = dtList$prior),
+  dtList$startValues <- .validateIndividualStartValues(
+    dtStartValues = xlsxReadData(
+      projectConfiguration$addOns$bMLMConfigurationFile,
+      sheetName = "IndividualStartValues",
+      skipDescriptionRow = TRUE
+    ),
+    dtDefinition = xlsxReadData(
+      projectConfiguration$addOns$bMLMConfigurationFile,
+      sheetName = "ParameterDefinition",
+      skipDescriptionRow = TRUE
+    ),
+    dtHyperParameter = .getHyperParameter(dtPrior = dtList$prior),
     dataObserved = dtList$data
   )
 
-  dtList$prior <- adjustHyperParameter(
+  dtList$prior <- .adjustHyperParameter(
     dtPrior = dtList$prior,
     dtStartValues = dtList$startValues
   )
 
   dtList$mappedPaths <-
-    validateAndLoadMappedPaths(
-      projectConfiguration = projectConfiguration,
+    .validateMappedPaths(
+      dtMappedPaths = xlsxReadData(
+        projectConfiguration$addOns$bMLMConfigurationFile,
+        sheetName = "ParameterMappedPaths",
+        skipDescriptionRow = TRUE
+      ),
       dtPrior = dtList$prior,
       dtStartValues = dtList$startValues,
       scenarioList = scenarioList
     )
 
-  dtList$data <- addAndValidateErrorModel(
-    projectConfiguration = projectConfiguration,
+  dtErrorModel <- xlsxReadData(
+    projectConfiguration$addOns$bMLMConfigurationFile,
+    sheetName = "ModelError",
+    skipDescriptionRow = TRUE
+  )
+
+  dtList$data <- .addAndValidateErrorModel(
+    dtErrorModel = dtErrorModel,
     dtPrior = dtList$prior,
     dataObservedForMatch = dtList$data
   )
@@ -76,9 +105,9 @@ createDtList <- function(
 #'
 #' @details The function checks for valid scenarios, merges data tables, calculates conversion factors, and ensures that the data class matches the expected format.
 #'
-#' @export
-#' @family data-preparation
-prepareDataForMatch <- function(
+#' @keywords internal
+#' @noRd
+.prepareDataForMatch <- function(
   projectConfiguration,
   dataObserved,
   scenarioList
@@ -120,7 +149,7 @@ prepareDataForMatch <- function(
     scenario %in% names(scenarioList)
   ]
 
-  dataObservedForMatch <- calculateUnitFactors(
+  dataObservedForMatch <- .calculateUnitFactors(
     dataObservedForMatch,
     dtOutputs,
     scenarioList
@@ -151,7 +180,7 @@ prepareDataForMatch <- function(
 #'
 #' @keywords internal
 #' @noRd
-calculateUnitFactors <- function(dataObserved, dtOutputs, scenarioList) {
+.calculateUnitFactors <- function(dataObserved, dtOutputs, scenarioList) {
   # Get unit conversion factors
   dtUnit <- unique(dataObserved[, c("scenario", "outputPathId", "yUnit")]) %>%
     merge(dtOutputs, by = "outputPathId")
@@ -244,28 +273,22 @@ calculateUnitFactors <- function(dataObserved, dtOutputs, scenarioList) {
 
 #' Add and Validate Error Model
 #'
-#' This function adds and validates the error model based on the project configuration and observed data.
+#' This function adds and validates the error model based on provided data.
 #'
-#' @param projectConfiguration An object of class ProjectConfiguration containing project configuration details.
+#' @param dtErrorModel A data.table containing error model definitions from configuration.
 #' @param dtPrior A data.table containing prior definitions.
 #' @param dataObservedForMatch A data.table containing observed data for matching.
 #'
 #' @return The data.table `dataObservedForMatch` with merged error model information.
 #' @keywords internal
 #' @noRd
-addAndValidateErrorModel <- function(
-  projectConfiguration = projectConfiguration,
+.addAndValidateErrorModel <- function(
+  dtErrorModel,
   dtPrior,
   dataObservedForMatch
 ) {
   # initialize variables to avoid linter messages
   lowerBound <- valueMode <- NULL
-
-  dtErrorModel <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
-    sheetName = "ModelError",
-    skipDescriptionRow = TRUE
-  )
 
   checkmate::assertNames(
     dtErrorModel$outputPathId,
@@ -322,25 +345,20 @@ addAndValidateErrorModel <- function(
 }
 
 # Prior --------------------
-#' Get Prior Definition
+#' Validate Prior Definition
 #'
-#' This function retrieves prior definitions from the configuration file.
+#' This function validates and processes prior definitions from configuration data.
 #'
-#' @param projectConfiguration An object of class ProjectConfiguration containing project configuration details.
+#' @param dtPrior A data.table containing prior data from configuration.
+#' @param dtDefinition A data.table containing parameter definitions from configuration.
 #'
-#' @return A data.table with prior definitions.
+#' @return A data.table with validated and processed prior definitions.
 #' @keywords internal
 #' @noRd
-validateAndLoadPriorDefinition <- function(projectConfiguration) {
+.validatePriorDefinition <- function(dtPrior, dtDefinition) {
   # initialize variables to avoid linter messages
   probability <- startValue <- NULL
 
-  dtPrior <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
-    sheetName = "Prior",
-    skipDescriptionRow = TRUE,
-    alwaysCharacter = c("P1_type", "P2_type", "P3_type")
-  )
   if (nrow(dtPrior) == 0) {
     stop(messages$errorEmptyPriorSheet())
   }
@@ -348,27 +366,21 @@ validateAndLoadPriorDefinition <- function(projectConfiguration) {
   checkmate::assertCharacter(dtPrior$name, any.missing = FALSE)
   checkmate::assertNames(dtPrior$valueMode, subset.of = unlist(PARAMETERTYPE))
 
-  checkDuplicates(
+  .checkDuplicates(
     dt = dtPrior,
     identifierCols = c("name", "categoricCovariate", "hyperParameter"),
     sheetName = "Prior"
   )
 
-  dtDefinition <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
-    sheetName = "ParameterDefinition",
-    skipDescriptionRow = TRUE
-  )
-
   # check consistency with definitions
-  checkConsistencyWithDefinition(
+  .checkConsistencyWithDefinition(
     dtDefinition[valueMode == PARAMETERTYPE$individual],
     colNamesDefiniton = c("distribution", "unit", "useAsFactor"),
     dtPrior[valueMode == PARAMETERTYPE$hyperParameter],
     colNamesTable = c("hyperDistribution", "unit", "useAsFactor"),
     tableName = "Prior"
   )
-  checkConsistencyWithDefinition(
+  .checkConsistencyWithDefinition(
     dtDefinition[valueMode == PARAMETERTYPE$global],
     colNamesDefiniton = c(
       "unit",
@@ -422,7 +434,7 @@ validateAndLoadPriorDefinition <- function(projectConfiguration) {
 
   checkmate::assertNumeric(dtPrior$startValue, any.missing = FALSE)
 
-  dtPrior <- checkMinMaxValues(dtPrior)
+  dtPrior <- .checkMinMaxValues(dtPrior)
 
   checkmate::assertNames(
     tolower(dtPrior[valueMode != PARAMETERTYPE$outputError]$scaling),
@@ -472,7 +484,7 @@ validateAndLoadPriorDefinition <- function(projectConfiguration) {
 #'
 #' @keywords internal
 #' @noRd
-adjustHyperParameter <- function(dtPrior, dtStartValues) {
+.adjustHyperParameter <- function(dtPrior, dtStartValues) {
   # Keep non-hyperParameter rows
   dtPriorNew <- dtPrior[valueMode != PARAMETERTYPE$hyperParameter]
 
@@ -497,7 +509,7 @@ adjustHyperParameter <- function(dtPrior, dtStartValues) {
 #' @return A data.table containing hyperparameters and their distributions.
 #' @keywords internal
 #' @noRd
-getHyperParameter <- function(dtPrior) {
+.getHyperParameter <- function(dtPrior) {
   # initialize variable to avoid linter message
   valueMode <- NULL
 
@@ -517,28 +529,22 @@ getHyperParameter <- function(dtPrior) {
 
 # Individual StartValue s-----------------
 
-#' Get Individual Start Values
+#' Validate Individual Start Values
 #'
-#' This function reads individual start values from an Excel file and adjusts them based on hyperparameters.
+#' This function validates and processes individual start values based on configuration data.
 #'
-#' @param projectConfiguration An object of class ProjectConfiguration containing project configuration details.
+#' @param dtStartValues A data.table containing individual start values from configuration.
+#' @param dtDefinition A data.table containing parameter definitions from configuration.
 #' @param dtHyperParameter A data.table containing hyperparameters and their distributions.
 #' @param dataObserved A data.table containing observed data.
-#' @param seed A numeric seed for random number generation.
 #'
-#' @return A data.table with updated start values.
+#' @return A data.table with validated and processed start values.
 #' @keywords internal
 #' @noRd
-validateAndLoadIndividualStartValues <-
-  function(projectConfiguration, dtHyperParameter, dataObserved, seed) {
+.validateIndividualStartValues <-
+  function(dtStartValues, dtDefinition, dtHyperParameter, dataObserved) {
     # initialize variables to avoid linter messages
     value <- startValue <- NULL
-
-    dtStartValues <- xlsxReadData(
-      projectConfiguration$addOns$bMLMConfigurationFile,
-      sheetName = "IndividualStartValues",
-      skipDescriptionRow = TRUE
-    )
 
     # use only values available in observed data
     dtStartValues <- dtStartValues[
@@ -564,14 +570,8 @@ validateAndLoadIndividualStartValues <-
       groupingColumns = c("name", "categoricCovariate")
     )
 
-    dtDefinition <- xlsxReadData(
-      projectConfiguration$addOns$bMLMConfigurationFile,
-      sheetName = "ParameterDefinition",
-      skipDescriptionRow = TRUE
-    )
-
     # check consistency with definitions
-    checkConsistencyWithDefinition(
+    .checkConsistencyWithDefinition(
       dtDefinition[valueMode == PARAMETERTYPE$individual],
       colNamesDefiniton = c("minValue", "maxValue", "scaling", "useAsFactor"),
       dtStartValues,
@@ -579,7 +579,7 @@ validateAndLoadIndividualStartValues <-
       tableName = "Prior"
     )
 
-    checkDuplicates(
+    .checkDuplicates(
       dt = dtStartValues,
       identifierCols = c("name", "categoricCovariate", "individualId"),
       sheetName = "StartValues"
@@ -588,13 +588,13 @@ validateAndLoadIndividualStartValues <-
     checkmate::assertNumeric(dtStartValues$minValue, any.missing = FALSE)
     checkmate::assertNumeric(dtStartValues$maxValue, any.missing = FALSE)
 
-    dtStartValues <- checkMinMaxValues(dtStartValues)
+    dtStartValues <- .checkMinMaxValues(dtStartValues)
 
     # Randomize startValues
     dtStartValuesNew <- data.table::rbindlist(
       lapply(
         split(dtStartValues, by = c("name", "categoricCovariate")),
-        randomizeIndividualStartValues,
+        .randomizeIndividualStartValues,
         dtHyperParameter = dtHyperParameter
       )
     )
@@ -617,7 +617,7 @@ validateAndLoadIndividualStartValues <-
 #' @return A data.table with updated start values for the individual group.
 #' @keywords internal
 #' @noRd
-randomizeIndividualStartValues <-
+.randomizeIndividualStartValues <-
   function(indGroup, dtHyperParameter) {
     # initialize variable to avoid linter message
     name <- categoricCovariate <- scaling <- value <- minValue <- maxValue <- NULL
@@ -679,18 +679,20 @@ randomizeIndividualStartValues <-
 
 
 # Mapped Paths ---------
-#' Validate and Load Mapped Paths
+#' Validate and Process Mapped Paths
 #'
-#' This function validates and loads mapped paths from the BMLM configuration file.
+#' This function validates and processes mapped paths for parameter mapping.
 #'
-#' @param projectConfiguration An object of class ProjectConfiguration containing project configuration details.
+#' @param dtMappedPaths A data.table containing mapped parameter paths from configuration.
+#' @param dtPrior A data.table containing prior definitions.
+#' @param dtStartValues A data.table containing start values.
 #' @param scenarioList A list of scenarios to be used in the optimization.
 #'
-#' @return A data.table containing mapped paths for parameters.
+#' @return A data.table containing processed mapped paths for parameters.
 #' @keywords internal
 #' @noRd
-validateAndLoadMappedPaths <- # nolint cyclocomp
-  function(projectConfiguration, dtPrior, dtStartValues, scenarioList) {
+.validateMappedPaths <- # nolint indentation
+  function(dtMappedPaths, dtPrior, dtStartValues, scenarioList) {
     # initialize variable to avoid linter message
     scenarioName <- linkedParameters <- NULL
 
@@ -720,14 +722,7 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
         )
     }
 
-    dtMappedPaths <-
-      xlsxReadData(
-        projectConfiguration$addOns$bMLMConfigurationFile,
-        sheetName = "ParameterMappedPaths",
-        skipDescriptionRow = TRUE
-      )
-
-    checkDuplicates(
+    .checkDuplicates(
       dt = dtMappedPaths,
       identifierCols = c("name", "linkedParameters"),
       sheetName = "MappedPaths"
@@ -757,7 +752,6 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
           is.na(dp$scenarios) ||
             grepl(scenarioName, splitInputs(dp$scenarios))
         ) {
-          # nolint identation
           par <-
             ospsuite::getParameter(
               path = dp$linkedParameters,
@@ -765,13 +759,10 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
               stopIfNotFound = FALSE
             )
           if (is.null(par)) {
-            # parameter does not exist in this scenario
             multiplicator <- NA
           } else if (as.logical(dp$useAsFactor)) {
-            # for factors multiplicator returns the base parameter value of the scenario model
             multiplicator <- par$value
           } else {
-            # for absolut fit parameter multiplicator returns the unit factor to the base unit
             multiplicator <-
               ospsuite::toBaseUnit(
                 quantityOrDimension = par$dimension,
@@ -784,7 +775,6 @@ validateAndLoadMappedPaths <- # nolint cyclocomp
             (scenarioName) := as.numeric(multiplicator)
           ]
 
-          # set all parameters as population parameters
           if (
             !(dp$linkedParameters %in% scenario$population$allParameterPaths) &
               !is.na(multiplicator)
@@ -854,7 +844,20 @@ getCurrentConfigTable <- function(
 }
 
 # auxiliaries --------------
-checkConsistencyWithDefinition <- function(
+#' Check Consistency with Parameter Definition
+#'
+#' Verifies that parameter specifications are consistent with their definitions.
+#'
+#' @param dtDefinition A data.table containing parameter definitions.
+#' @param colNamesDefiniton Column names from definition (note: parameter name has typo in variable name).
+#' @param dt A data.table to check.
+#' @param colNamesTable Column names from table to check.
+#' @param tableName Name of table for error messages.
+#'
+#' @return NULL (invisibly). Warns if inconsistencies are found.
+#' @keywords internal
+#' @noRd
+.checkConsistencyWithDefinition <- function(
   dtDefinition,
   colNamesDefiniton,
   dt,
@@ -874,7 +877,7 @@ checkConsistencyWithDefinition <- function(
     suffixes = c("", paste0(".", tableName))
   )
 
-  if (nrow(tmp) > 1) {
+  if (nrow(tmp) > 0) {
     for (col in colNamesDefiniton) {
       tmpInconsistent <- tmp[get(col) != get(paste0(col, ".", tableName))]
       if (nrow(tmpInconsistent) > 0) {
@@ -896,12 +899,11 @@ checkConsistencyWithDefinition <- function(
 #' This function merges a data.table with min and max values from a definition data.table.
 #'
 #' @param dt A data.table to which minValue and maxValue will be added.
-#' @param dtDefinition A data.table containing parameter definitions.
 #'
 #' @return A data.table with minValue and maxValue added.
 #' @keywords internal
 #' @noRd
-checkMinMaxValues <- function(dt) {
+.checkMinMaxValues <- function(dt) {
   # initialize variables to avoid linter messages
   minValue <- value <- maxValue <- valueMode <- scaling <- startValue <- NULL
 
@@ -939,11 +941,12 @@ checkMinMaxValues <- function(dt) {
 #' @param dt A data.table to check for duplicates.
 #' @param identifierCols A character vector of column names to check for uniqueness.
 #' @param sheetName A character string representing the name of the sheet for error messages.
-#' @return NULL. The function stops execution if duplicates are found.
+#'
+#' @return NULL (invisibly). Stops execution if duplicates are found.
 #'
 #' @keywords internal
 #' @noRd
-checkDuplicates <- function(dt, identifierCols, sheetName) {
+.checkDuplicates <- function(dt, identifierCols, sheetName) {
   if (any(duplicated(dt[, ..identifierCols]))) {
     duplicateNames <- unique(dt[duplicated(dt[, ..identifierCols]), ]$name)
     stop(messages$errorDuplicateNames(
@@ -952,6 +955,7 @@ checkDuplicates <- function(dt, identifierCols, sheetName) {
       duplicateNames
     ))
   }
+  return(invisible(NULL))
 }
 
 
@@ -962,9 +966,10 @@ checkDuplicates <- function(dt, identifierCols, sheetName) {
 #' @param dtList A list containing data tables to be saved.
 #' @param outputDir A character string representing the path to the output directory.
 #'
+#' @return NULL (invisibly).
 #' @keywords internal
 #' @noRd
-saveDataTablesAsCSV <- function(dtList, outputDir) {
+.saveDataTablesAsCSV <- function(dtList, outputDir) {
   for (name in csvFiles <-
     c("data", "mappedPaths", "prior", "startValues")) {
     filePath <- file.path(outputDir, paste0(name, ".csv"))
@@ -975,16 +980,16 @@ saveDataTablesAsCSV <- function(dtList, outputDir) {
       fileEncoding = "UTF-8"
     )
   }
+  return(invisible(NULL))
 }
 
 
 #' Load Lists for Run
 #'
-#' This function loads various CSV files from a specified output directory for a given name of a BLMLM run,
+#' This function loads various CSV files from a specified output directory for a given name of a BMLM run,
 #' processes them into data.tables, and returns them as a list.
 #'
-#' @param projectConfiguration An object of class projectConfiguration containing configuration settings, including
-#'                             the output folder path where the CSV files are located.
+#' @param outputDir A character string representing the path to the output directory where the CSV files are located.
 #' @param runName A character string representing the name of the run, which is used to
 #'                 construct the output directory path.
 #'
