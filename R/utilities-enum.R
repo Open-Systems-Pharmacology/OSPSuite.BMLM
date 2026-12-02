@@ -42,3 +42,8 @@ SCALINGMETHOD <- ospsuite.utils::enum(c( # nolint camelCase
   logsig = "logsig",
   hardBounds = "hardBounds"
 ))
+
+#' BMLM version property name used in configuration files
+#' @keywords internal
+#' @noRd
+BMLM_VERSION_PROPERTY <- "ospsuite.bmlm version"

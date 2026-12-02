@@ -1,3 +1,57 @@
+## auxiliaries for version stamping -------
+
+#' BMLM version description
+#' @return Description text for the stored BMLM version.
+#' @keywords internal
+#' @noRd
+.bmlmVersionDescription <- function() {
+  return(
+    "Version of the ospsuite.bmlm package used to create this configuration"
+  )
+}
+
+#' Current BMLM version
+#' @return Installed ospsuite.bmlm package version as a character string.
+#' @keywords internal
+#' @noRd
+.currentBMLMVersion <- function() {
+  return(as.character(utils::packageVersion("ospsuite.bmlm")))
+}
+
+#' Stamp BMLM version into configuration file
+#' @param path Path to configuration Excel file
+#' @return Invisible `NULL`.
+#' @keywords internal
+#' @noRd
+.stampBMLMVersion <- function(path) {
+  if (!file.exists(path)) {
+    return(invisible(NULL))
+  }
+
+  wb <- openxlsx::loadWorkbook(path)
+  targetSheet <- if ("addons" %in% wb$sheet_names) {
+    "addons"
+  } else {
+    wb$sheet_names[1]
+  }
+  dtConfiguration <- xlsxReadData(wb = wb, sheetName = targetSheet)
+  if (BMLM_VERSION_PROPERTY %in% dtConfiguration$property) {
+    return(invisible(NULL))
+  }
+
+  dtConfiguration <- rbind(
+    dtConfiguration,
+    data.table(
+      property = BMLM_VERSION_PROPERTY,
+      value = .currentBMLMVersion(),
+      description = .bmlmVersionDescription()
+    )
+  )
+  xlsxWriteData(wb = wb, sheetName = targetSheet, dt = dtConfiguration)
+  openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  return(invisible(NULL))
+}
+
 ## projectConfiguration ------------------
 
 #' Create BMLM Project Configuration
@@ -74,6 +128,8 @@ addBMLMPConfiguration <- function(
     ),
     overwrite = overwrite
   )
+
+  .stampBMLMVersion(projectConfiguration$addOns$bMLMConfigurationFile)
 
   return(projectConfiguration)
 }
@@ -555,6 +611,7 @@ configurePriors <- function(
       projectConfiguration$addOns$bMLMConfigurationFile,
       overwrite = TRUE
     )
+    .stampBMLMVersion(projectConfiguration$addOns$bMLMConfigurationFile)
   }
 
   return(invisible())

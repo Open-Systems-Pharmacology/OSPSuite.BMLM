@@ -49,6 +49,13 @@ test_that("addBMLMPConfiguration adds BMLM configuration to project", {
   # check if fixed parameters are transferred
   sheetNames <- openxlsx::getSheetNames(projectConfiguration$modelParamsFile)
   expect_contains(sheetNames, "UC1")
+
+  # check if BMLM version was stamped into configuration
+  wb <- openxlsx::loadWorkbook(bmlmConfigFile)
+  targetSheet <- if ("addons" %in% wb$sheet_names) "addons" else wb$sheet_names[1]
+  dtConfig <- xlsxReadData(wb = wb, sheetName = targetSheet)
+  expect_true(BMLM_VERSION_PROPERTY %in% dtConfig$property)
+  expect_true(nrow(dtConfig[property == BMLM_VERSION_PROPERTY]) == 1)
 })
 
 test_that("addBMLMPConfiguration fails for invalid inputs", {
