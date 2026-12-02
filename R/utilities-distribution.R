@@ -7,7 +7,7 @@
 #' @export
 #' @family distribution
 getAllDistributions <- function() {
-  unique(distributionTable$distribution)
+  return(unique(distributionTable$distribution))
 }
 
 
@@ -21,7 +21,7 @@ getAllDistributions <- function() {
 #' @export
 #' @family distribution
 getDistributionParameters <- function(distributionName) {
-  distributionTable[distributionTable$distribution == distributionName, ]$parameter
+  return(distributionTable[distributionTable$distribution == distributionName, ]$parameter)
 }
 
 
@@ -35,12 +35,10 @@ getDistributionParameters <- function(distributionName) {
 #' @return A data.table containing the distribution row.
 #' @keywords internal
 #' @noRd
-getDistributionRow <-
+.getDistributionRow <-
   function(distributionName, distributionParameter) {
     distribution <- parameter <- NULL
-
-    tempDistributionTable <- as.data.table(distributionTable)
-    return(tempDistributionTable[distribution == distributionName &
+    return(distributionTable[distribution == distributionName &
       parameter == distributionParameter])
   }
 
@@ -113,8 +111,12 @@ computeStatFunction <- function(values, parameters, distribution, v, type = c("D
 #'   - `Distribution`: A string that specifies the distribution type (e.g., "norm" for normal distribution).
 #'   - `StartValue`: A numeric value representing the starting point for the probability calculation.
 #'   - Additional parameters with names ending in `_type` and `_value` that specify the distribution parameters.
+#' @param log A logical value indicating whether to return the logarithm of the probability.
+#'   Default is FALSE.
 #'
 #' @return A numeric value representing the calculated probability. Returns NA in case of an error.
+#' @export
+#' @family distribution
 calculateProbability <- function(row, log = FALSE) {
   distribution <- row["distribution"]
 
@@ -123,31 +125,37 @@ calculateProbability <- function(row, log = FALSE) {
   }
   value <- as.numeric(row["value"])
 
-  prob <- calculateValueOfDistributionRow(row, "D", value, log)
+  prob <- .calculateValueOfDistributionRow(row, "D", value, log)
 
   return(prob)
 }
-#' Calculate Probability Based on Distribution
+
+#' Calculate Value of Distribution Row
 #'
-#' This function calculates the probability for a given distribution using specified parameters.
-#' It extracts the distribution type and its parameters from a data frame row, constructs the
-#' appropriate function call, and returns the calculated probability. If an error occurs during
-#' calculation, it returns NA and prints an error message.
+#' This function computes a statistical value for a given distribution row.
+#' It extracts the distribution type and its parameters from a named vector, constructs the
+#' appropriate function call, and returns the calculated value. If an error occurs during
+#' calculation, it returns NA.
 #'
 #' @param row A named vector representing a row from a data frame. It must contain:
-#'   - `Distribution`: A string that specifies the distribution type (e.g., "norm" for normal distribution).
-#'   - `StartValue`: A numeric value representing the starting point for the probability calculation.
+#'   - `distribution`: A string that specifies the distribution type (e.g., "norm" for normal distribution).
 #'   - Additional parameters with names ending in `_type` and `_value` that specify the distribution parameters.
+#' @param type A character string indicating the type of statistical function to compute
+#'   (one of "P", "D", "Q", "R").
+#' @param value A numeric value for which to compute the result.
+#' @param log A logical value indicating whether to return the logarithm of the result.
+#'   Default is FALSE.
 #'
-#' @return A numeric value representing the calculated probability. Returns NA in case of an error.
-calculateValueOfDistributionRow <- function(row, type, value, log) {
+#' @return A numeric value representing the computed result. Returns NA in case of an error.
+#' @keywords internal
+#' @noRd
+.calculateValueOfDistributionRow <- function(row, type, value, log) {
   distribution <- row["distribution"]
 
-  # Extract parameters
   paramTypes <-
-    row[grepl("_type$", names(row))] # Get all type columns
+    row[grepl("_type$", names(row))]
   paramValues <-
-    row[grepl("_value$", names(row))] # Get all value columns
+    row[grepl("_value$", names(row))]
 
   result <- tryCatch(
     {
@@ -161,7 +169,7 @@ calculateValueOfDistributionRow <- function(row, type, value, log) {
       )
     },
     error = function(e) {
-      return(NA) # Return NA in case of error
+      return(NA)
     }
   )
 
@@ -207,17 +215,20 @@ calculateValueOfDistributionRow <- function(row, type, value, log) {
 #'   \item{rlnorm_geomean}{Random values generated from the log-normal distribution.}
 #' }
 dlnorm_geomean <- function(x, geomean = 1, geosd = exp(1), log = FALSE) {
-  dlnorm(x = x, meanlog = log(geomean), sdlog = log(geosd), log = log)
+  return(dlnorm(x = x, meanlog = log(geomean), sdlog = log(geosd), log = log))
 }
 
+#' @rdname lognormal_geomean
 plnorm_geomean <- function(q, geomean = 1, geosd = exp(1), lower.tail = TRUE, log.p = FALSE) {
-  plnorm(q = q, meanlog = log(geomean), sdlog = log(geosd), lower.tail = lower.tail, log.p = log.p)
+  return(plnorm(q = q, meanlog = log(geomean), sdlog = log(geosd), lower.tail = lower.tail, log.p = log.p))
 }
 
+#' @rdname lognormal_geomean
 qlnorm_geomean <- function(p, geomean = 1, lower.tail = TRUE, geosd = exp(1), log.p = FALSE) {
-  qlnorm(p = p, meanlog = log(geomean), sdlog = log(geosd), lower.tail = lower.tail, log.p = log.p)
+  return(qlnorm(p = p, meanlog = log(geomean), sdlog = log(geosd), lower.tail = lower.tail, log.p = log.p))
 }
 
+#' @rdname lognormal_geomean
 rlnorm_geomean <- function(n, geomean = 1, geosd = exp(1)) {
-  rlnorm(n = n, meanlog = log(geomean), sdlog = log(geosd))
+  return(rlnorm(n = n, meanlog = log(geomean), sdlog = log(geosd)))
 }

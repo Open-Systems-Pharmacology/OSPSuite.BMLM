@@ -867,7 +867,7 @@ configurePriors <- function(
         )
 
         # Prepare specific values based on parameter type
-        distributionRow <- getDistributionRow(
+        distributionRow <- .getDistributionRow(
           distributionName = par$distribution,
           distributionParameter = parType
         )
