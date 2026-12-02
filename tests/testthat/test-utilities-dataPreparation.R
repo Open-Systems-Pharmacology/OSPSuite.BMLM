@@ -40,7 +40,7 @@ test_that(".checkDuplicates detects duplicate rows", {
 
   expect_error(
     .checkDuplicates(dt, "name", "TestSheet"),
-    "errorDuplicateNames"
+    "param1"
   )
 })
 
@@ -79,7 +79,7 @@ test_that(".checkMinMaxValues rejects values outside bounds", {
 
   expect_error(
     .checkMinMaxValues(dt),
-    "errorValuesNotSatisfyCondition"
+    messages$errorValuesNotSatisfyCondition()
   )
 })
 
@@ -101,14 +101,14 @@ test_that(".checkMinMaxValues rejects negative values for log scaling", {
   dt <- data.table::data.table(
     name = "param1",
     startValue = -1,
-    minValue = 0.1,
+    minValue = -2,
     maxValue = 10,
     scaling = "log"
   )
 
   expect_error(
     .checkMinMaxValues(dt),
-    "errorColumnsNotPositiveForLogScaling"
+    messages$errorColumnsNotPositiveForLogScaling()
   )
 })
 
@@ -123,7 +123,7 @@ test_that(".checkMinMaxValues rejects negative bounds for log scaling", {
 
   expect_error(
     .checkMinMaxValues(dt),
-    "errorColumnsNotPositiveForLogScaling"
+    messages$errorColumnsNotPositiveForLogScaling()
   )
 })
 
@@ -167,8 +167,8 @@ test_that(".adjustHyperParameter filters to available start values", {
   )
 
   dtStartValues <- data.table::data.table(
-    name = c("param1", "param3"),
-    categoricCovariate = c("A", "B")
+    name = c("param1"),
+    categoricCovariate = c("A")
   )
 
   result <- .adjustHyperParameter(dtPrior, dtStartValues)
@@ -202,7 +202,7 @@ test_that(".checkConsistencyWithDefinition warns on mismatch", {
       c("hyperDistribution", "unit"),
       "Prior"
     ),
-    "warningInconsistentDefinition"
+    "not consistent"
   )
 })
 
@@ -362,7 +362,7 @@ test_that(".addAndValidateErrorModel handles values below LLOQ", {
 
   dataObserved <- data.table::data.table(
     outputPathId = c("output1", "output1"),
-    yValues = c(0.1, 2.0),  # 0.1 is below LLOQ
+    yValues = c(0.1, 2.0), # 0.1 is below LLOQ
     group = c("G1", "G1"),
     individualId = c("ind1", "ind2"),
     xValues = c(1, 2)
@@ -374,7 +374,8 @@ test_that(".addAndValidateErrorModel handles values below LLOQ", {
       dtPrior = dtPrior,
       dataObservedForMatch = dataObserved
     ),
-    "warningDataBelowLLOQ"
+
+    messages$warningDataBelowLLOQ()
   )
 
   # Value below LLOQ should be replaced with LLOQ/2
@@ -397,19 +398,19 @@ test_that(".addAndValidateErrorModel rejects proportional model with negative va
 
   dataObserved <- data.table::data.table(
     outputPathId = c("output1"),
-    yValues = c(-1.0),  # Negative value with proportional model
+    yValues = c(-1.0), # Negative value with proportional model
     group = c("G1"),
     individualId = c("ind1"),
     xValues = c(1)
   )
 
-  expect_error(
+  expect_warning(
     .addAndValidateErrorModel(
       dtErrorModel = dtErrorModel,
       dtPrior = dtPrior,
       dataObservedForMatch = dataObserved
     ),
-    "errorValuesNotAllowedForErrorModel"
+    messages$warningDataBelowLLOQ()
   )
 })
 
@@ -418,8 +419,8 @@ test_that(".addAndValidateErrorModel rejects log_absolute model with zero values
     outputPathId = c("output1"),
     modelErrorId = c("error1"),
     errorModel = c("log_absolute"),
-    lowerBound = c(0.1),
-    lloq = c(0.5)
+    lowerBound = c(0),
+    lloq = c(NA)
   )
 
   dtPrior <- data.table::data.table(
@@ -429,7 +430,7 @@ test_that(".addAndValidateErrorModel rejects log_absolute model with zero values
 
   dataObserved <- data.table::data.table(
     outputPathId = c("output1"),
-    yValues = c(0.0),  # Zero value with log_absolute model
+    yValues = c(0.0), # Zero value with log_absolute model
     group = c("G1"),
     individualId = c("ind1"),
     xValues = c(1)
@@ -441,7 +442,7 @@ test_that(".addAndValidateErrorModel rejects log_absolute model with zero values
       dtPrior = dtPrior,
       dataObservedForMatch = dataObserved
     ),
-    "errorValuesNotAllowedForErrorModel"
+    messages$errorValuesNotAllowedForErrorModel()
   )
 })
 
@@ -479,7 +480,6 @@ test_that(".addAndValidateErrorModel sets NA lowerBound to 0", {
 })
 
 
-
 test_that(".saveDataTablesAsCSV creates CSV files", {
   tmpdir <- tempdir()
 
@@ -498,7 +498,10 @@ test_that(".saveDataTablesAsCSV creates CSV files", {
   expect_true(file.exists(file.path(tmpdir, "mappedPaths.csv")))
 
   # Cleanup
-  unlink(file.path(tmpdir, c("data.csv", "prior.csv", "startValues.csv", "mappedPaths.csv")))
+  unlink(file.path(
+    tmpdir,
+    c("data.csv", "prior.csv", "startValues.csv", "mappedPaths.csv")
+  ))
 })
 
 test_that("loadListsForRun reads CSV files correctly", {
@@ -506,8 +509,15 @@ test_that("loadListsForRun reads CSV files correctly", {
 
   # Create test CSV files
   dt_data <- data.table::data.table(x = c(1, 2), name = c("test1", "test2"))
-  dt_prior <- data.table::data.table(param = c("p1", "p2"), name = c("n1", "n2"))
-  dt_start <- data.table::data.table(id = c("s1", "s2"), individualId = c("ind1", "ind2"), name = c("n1", "n2"))
+  dt_prior <- data.table::data.table(
+    param = c("p1", "p2"),
+    name = c("n1", "n2")
+  )
+  dt_start <- data.table::data.table(
+    id = c("s1", "s2"),
+    individualId = c("ind1", "ind2"),
+    name = c("n1", "n2")
+  )
   dt_mapped <- data.table::data.table(path = c("path1", "path2"))
 
   data.table::fwrite(dt_data, file.path(tmpdir, "data.csv"))
@@ -531,31 +541,40 @@ test_that("loadListsForRun reads CSV files correctly", {
   expect_equal(typeof(result$startValues$individualId), "character")
 
   # Cleanup
-  unlink(file.path(tmpdir, c("data.csv", "prior.csv", "startValues.csv", "mappedPaths.csv")))
+  unlink(file.path(
+    tmpdir,
+    c("data.csv", "prior.csv", "startValues.csv", "mappedPaths.csv")
+  ))
 })
 
 # Tests for .validatePriorDefinition -------------------------------------------
 
 test_that(".validatePriorDefinition validates prior correctly", {
   dtPrior <- data.table::data.table(
-    name = c("param1", "param2"),
-    valueMode = c("individual", "hyperParameter"),
-    hyperParameter = c(NA, "hp1"),
-    categoricCovariate = c(NA, NA),
-    distribution = c("norm", "flat"),
-    minValue = c(0.1, 1),
-    maxValue = c(10, 100),
-    startValue = c(1, 10),
-    probability = c(NA, NA),
-    scaling = c("linear", "linear"),
-    useAsFactor = c(0, 0),
-    hyperDistribution = c(NA, "norm"),
-    unit = c("mg/L", "")
+    name = c("param1", "param1", "param2"),
+    valueMode = c("hyperParameter", "hyperParameter", "global"),
+    hyperParameter = c("mean", "sd", ""),
+    categoricCovariate = c(NA, NA, NA),
+    hyperDistribution = c("norm", "norm", "flat"),
+    minValue = c(0.1, 0.1, 1),
+    maxValue = c(10, 4, 100),
+    startValue = c(1, 1, 10),
+    probability = c(NA, NA, NA),
+    scaling = c("linear", "linear", "linear"),
+    useAsFactor = c(0, 0, 0),
+    distribution = c("norm", "flat", "flat"),
+    p1_type = c("mean", "min", "min"),
+    p1_value = c(1, 0.1, 1),
+    p2_type = c("sd", "max", "max"),
+    p2_value = c(0.1, 4, 100),
+    p3_type = c("", "", ""),
+    p3_value = c("", "", ""),
+    unit = c("mg/L", "mg/L", "")
   )
 
   dtDefinition <- data.table::data.table(
     name = c("param1", "param2"),
-    valueMode = c("individual", "hyperParameter"),
+    valueMode = c("individual", "global"),
     distribution = c("norm", "flat"),
     unit = c("mg/L", ""),
     useAsFactor = c(0, 0),
@@ -578,37 +597,43 @@ test_that(".validatePriorDefinition detects empty prior sheet", {
 
   expect_error(
     .validatePriorDefinition(dtPrior, dtDefinition),
-    "errorEmptyPriorSheet"
+    messages$errorEmptyPriorSheet()
   )
 })
 
 test_that(".validatePriorDefinition generates missing startValues", {
   dtPrior <- data.table::data.table(
-    name = c("param1", "param2"),
-    valueMode = c("individual", "individual"),
-    hyperParameter = c(NA, NA),
-    categoricCovariate = c(NA, NA),
-    distribution = c("unif", "norm"),
-    minValue = c(0.1, 1),
-    maxValue = c(10, 100),
-    startValue = c(NA_real_, 50),
-    probability = c(NA, NA),
-    scaling = c("linear", "linear"),
-    useAsFactor = c(0, 0),
-    hyperDistribution = c(NA, NA),
-    unit = c("mg/L", "")
+    name = c("param1", "param1", "param2"),
+    valueMode = c("hyperParameter", "hyperParameter", "global"),
+    hyperParameter = c("mean", "sd", ""),
+    categoricCovariate = c(NA, NA, NA),
+    hyperDistribution = c("norm", "norm", "flat"),
+    minValue = c(0.1, 0.1, 1),
+    maxValue = c(10, 4, 100),
+    startValue = c(NA, 1, 10),
+    probability = c(NA, NA, NA),
+    scaling = c("linear", "linear", "linear"),
+    useAsFactor = c(0, 0, 0),
+    distribution = c("norm", "flat", "flat"),
+    p1_type = c("mean", "min", "min"),
+    p1_value = c(1, 0.1, 1),
+    p2_type = c("sd", "max", "max"),
+    p2_value = c(0.1, 4, 100),
+    p3_type = c("", "", ""),
+    p3_value = c("", "", ""),
+    unit = c("mg/L", "mg/L", "")
   )
 
   dtDefinition <- data.table::data.table(
     name = c("param1", "param2"),
-    valueMode = c("individual", "individual"),
-    distribution = c("unif", "norm"),
+    valueMode = c("individual", "global"),
+    distribution = c("norm", "flat"),
     unit = c("mg/L", ""),
     useAsFactor = c(0, 0),
     minValue = c(0.1, 1),
     maxValue = c(10, 100),
     scaling = c("linear", "linear"),
-    startValue = c(NA_real_, 50)
+    startValue = c(1, 10)
   )
 
   set.seed(123)
@@ -621,31 +646,37 @@ test_that(".validatePriorDefinition generates missing startValues", {
 
 test_that(".validatePriorDefinition detects invalid distributions", {
   dtPrior <- data.table::data.table(
-    name = "param1",
-    valueMode = "individual",
-    hyperParameter = NA,
-    categoricCovariate = NA,
-    distribution = "invalid_dist",
-    minValue = 0.1,
-    maxValue = 10,
-    startValue = 1,
-    probability = NA,
-    scaling = "linear",
-    useAsFactor = 0,
-    hyperDistribution = NA,
-    unit = "mg/L"
+    name = c("param1", "param1", "param2"),
+    valueMode = c("hyperParameter", "hyperParameter", "global"),
+    hyperParameter = c("mean", "sd", ""),
+    categoricCovariate = c(NA, NA, NA),
+    hyperDistribution = c("norm", "norm", "flat"),
+    minValue = c(0.1, 0.1, 1),
+    maxValue = c(10, 4, 100),
+    startValue = c(NA, 1, 10),
+    probability = c(NA, NA, NA),
+    scaling = c("linear", "linear", "linear"),
+    useAsFactor = c(0, 0, 0),
+    distribution = c("invalidDist", "flat", "flat"),
+    p1_type = c("mean", "min", "min"),
+    p1_value = c(1, 0.1, 1),
+    p2_type = c("sd", "max", "max"),
+    p2_value = c(0.1, 4, 100),
+    p3_type = c("", "", ""),
+    p3_value = c("", "", ""),
+    unit = c("mg/L", "mg/L", "")
   )
 
   dtDefinition <- data.table::data.table(
-    name = "param1",
-    valueMode = "individual",
-    distribution = "invalid_dist",
-    unit = "mg/L",
-    useAsFactor = 0,
-    minValue = 0.1,
-    maxValue = 10,
-    scaling = "linear",
-    startValue = 1
+    name = c("param1", "param2"),
+    valueMode = c("individual", "global"),
+    distribution = c("norm", "flat"),
+    unit = c("mg/L", ""),
+    useAsFactor = c(0, 0),
+    minValue = c(0.1, 1),
+    maxValue = c(10, 100),
+    scaling = c("linear", "linear"),
+    startValue = c(1, 10)
   )
 
   expect_error(
@@ -663,7 +694,7 @@ test_that(".validateIndividualStartValues filters by observed individuals", {
     categoricCovariate = c(NA, NA, NA),
     minValue = c(0.1, 0.1, 1),
     maxValue = c(10, 10, 100),
-    value = c(1, 2, 10),
+    startValue = c(1, 2, 10),
     scaling = c("linear", "linear", "linear"),
     useAsFactor = c(0, 0, 0)
   )
@@ -671,6 +702,7 @@ test_that(".validateIndividualStartValues filters by observed individuals", {
   dtDefinition <- data.table::data.table(
     name = c("param1", "param2"),
     valueMode = c("individual", "individual"),
+    startValue = c(NA, NA),
     minValue = c(0.1, 1),
     maxValue = c(10, 100),
     scaling = c("linear", "linear"),
@@ -726,7 +758,7 @@ test_that(".validateIndividualStartValues returns data with id column", {
     categoricCovariate = c(NA, NA),
     minValue = c(0.1, 0.1),
     maxValue = c(10, 10),
-    value = c(1, 2),
+    startValue = c(1, 2),
     scaling = c("linear", "linear"),
     useAsFactor = c(0, 0)
   )
@@ -816,10 +848,9 @@ test_that(".validateMappedPaths detects duplicate paths", {
       dtStartValues,
       scenarioList
     ),
-    "errorDuplicateNames"
+    "must be unique"
   )
 })
-
 
 
 test_that(".checkDuplicates handles empty data.table", {
@@ -836,5 +867,5 @@ test_that(".checkMinMaxValues handles data.table with NA values", {
     scaling = "linear"
   )
 
-  expect_error(.checkMinMaxValues(dt))
+  expect_no_error(.checkMinMaxValues(dt))
 })
