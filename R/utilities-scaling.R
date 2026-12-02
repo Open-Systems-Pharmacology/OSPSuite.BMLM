@@ -3,104 +3,133 @@
 #' This function returns the appropriate scaling function based on the specified scaling method.
 #'
 #' @param scalingMethod A character string specifying the scaling method.
-#'                      Must be one of "unbounded" or "bounded".
+#'                      Must be one of "logsig" or "hardBounds".
 #' @return A function that performs the specified scaling operation.
 #' @keywords internal
 #' @noRd
-getScaleFunction <- function(scalingMethod) {
+.getScaleFunction <- function(scalingMethod) {
   if (scalingMethod == SCALINGMETHOD$logsig) {
-    scaleToLogSig
+    return(.scaleToLogSig)
   } else if (scalingMethod == SCALINGMETHOD$hardBounds) {
-    scaleWithinBounds
+    return(.scaleWithinBounds)
   } else {
     stop(messages$errorUnknownScalingMethod())
   }
 }
-" Get Inverse Scaling Function
-#"
+
+#' Get Inverse Scaling Function
+#'
 #' This function returns the appropriate inverse scaling function based on the specified scaling method.
 #'
 #' @param scalingMethod A character string specifying the scaling method.
-#'                      Must be one of "unbounded" or "bounded".
+#'                      Must be one of "logsig" or "hardBounds".
 #' @return A function that performs the specified inverse scaling operation.
 #' @keywords internal
 #' @noRd
-getUnscaleFunction <- function(scalingMethod) {
+.getUnscaleFunction <- function(scalingMethod) {
   if (scalingMethod == SCALINGMETHOD$logsig) {
-    unscaleFromLogSig
+    return(.unscaleFromLogSig)
   } else if (scalingMethod == SCALINGMETHOD$hardBounds) {
-    unscaleFromBounds
+    return(.unscaleFromBounds)
   } else {
     stop(messages$errorUnknownScalingMethod())
   }
 }
+
 #' Prepare Input Data
 #'
 #' This function prepares the input data for the L-BFGS-B algorithm by merging and transforming
 #' the provided data tables. It handles log transformations based on specified conditions.
 #'
-#' @param dtPrior A data.table containing prior values
-#' @param dtStartValues A data.table containing start values
+#' @param dtPrior A data.table containing prior values.
+#' @param dtStartValues A data.table containing start values.
 #' @param scalingMethod A character string specifying the scaling method.
 #' @param valueColumn Name of column with value of interest either 'value' or 'startValue'.
 #' @param optimizationGroup A character string indicating the optimization group;
 #'                          must be one of 'both', 'external', or 'internal'.
 #'
-#' @return A data.table with combined and transformed input data.
+#' @return A numeric vector with named elements, mapping parameter IDs to scaled values.
 #' @keywords internal
 #' @noRd
-getParams <-
-  function(dtPrior,
-           dtStartValues,
-           scalingMethod,
-           valueColumn = c("value", "startValue"),
-           optimizationGroup = c("both", "external", "internal")) {
+.getParams <-
+  function(
+    dtPrior,
+    dtStartValues,
+    scalingMethod,
+    valueColumn = c("value", "startValue"),
+    optimizationGroup = c("both", "external", "internal")
+  ) {
     # initialize variables to avoid linter messages
     value <- minValue <- maxValue <- scaling <- NULL
 
-    scaleValueToParam <- getScaleFunction(scalingMethod)
+    scaleValueToParam <- .getScaleFunction(scalingMethod)
 
     optimizationGroup <- match.arg(optimizationGroup)
     valueColumn <- match.arg(valueColumn)
 
     # Select relevant columns from dtPrior and dtStartValues
     dtInput <-
-      dtPrior[, c("id", ..valueColumn, "minValue", "maxValue", "scaling", "valueMode")]
+      dtPrior[, c(
+        "id",
+        ..valueColumn,
+        "minValue",
+        "maxValue",
+        "scaling",
+        "valueMode"
+      )]
     if (nrow(dtStartValues) > 0) {
       dtInput <- rbind(
         dtInput,
-        dtStartValues[, c("id", ..valueColumn, "minValue", "maxValue", "scaling")],
+        dtStartValues[, c(
+          "id",
+          ..valueColumn,
+          "minValue",
+          "maxValue",
+          "scaling"
+        )],
         fill = TRUE
       )
     }
     setnames(dtInput, old = valueColumn, new = "value")
 
     # split parameters for optimizations
-    dtInput <- switch(optimizationGroup,
-      "external" = dtInput[is.na(valueMode) | valueMode == PARAMETERTYPE$global],
-      "internal" = dtInput[valueMode %in% c(PARAMETERTYPE$hyperParameter, PARAMETERTYPE$outputError)],
+    dtInput <- switch(
+      optimizationGroup,
+      "external" = dtInput[
+        is.na(valueMode) | valueMode == PARAMETERTYPE$global
+      ],
+      "internal" = dtInput[
+        valueMode %in%
+          c(PARAMETERTYPE$hyperParameter, PARAMETERTYPE$outputError)
+      ],
       dtInput
     )
 
     checkmate::assertNumeric(dtInput$value, any.missing = FALSE)
     checkmate::assertNumeric(dtInput$minValue, any.missing = FALSE)
     checkmate::assertNumeric(dtInput$maxValue, any.missing = FALSE)
-    checkmate::assertNames(tolower(dtInput$scaling), subset.of = unlist(SCALING))
+    checkmate::assertNames(
+      tolower(dtInput$scaling),
+      subset.of = unlist(SCALING)
+    )
 
     # Transform params to unbounded values
-    dtInput[, param := scaleValueToParam(
-      value = value,
-      minValue = minValue,
-      maxValue = maxValue,
-      scaling = tolower(scaling)
-    ),
-    by = .I
+    dtInput[,
+      param := scaleValueToParam(
+        value = value,
+        minValue = minValue,
+        maxValue = maxValue,
+        scaling = tolower(scaling)
+      ),
+      by = .I
     ]
 
     initialValues <- stats::setNames(
       dtInput$param,
       dtInput$id
     )
+
+    checkmate::assertNumeric(initialValues, any.missing = FALSE)
 
     return(initialValues)
   }
@@ -117,20 +146,21 @@ getParams <-
 #' @return A list containing the updated data.tables.
 #' @keywords internal
 #' @noRd
-setParameterToTables <- function(dtList, params, scalingMethod) {
-  unscaleParamToValue <- getUnscaleFunction(scalingMethod)
+.setParameterToTables <- function(dtList, params, scalingMethod) {
+  unscaleParamToValue <- .getUnscaleFunction(scalingMethod)
 
   for (table in c("prior", "startValues")) {
     if (nrow(dtList[[table]]) > 0) {
       dtList[[table]][id %in% names(params), param := params[id]]
-      dtList[[table]][id %in% names(params), value :=
-        unscaleParamToValue(
+      dtList[[table]][
+        id %in% names(params),
+        value := unscaleParamToValue(
           param = param,
           minValue = minValue,
           maxValue = maxValue,
           scaling = tolower(scaling)
         ),
-      by = .I
+        by = .I
       ]
     }
   }
@@ -149,15 +179,16 @@ setParameterToTables <- function(dtList, params, scalingMethod) {
 #' @return A numeric vector of scaled values.
 #' @keywords internal
 #' @noRd
-scaleToLogSig <- function(value, minValue, maxValue, scaling) {
+.scaleToLogSig <- function(value, minValue, maxValue, scaling) {
   param <-
-    qlogis(scaleWithinBounds(
+    qlogis(.scaleWithinBounds(
       value = value,
       minValue = minValue,
       maxValue = maxValue,
       scaling = scaling
     ))
 
+  # Clip to avoid extreme values in optimization
   param <- pmax(-20, pmin(20, param))
   return(param)
 }
@@ -173,13 +204,13 @@ scaleToLogSig <- function(value, minValue, maxValue, scaling) {
 #' @return A numeric vector of unscaled values.
 #' @keywords internal
 #' @noRd
-unscaleFromLogSig <- function(param, minValue, maxValue, scaling) {
-  unscaleFromBounds(
+.unscaleFromLogSig <- function(param, minValue, maxValue, scaling) {
+  return(.unscaleFromBounds(
     param = plogis(param),
     minValue = minValue,
     maxValue = maxValue,
     scaling = scaling
-  )
+  ))
 }
 
 #' Scale Within Specified Limits
@@ -193,15 +224,15 @@ unscaleFromLogSig <- function(param, minValue, maxValue, scaling) {
 #' @return A numeric vector of scaled values, or NA if the input is out of bounds.
 #' @keywords internal
 #' @noRd
-scaleWithinBounds <- function(value, minValue, maxValue, scaling) {
+.scaleWithinBounds <- function(value, minValue, maxValue, scaling) {
   if (value <= minValue || value >= maxValue) {
     return(NA_real_)
   }
 
   if (tolower(scaling) == SCALING$log) {
-    (log(value) - log(minValue)) / (log(maxValue) - log(minValue))
+    return((log(value) - log(minValue)) / (log(maxValue) - log(minValue)))
   } else {
-    (value - minValue) / (maxValue - minValue)
+    return((value - minValue) / (maxValue - minValue))
   }
 }
 
@@ -216,14 +247,14 @@ scaleWithinBounds <- function(value, minValue, maxValue, scaling) {
 #' @return A numeric vector of unscaled values, or NA if the input is out of bounds.
 #' @keywords internal
 #' @noRd
-unscaleFromBounds <- function(param, minValue, maxValue, scaling) {
+.unscaleFromBounds <- function(param, minValue, maxValue, scaling) {
   if (param <= 0 || param >= 1) {
     return(NA_real_)
   }
 
   if (tolower(scaling) == SCALING$log) {
-    exp(param * (log(maxValue) - log(minValue)) + log(minValue))
+    return(exp(param * (log(maxValue) - log(minValue)) + log(minValue)))
   } else {
-    param * (maxValue - minValue) + minValue
+    return(param * (maxValue - minValue) + minValue)
   }
 }

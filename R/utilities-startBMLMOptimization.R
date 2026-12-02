@@ -30,7 +30,7 @@ optimizeParameters <-
            startTime,
            failValue,
            ...) {
-    initialValues <- getParams(
+    initialValues <- .getParams(
       dtPrior = dtList$prior,
       dtStartValues = dtList$startValues,
       optimizationGroup = ifelse(withInternalOptimization, "external", "both"),
@@ -95,14 +95,14 @@ evaluateInitialValues <- function(dtList,
 
   optimEnv <- initializeOptimEnv(dtList)
 
-  initialValues <- getParams(
+  initialValues <- .getParams(
     dtPrior = dtList$prior,
     dtStartValues = dtList$startValues,
     optimizationGroup = "both",
     scalingMethod = optimEnv$scalingMethod
   )
 
-  dtList <- setParameterToTables(
+  dtList <- .setParameterToTables(
     dtList = dtList,
     params = initialValues,
     scalingMethod = optimEnv$scalingMethod
@@ -308,7 +308,7 @@ createObjectiveFunction <-
       }
       tryCatch(
         {
-          dtList <- setParameterToTables(
+          dtList <- .setParameterToTables(
             dtList = dtList,
             params = params,
             scalingMethod = optimEnv$scalingMethod
@@ -331,7 +331,7 @@ createObjectiveFunction <-
             resultInternal <- runInternalOptimization(dtList, optimEnv, outputDir)
 
             # Update status and log likelihoods
-            dtList <- setParameterToTables(
+            dtList <- .setParameterToTables(
               dtList = dtList,
               params = resultInternal$par,
               scalingMethod = optimEnv$scalingMethod
@@ -390,7 +390,7 @@ createObjectiveFunction <-
 #' @noRd
 runInternalOptimization <- function(dtList, optimEnv, outputDir) {
   initialValuesInternal <-
-    getParams(
+    .getParams(
       dtPrior = dtList$prior,
       dtStartValues = dtList$startValues,
       optimizationGroup = c("internal"),
@@ -400,7 +400,7 @@ runInternalOptimization <- function(dtList, optimEnv, outputDir) {
   resultInternal <- optim(
     par = initialValuesInternal,
     fn = function(params) {
-      dtList <- setParameterToTables(
+      dtList <- .setParameterToTables(
         dtList = dtList,
         params = params,
         scalingMethod = optimEnv$scalingMethod
@@ -433,7 +433,7 @@ runInternalOptimization <- function(dtList, optimEnv, outputDir) {
 updateOptimStatus <- function(dtPrior, dtStartValues, optimEnv) {
   return(list(
     iteration = optimEnv$iteration,
-    params = getParams(
+    params = .getParams(
       dtPrior = dtPrior,
       dtStartValues = dtStartValues,
       optimizationGroup = c("both"),

@@ -161,7 +161,7 @@ BMLMOptimization <- R6::R6Class(
       if (is.null(statusList)) {
         message("Export is done with initial values.")
         scalingMethod <- SCALINGMETHOD$hardBounds
-        params <- getParams(
+        params <- .getParams(
           dtPrior = private$dtList$prior,
           dtStartValues = private$dtList$startValues,
           optimizationGroup = "both",
@@ -171,7 +171,7 @@ BMLMOptimization <- R6::R6Class(
         params <- statusList$best$params
         scalingMethod <- statusList$best$scalingMethod
       }
-      private$dtList <- setParameterToTables(
+      private$dtList <- .setParameterToTables(
         dtList = private$dtList,
         params = params,
         scalingMethod = scalingMethod
@@ -199,7 +199,7 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- setParameterToTables(
+      private$dtList <- .setParameterToTables(
         dtList = private$dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
@@ -224,7 +224,7 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- setParameterToTables(
+      private$dtList <- .setParameterToTables(
         dtList = private$dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
@@ -249,7 +249,7 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- setParameterToTables(
+      private$dtList <- .setParameterToTables(
         dtList = private$dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
@@ -276,7 +276,7 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- setParameterToTables(
+      private$dtList <- .setParameterToTables(
         dtList = private$dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
@@ -300,7 +300,7 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- setParameterToTables(
+      private$dtList <- .setParameterToTables(
         dtList = private$dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
@@ -323,7 +323,7 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- setParameterToTables(
+      private$dtList <- .setParameterToTables(
         dtList = private$dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
@@ -819,7 +819,7 @@ BMLMOptimization <- R6::R6Class(
       if (private$status %in% c("stopped", "finalized")) {
         private$archivePreviousResults()
         optimStatus <- readRDS(file = file.path(self$outputDir, "bestOptimStatus.RDS"))
-        private$dtList <- setParameterToTables(
+        private$dtList <- .setParameterToTables(
           dtList = private$dtList,
           params = optimStatus$params,
           scalingMethod = optimStatus$scalingMethod
@@ -1044,7 +1044,7 @@ BMLMOptimization <- R6::R6Class(
       bestStatus <- readRDS(file.path(self$outputDir, "bestOptimStatus.RDS"))
       private$printStatus(bestStatus, "best")
 
-      private$dtList <- setParameterToTables(
+      private$dtList <- .setParameterToTables(
         dtList = private$dtList,
         params = bestStatus$params,
         scalingMethod = bestStatus$scalingMethod

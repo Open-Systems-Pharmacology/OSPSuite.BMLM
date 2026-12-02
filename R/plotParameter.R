@@ -816,7 +816,7 @@ preparePlotDataParameterValues <- function(dtList, statusList) {
   # set param for start
   plotData[
     , startParam :=
-      scaleWithinBounds(
+      .scaleWithinBounds(
         value = startValue,
         minValue = minValue,
         maxValue = maxValue,
@@ -830,8 +830,8 @@ preparePlotDataParameterValues <- function(dtList, statusList) {
     status <- statusList[[statusName]]
 
     if (!is.null(status)) {
-      unscaleParamToValue <- getUnscaleFunction(status$scalingMethod)
-      scaleValueToParam <- getScaleFunction(status$scalingMethod)
+      unscaleParamToValue <- .getUnscaleFunction(status$scalingMethod)
+      scaleValueToParam <- .getScaleFunction(status$scalingMethod)
 
       plotData[, param := status$params[id]]
 
@@ -843,7 +843,7 @@ preparePlotDataParameterValues <- function(dtList, statusList) {
         scaling = tolower(scaling)
       ), .I]
 
-      plotData[, paste0(statusName, "Param") := scaleWithinBounds(
+      plotData[, paste0(statusName, "Param") := .scaleWithinBounds(
         value = get(paste0(statusName, "Value")),
         minValue = minValue,
         maxValue = maxValue,

@@ -3,13 +3,14 @@
 # Unit tests run by default and don't require heavy dependencies
 # Integration tests require RUN_INTEGRATION_TESTS=true environment variable
 
-oldOspSuitePlotDefaults <- ospsuite.plots::setDefaults() # Set default plotting parameters
-theme_update(legend.position = "top") # Update theme for legend position
-options(OSPSuite.RF.skipFailingPlots = FALSE)
-
-withr::defer(
-  ospsuite.plots::resetDefaults(oldOspSuitePlotDefaults),
-  teardown_env()
+tryCatch(
+  {
+    theme_set(theme_osp())
+    theme_update(legend.position = "top")
+  },
+  error = function(e) {
+    # Ignore errors if ggplot2 theme functions are not available
+  }
 )
 
 # Note: Integration test is setup-integration.R
