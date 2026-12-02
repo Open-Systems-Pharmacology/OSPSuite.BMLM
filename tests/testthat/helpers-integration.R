@@ -320,9 +320,28 @@ createBMLMTestProject <- function(
     dt[valueMode == "global", ":="(distribution = "flat")]
 
     xlsxWriteData(wb = wb, dt = dt, sheetName = "ParameterDefinition")
+    openxlsx::saveWorkbook(wb = wb, file = bmlmConfigFile, overwrite = TRUE)
   }
 
-  if (configStatus > 0) {
+  if (configStatus > 1) {
+    configurePriors(
+      projectConfiguration = projectConfiguration,
+      dataObserved = result$dataObserved,
+      overwrite = FALSE
+    )
+
+    wb <- openxlsx::loadWorkbook(bmlmConfigFile)
+
+    dt <- xlsxReadData(
+      wb = wb,
+      sheetName = "Prior",
+      skipDescriptionRow = FALSE
+    )
+
+    dt <- dt[!(valueMode == 'hyperParameter' & hyperParameter == 'geomean')]
+    dt[hyperParameter == 'geosd', maxValue := 4]
+
+    xlsxWriteData(wb = wb, dt = dt, sheetName = "Prior")
     openxlsx::saveWorkbook(wb = wb, file = bmlmConfigFile, overwrite = TRUE)
   }
 
