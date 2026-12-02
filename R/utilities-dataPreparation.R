@@ -288,7 +288,7 @@
   dataObservedForMatch
 ) {
   # initialize variables to avoid linter messages
-  lowerBound <- valueMode <- NULL
+  lowerBound <- yValues <- lloq <- errorModel <- NULL
 
   checkmate::assertNames(
     dtErrorModel$outputPathId,
@@ -357,7 +357,7 @@
 #' @noRd
 .validatePriorDefinition <- function(dtPrior, dtDefinition) {
   # initialize variables to avoid linter messages
-  probability <- startValue <- NULL
+  probability <- startValue <- scaling <- valueMode <- minValue <- maxValue <- NULL
 
   if (nrow(dtPrior) == 0) {
     stop(messages$errorEmptyPriorSheet())
@@ -623,12 +623,15 @@
     name <- categoricCovariate <- scaling <- value <- minValue <- maxValue <- NULL
 
     # Merge with hyperparameters
-    tmp <-
-      merge(
-        dtHyperParameter,
-        unique(indGroup[, .(name, categoricCovariate)]),
-        by = c("name", "categoricCovariate")
-      )
+    tmp <- data.table()
+    if (nrow(dtHyperParameter) > 0) {
+      tmp <-
+        merge(
+          dtHyperParameter,
+          unique(indGroup[, .(name, categoricCovariate)]),
+          by = c("name", "categoricCovariate")
+        )
+    }
 
     if (nrow(tmp) > 0) {
       hyperDistribution <- tmp$hyperDistribution[1]
