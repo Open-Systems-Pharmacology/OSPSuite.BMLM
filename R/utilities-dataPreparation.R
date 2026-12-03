@@ -257,7 +257,10 @@
     writeTableToLog(
       dataObserved[xValues > endTimeSimulation] %>%
         dplyr::select(any_of(c(
-          getColumnsForColumnType(dataObserved, "identifier"),
+          ospsuite.reportingframework:::.getColumnsForColumnType(
+            dataObserved,
+            "identifier"
+          ),
           "xValues",
           "endTimeSimulation",
           "timeUnit"
