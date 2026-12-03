@@ -129,7 +129,7 @@ addBMLMPConfiguration <- function(
     overwrite = overwrite
   )
 
-  .stampBMLMVersion(projectConfiguration$addOns$bMLMConfigurationFile)
+  .stampBMLMVersion(projectConfiguration$projectConfigurationFilePath)
 
   return(projectConfiguration)
 }
@@ -611,7 +611,7 @@ configurePriors <- function(
       projectConfiguration$addOns$bMLMConfigurationFile,
       overwrite = TRUE
     )
-    .stampBMLMVersion(projectConfiguration$addOns$bMLMConfigurationFile)
+    .stampBMLMVersion(projectConfiguration$projectConfigurationFilePath)
   }
 
   return(invisible())
