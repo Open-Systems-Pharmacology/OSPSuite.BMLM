@@ -23,7 +23,7 @@ optimizeParameters(
 
 \item{scenarioList}{A list of scenarios to be optimized.}
 
-\item{simulationRunOptions}{An obkect of class SimulationRunOptions.}
+\item{simulationRunOptions}{An object of class SimulationRunOptions.}
 
 \item{method}{A character string specifying the optimization method.}
 
@@ -52,7 +52,6 @@ Performs the optimization of parameters using the specified method and control s
 \seealso{
 Other optimization:
 \code{\link[=calculateLogLikelihood]{calculateLogLikelihood()}},
-\code{\link[=evaluateInitialValues]{evaluateInitialValues()}},
-\code{\link[=processScenario]{processScenario()}}
+\code{\link[=evaluateInitialValues]{evaluateInitialValues()}}
 }
 \concept{optimization}

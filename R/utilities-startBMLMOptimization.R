@@ -4,7 +4,7 @@
 #'
 #' @param dtList A list containing data tables for optimization.
 #' @param scenarioList A list of scenarios to be optimized.
-#' @param simulationRunOptions An obkect of class SimulationRunOptions.
+#' @param simulationRunOptions An object of class SimulationRunOptions.
 #' @param method A character string specifying the optimization method.
 #' @param control A list of control parameters for the optimization function.
 #' @param outputDir A character string representing the path to the output directory.
@@ -19,17 +19,19 @@
 #' @export
 #' @family optimization
 optimizeParameters <-
-  function(dtList,
-           scenarioList,
-           simulationRunOptions,
-           method,
-           control,
-           outputDir,
-           lastStatusSavingIntervalInSecs,
-           withInternalOptimization,
-           startTime,
-           failValue,
-           ...) {
+  function(
+    dtList,
+    scenarioList,
+    simulationRunOptions,
+    method,
+    control,
+    outputDir,
+    lastStatusSavingIntervalInSecs,
+    withInternalOptimization,
+    startTime,
+    failValue,
+    ...
+  ) {
     initialValues <- .getParams(
       dtPrior = dtList$prior,
       dtStartValues = dtList$startValues,
@@ -38,22 +40,21 @@ optimizeParameters <-
     )
 
     # Create the optim environment
-    optimEnv <- initializeOptimEnv(
+    optimEnv <- .initializeOptimEnv(
       dtList = dtList,
       failValue = failValue,
       bestValue = dtList$bestValue,
-      NAcounter = dtList$NAcounter,
+      naCounter = dtList$NAcounter,
       outsideRangeCounter = dtList$outsideRangeCounter,
       iteration = dtList$iteration,
       scalingMethod = dtList$scalingMethod,
       params = initialValues
     )
 
-
     # Run optimization
     result <- optim(
       par = initialValues,
-      fn = createObjectiveFunction(
+      fn = .createObjectiveFunction(
         optimEnv = optimEnv,
         dtList = dtList,
         scenarioList = scenarioList,
@@ -70,7 +71,7 @@ optimizeParameters <-
     # Save the result
     saveRDS(result, file = file.path(outputDir, "result.RDS"))
 
-    logResult(result, startTime, outputDir, optimEnv)
+    .logResult(result, startTime, outputDir, optimEnv)
 
     return(result) # Return result instead of invisible
   }
@@ -83,17 +84,19 @@ optimizeParameters <-
 #'
 #' @param dtList A data table containing the necessary data for the evaluation, including prior and start values.
 #' @param outputDir The directory where the log file will be saved.
+#' @param scenarioList A list of scenarios to evaluate.
 #'
 #' @return NULL This function does not return any value but logs information to the console and a log file.
 #'
 #' @export
 #' @family optimization
-evaluateInitialValues <- function(dtList,
-                                  outputDir,
-                                  scenarioList) {
-  logAndDisplayOptimization("Start modelevaluation at initial values:", outputDir = outputDir)
+evaluateInitialValues <- function(dtList, outputDir, scenarioList) {
+  .logAndDisplayOptimization(
+    "Start modelevaluation at initial values:",
+    outputDir = outputDir
+  )
 
-  optimEnv <- initializeOptimEnv(dtList)
+  optimEnv <- .initializeOptimEnv(dtList)
 
   initialValues <- .getParams(
     dtPrior = dtList$prior,
@@ -108,7 +111,7 @@ evaluateInitialValues <- function(dtList,
     scalingMethod = optimEnv$scalingMethod
   )
 
-  evaluateTimeprofiles(
+  .evaluateTimeprofiles(
     optimEnv = optimEnv,
     scenarioList = scenarioList,
     dtList = dtList,
@@ -122,23 +125,33 @@ evaluateInitialValues <- function(dtList,
     dtStartValues = dtList$startValues,
     dtRes = rbindlist(optimEnv$dtResList)
   )
-  logAndDisplayOptimization(c("\n", "Initial loglikelihood:"),
+  .logAndDisplayOptimization(
+    c("\n", "Initial loglikelihood:"),
     outputDir = outputDir,
     prependTimestamp = FALSE
   )
-  logAndDisplayOptimization(paste(paste0(names(loglikelihoods), ": ", signif(loglikelihoods, 3)), collapse = ", "),
+  .logAndDisplayOptimization(
+    paste(
+      paste0(
+        names(loglikelihoods),
+        ": ",
+        janitor::signif_half_up(loglikelihoods, 3)
+      ),
+      collapse = ", "
+    ),
     outputDir = outputDir,
     prependTimestamp = FALSE
   )
 
-  analyseInitalSimulationFailures(dtList, optimEnv, loglikelihoods, outputDir)
+  .analyzeInitialSimulationFailures(dtList, optimEnv, loglikelihoods, outputDir)
 
   if (any(!is.finite(dtList$prior$logLikelihood))) {
-    logAndDisplayOptimization("Priors with likelihood 0:",
+    .logAndDisplayOptimization(
+      "Priors with likelihood 0:",
       outputDir = outputDir,
       prependTimestamp = FALSE
     )
-    logAndDisplayOptimization(
+    .logAndDisplayOptimization(
       utils::capture.output(print(dtList$prior[
         !is.finite(logLikelihood),
         c("name", "hyperParameter", "categoricCovariate")
@@ -148,21 +161,25 @@ evaluateInitialValues <- function(dtList,
     )
   }
 
-
   if (!file.exists(file = file.path(outputDir, "optimStatus.RDS"))) {
-    optimStatus <- updateOptimStatus(
+    optimStatus <- .updateOptimStatus(
       dtPrior = dtList$prior,
       dtStartValues = dtList$startValues,
       optimEnv
     )
-    currentValue <- evaluateLogLikelihood(loglikelihoods, optimEnv, outputDir)
+    currentValue <- .evaluateLogLikelihood(loglikelihoods, optimEnv, outputDir)
 
     if (is.finite(currentValue)) {
       optimStatus[["loglikelihoods"]] <- loglikelihoods
 
       saveRDS(optimStatus, file = file.path(outputDir, "optimStatus.RDS"))
-      # Check if objective function value has improved
-      updateBestValueIfImproved(currentValue, optimEnv, optimStatus, outputDir, loglikelihoods)
+      .updateBestValueIfImproved(
+        currentValue,
+        optimEnv,
+        optimStatus,
+        outputDir,
+        loglikelihoods
+      )
     }
   }
 
@@ -176,7 +193,7 @@ evaluateInitialValues <- function(dtList,
 #'
 #' @param dtList A list containing data tables relevant to the prior model and results.
 #' @param optimEnv An environment object that contains optimization results.
-#' @param loglikelihoods A named vector containing log-likelihood values
+#' @param loglikelihoods A named vector containing log-likelihood values.
 #' @param outputDir A character string specifying the directory where logs and outputs
 #'   should be saved.
 #'
@@ -185,41 +202,82 @@ evaluateInitialValues <- function(dtList,
 #'
 #' @keywords internal
 #' @noRd
-analyseInitalSimulationFailures <- function(dtList, optimEnv, loglikelihoods, outputDir) {
+.analyzeInitialSimulationFailures <- function(
+  dtList,
+  optimEnv,
+  loglikelihoods,
+  outputDir
+) {
   if (is.na(loglikelihoods["logTimeProfile"])) {
     dtRes <- rbindlist(optimEnv$dtResList)
-    dtResNA <- dtRes[is.na(predicted), c("scenario", "individualId")] %>% unique()
+    dtResNA <- dtRes[is.na(predicted), c("scenario", "individualId")] %>%
+      unique()
 
     if (nrow(dtResNA) == 0) {
-      logAndDisplayOptimization("No simulation failures.",
+      .logAndDisplayOptimization(
+        "No simulation failures.",
         outputDir = outputDir,
         prependTimestamp = FALSE
       )
     } else {
-      logAndDisplayOptimization("Individuals with simulation failures:",
+      .logAndDisplayOptimization(
+        "Individuals with simulation failures:",
         outputDir = outputDir,
         prependTimestamp = FALSE
       )
-      logAndDisplayOptimization(utils::capture.output(print(dtResNA)),
+      .logAndDisplayOptimization(
+        utils::capture.output(print(dtResNA)),
         outputDir = outputDir,
         prependTimestamp = FALSE
       )
     }
 
-    dtResUpdated <- updateModelError(dtPrior = dtList$prior, dtRes = dtRes)
+    dtResUpdated <- .updateModelError(dtPrior = dtList$prior, dtRes = dtRes)
     dtResUpdated[, isCensored := !is.na(lloq) & lloq > yValues]
 
-    dtResUpdated[, logLikelihood := mapply(calculateLogLikelihood, yValues, predicted, errorModel, sigma, isCensored, lloq, lowerBound)]
-    dtResUpdated <- dtResUpdated[!is.na(predicted) & is.infinite(logLikelihood), c("scenario", "individualId", "outputPathId", "errorModel", "yValues", "predicted", "lloq", "lowerBound", "sigma", "logLikelihood")]
+    dtResUpdated[,
+      logLikelihood := mapply(
+        calculateLogLikelihood,
+        yValues,
+        predicted,
+        errorModel,
+        sigma,
+        isCensored,
+        lloq,
+        lowerBound
+      )
+    ]
+    dtResUpdated <- dtResUpdated[
+      !is.na(predicted) & is.infinite(logLikelihood),
+      c(
+        "scenario",
+        "individualId",
+        "outputPathId",
+        "errorModel",
+        "yValues",
+        "predicted",
+        "lloq",
+        "lowerBound",
+        "sigma",
+        "logLikelihood"
+      )
+    ]
 
     if (nrow(dtResUpdated) == 0) {
-      logAndPrint("No infinite loglikelihoods.", outputDir = outputDir, quiet = FALSE, asNew = FALSE)
+      logAndPrint(
+        "No infinite loglikelihoods.",
+        outputDir = outputDir,
+        quiet = FALSE,
+        asNew = FALSE
+      )
     } else {
-      logAndDisplayOptimization("Rows with infinite loglikelihood:",
+      .logAndDisplayOptimization(
+        "Rows with infinite loglikelihood:",
         outputDir = outputDir,
         prependTimestamp = FALSE
       )
-      logAndDisplayOptimization(utils::capture.output(print(dtResUpdated)),
+      .logAndDisplayOptimization(
+        utils::capture.output(print(dtResUpdated)),
         outputDir = outputDir,
         prependTimestamp = FALSE
       )
@@ -231,32 +289,37 @@ analyseInitalSimulationFailures <- function(dtList, optimEnv, loglikelihoods, ou
 #' Initialize Optimization Environment
 #'
 #' Initializes the optimization environment by extracting relevant values from
-#' Initialize Optimization Environment
-#'
-#' Initializes the optimization environment by extracting relevant values from
 #' the provided data table list.
 #'
 #' @param dtList A list containing data tables for optimization.
-#' @param failValue A numeric value to set if evaluation of the objective function fails.
+#' @param failValue A numeric value to set if evaluation of the objective function fails. Defaults to Inf.
+#' @param bestValue A numeric value representing the best objective value found so far. Defaults to Inf.
+#' @param naCounter An integer counter for NA evaluations. Defaults to 0.
+#' @param outsideRangeCounter An integer counter for evaluations outside the parameter range. Defaults to 0.
+#' @param iteration An integer tracking the current iteration number. Defaults to 0.
+#' @param scalingMethod A character string specifying the scaling method. Defaults to SCALINGMETHOD$hardBounds.
+#' @param params A vector of initial parameter values. Defaults to c().
 #'
 #' @return A new environment containing initialized optimization variables.
 #' @keywords internal
 #' @noRd
-initializeOptimEnv <- function(dtList,
-                               failValue = Inf,
-                               bestValue = Inf,
-                               NAcounter = 0,
-                               outsideRangeCounter = 0,
-                               iteration = 0,
-                               scalingMethod = SCALINGMETHOD$hardBounds,
-                               params = c()) {
+.initializeOptimEnv <- function(
+  dtList,
+  failValue = Inf,
+  bestValue = Inf,
+  naCounter = 0,
+  outsideRangeCounter = 0,
+  iteration = 0,
+  scalingMethod = SCALINGMETHOD$hardBounds,
+  params = c()
+) {
   optimEnv <- new.env()
 
   optimEnv$iteration <- iteration
   optimEnv$bestValue <- bestValue
   optimEnv$lastSaveTime <- Sys.time()
   optimEnv$failValue <- failValue
-  optimEnv$NAcounter <- NAcounter
+  optimEnv$NAcounter <- naCounter
   optimEnv$outsideRangeCounter <- outsideRangeCounter
   optimEnv$dtResList <- list()
   optimEnv$scenarioResults <- list()
@@ -277,9 +340,10 @@ initializeOptimEnv <- function(dtList,
 #' @param optimEnv An environment containing the current state variables for optimization.
 #' @param dtList A list containing data tables relevant for the optimization process.
 #' @param scenarioList A list of scenarios to be optimized.
-#' @param simulationRunOptions An obkect of class SimulationRunOptions.
+#' @param simulationRunOptions An object of class SimulationRunOptions.
 #' @param outputDir A character string representing the path to the output directory.
 #' @param lastStatusSavingIntervalInSecs An integer specifying the interval for saving the last status in seconds.
+#' @param withInternalOptimization A logical indicating whether to perform internal optimization.
 #'
 #' @return A function that takes a vector of parameters and returns the current evaluation of the objective function.
 #'
@@ -289,20 +353,24 @@ initializeOptimEnv <- function(dtList,
 #'
 #' @keywords internal
 #' @noRd
-createObjectiveFunction <-
-  function(optimEnv,
-           dtList,
-           scenarioList,
-           simulationRunOptions,
-           outputDir,
-           lastStatusSavingIntervalInSecs,
-           withInternalOptimization) {
+.createObjectiveFunction <-
+  function(
+    optimEnv,
+    dtList,
+    scenarioList,
+    simulationRunOptions,
+    outputDir,
+    lastStatusSavingIntervalInSecs,
+    withInternalOptimization
+  ) {
     return(function(params) {
       optimEnv$iteration <- optimEnv$iteration + 1
       optimEnv$currentParams <- params
 
-      if (optimEnv$scalingMethod == SCALINGMETHOD$hardBounds &&
-        any(params <= 0 | params >= 1)) {
+      if (
+        optimEnv$scalingMethod == SCALINGMETHOD$hardBounds &&
+          any(params <= 0 | params >= 1)
+      ) {
         optimEnv$outsideRangeCounter <- optimEnv$outsideRangeCounter + 1
         return(optimEnv$failValue)
       }
@@ -314,13 +382,13 @@ createObjectiveFunction <-
             scalingMethod = optimEnv$scalingMethod
           )
           optimStatus <-
-            updateOptimStatus(
+            .updateOptimStatus(
               dtPrior = dtList$prior,
               dtStartValues = dtList$startValues,
               optimEnv = optimEnv
             )
           # Evaluate time profiles
-          evaluateTimeprofiles(
+          .evaluateTimeprofiles(
             optimEnv = optimEnv,
             scenarioList = scenarioList,
             dtList = dtList,
@@ -328,7 +396,11 @@ createObjectiveFunction <-
           )
           # Internal optimization
           if (withInternalOptimization) {
-            resultInternal <- runInternalOptimization(dtList, optimEnv, outputDir)
+            resultInternal <- .runInternalOptimization(
+              dtList,
+              optimEnv,
+              outputDir
+            )
 
             # Update status and log likelihoods
             dtList <- .setParameterToTables(
@@ -336,7 +408,7 @@ createObjectiveFunction <-
               params = resultInternal$par,
               scalingMethod = optimEnv$scalingMethod
             )
-            optimStatus <- updateOptimStatus(
+            optimStatus <- .updateOptimStatus(
               dtPrior = dtList$prior,
               dtStartValues = dtList$startValues,
               optimEnv
@@ -350,16 +422,40 @@ createObjectiveFunction <-
           )
           optimStatus[["loglikelihoods"]] <- loglikelihoods
 
-          currentValue <- evaluateLogLikelihood(loglikelihoods, optimEnv, outputDir)
+          currentValue <- .evaluateLogLikelihood(
+            loglikelihoods,
+            optimEnv,
+            outputDir
+          )
 
           # Save status if enough time has passed
-          saveOptimStatusIfNeeded(optimStatus, optimEnv, outputDir, lastStatusSavingIntervalInSecs)
+          .saveOptimStatusIfNeeded(
+            optimStatus,
+            optimEnv,
+            outputDir,
+            lastStatusSavingIntervalInSecs
+          )
 
           # Check if objective function value has improved
-          updateBestValueIfImproved(currentValue, optimEnv, optimStatus, outputDir, loglikelihoods)
+          .updateBestValueIfImproved(
+            currentValue,
+            optimEnv,
+            optimStatus,
+            outputDir,
+            loglikelihoods
+          )
         },
         error = function(err) {
-          saveRDS(optimStatus, file = file.path(outputDir, "failedOptimStatus.RDS"))
+          tryCatch(
+            saveRDS(
+              optimStatus,
+              file = file.path(outputDir, "failedOptimStatus.RDS")
+            ),
+            error = function(e) {
+              # optimStatus may not be in scope, ignore save error
+              NULL
+            }
+          )
           stop(conditionMessage(err))
         }
       )
@@ -378,17 +474,18 @@ createObjectiveFunction <-
 #'
 #' @param dtList A list containing data tables relevant for the optimization process.
 #' @param optimEnv An environment containing the current state variables for optimization.
+#' @param outputDir A character string representing the path to the output directory.
 #'
 #' @return A list containing the results of the internal optimization, including the optimized parameters
 #'         and the value of the objective function.
 #'
-#' @details The internal optimization is performed using the BFGS method, which is suitable for
+#' @details The internal optimization is performed using the Nelder-Mead method, which is suitable for
 #'          smooth optimization problems. The function retrieves initial parameter values and
 #'          evaluates the log likelihood to determine the best fit.
 #'
 #' @keywords internal
 #' @noRd
-runInternalOptimization <- function(dtList, optimEnv, outputDir) {
+.runInternalOptimization <- function(dtList, optimEnv, outputDir) {
   initialValuesInternal <-
     .getParams(
       dtPrior = dtList$prior,
@@ -412,7 +509,7 @@ runInternalOptimization <- function(dtList, optimEnv, outputDir) {
           dtStartValues = dtList$startValues,
           dtRes = rbindlist(optimEnv$dtResList)
         )
-      return(evaluateLogLikelihood(loglikelihoods, optimEnv, outputDir))
+      return(.evaluateLogLikelihood(loglikelihoods, optimEnv, outputDir))
     },
     method = "Nelder-Mead"
   )
@@ -430,7 +527,7 @@ runInternalOptimization <- function(dtList, optimEnv, outputDir) {
 #' @return A list containing the current optimization status.
 #' @keywords internal
 #' @noRd
-updateOptimStatus <- function(dtPrior, dtStartValues, optimEnv) {
+.updateOptimStatus <- function(dtPrior, dtStartValues, optimEnv) {
   return(list(
     iteration = optimEnv$iteration,
     params = .getParams(
@@ -457,7 +554,7 @@ updateOptimStatus <- function(dtPrior, dtStartValues, optimEnv) {
 #' @return A numeric value representing the current evaluation of the objective function.
 #' @keywords internal
 #' @noRd
-evaluateLogLikelihood <- function(loglikelihoods, optimEnv, outputDir) {
+.evaluateLogLikelihood <- function(loglikelihoods, optimEnv, outputDir) {
   if (is.null(loglikelihoods) || length(loglikelihoods) < 3) {
     stop(messages$errorStrangeLikelihood())
   }
@@ -480,12 +577,13 @@ evaluateLogLikelihood <- function(loglikelihoods, optimEnv, outputDir) {
       object = failedValues,
       file = fileFailedValues
     )
-    if (optimEnv$iteration == 1) stop(messages$errorFirstLikelihoodEvaluationFailed())
+    if (optimEnv$iteration == 1) {
+      stop(messages$errorFirstLikelihoodEvaluationFailed())
+    }
 
     return(optimEnv$failValue)
-  } else {
-    return(min(-1 * sum(loglikelihoods), optimEnv$failValue))
   }
+  return(min(-1 * sum(loglikelihoods), optimEnv$failValue))
 }
 
 #' Save Optimization Status If Needed
@@ -497,13 +595,21 @@ evaluateLogLikelihood <- function(loglikelihoods, optimEnv, outputDir) {
 #' @param optimEnv The optimization environment containing current state variables.
 #' @param outputDir A character string representing the path to the output directory.
 #' @param interval An integer specifying the interval for saving the status in seconds.
+#'
+#' @return Returns nothing (invisible NULL). Called for its side effects.
 #' @keywords internal
 #' @noRd
-saveOptimStatusIfNeeded <- function(optimStatus, optimEnv, outputDir, interval) {
+.saveOptimStatusIfNeeded <- function(
+  optimStatus,
+  optimEnv,
+  outputDir,
+  interval
+) {
   if (difftime(Sys.time(), optimEnv$lastSaveTime, units = "secs") >= interval) {
     saveRDS(optimStatus, file = file.path(outputDir, "optimStatus.RDS"))
     optimEnv$lastSaveTime <- Sys.time()
   }
+  return(invisible())
 }
 
 #' Update Best Value If Improved
@@ -516,9 +622,17 @@ saveOptimStatusIfNeeded <- function(optimStatus, optimEnv, outputDir, interval) 
 #' @param optimStatus A list containing the current optimization status.
 #' @param outputDir A character string representing the path to the output directory.
 #' @param loglikelihoods A vector of log likelihood values.
+#'
+#' @return Returns nothing (invisible NULL). Called for its side effects.
 #' @keywords internal
 #' @noRd
-updateBestValueIfImproved <- function(currentValue, optimEnv, optimStatus, outputDir, loglikelihoods) {
+.updateBestValueIfImproved <- function(
+  currentValue,
+  optimEnv,
+  optimStatus,
+  outputDir,
+  loglikelihoods
+) {
   if (currentValue < optimEnv$bestValue & is.finite(currentValue)) {
     optimEnv$bestValue <- currentValue
     fwrite(
@@ -535,8 +649,12 @@ updateBestValueIfImproved <- function(currentValue, optimEnv, optimStatus, outpu
       append = TRUE
     )
     saveRDS(optimStatus, file = file.path(outputDir, "bestOptimStatus.RDS"))
-    saveRDS(optimEnv$dtResList, file = file.path(outputDir, "bestPrediction.RDS"))
+    saveRDS(
+      optimEnv$dtResList,
+      file = file.path(outputDir, "bestPrediction.RDS")
+    )
   }
+  return(invisible())
 }
 
 #' Evaluate Time Profiles
@@ -545,35 +663,39 @@ updateBestValueIfImproved <- function(currentValue, optimEnv, optimStatus, outpu
 #'
 #' @param optimEnv The optimization environment containing current state variables.
 #' @param scenarioList A list of scenarios to be evaluated.
-#' @param dtPrior A data.table containing prior values.
-#' @param dtStartValues A data.table containing start values.
-#' @param dtMappedPaths A data.table containing mapped paths for parameters.
-#' @param simulationRunOptions An obkect of class SimulationRunOptions.
-#' @param dataObservedForMatch A data.table containing observed data for matching.
+#' @param dtList A list containing data tables for the scenario evaluation.
+#' @param simulationRunOptions An object of class SimulationRunOptions.
+#' @param withProtocol A logical indicating whether to log protocol information. Defaults to FALSE.
+#' @param outputDir A character string representing the path to the output directory. Defaults to NULL.
 #'
-#' @return NULL (invisible).
+#' @return Returns nothing (invisible NULL).
 #' @keywords internal
 #' @noRd
-evaluateTimeprofiles <- function(optimEnv,
-                                 scenarioList,
-                                 dtList,
-                                 simulationRunOptions,
-                                 withProtocol = FALSE,
-                                 outputDir = NULL) {
+.evaluateTimeprofiles <- function(
+  optimEnv,
+  scenarioList,
+  dtList,
+  simulationRunOptions,
+  withProtocol = FALSE,
+  outputDir = NULL
+) {
   results <- lapply(scenarioList, function(scenario) {
     scenarioName <- scenario$scenarioConfiguration$scenarioName
     if (withProtocol) {
-      logAndDisplayOptimization(
+      .logAndDisplayOptimization(
         message = paste("scenario:", scenarioName),
         outputDir = outputDir,
         prependTimestamp = FALSE
       )
-      logAndDisplayOptimization(
-        message = paste("Individual count:", scenarioList[[scenarioName]]$population$count),
+      .logAndDisplayOptimization(
+        message = paste(
+          "Individual count:",
+          scenarioList[[scenarioName]]$population$count
+        ),
         outputDir = outputDir,
         prependTimestamp = FALSE
       )
-      logAndDisplayOptimization(
+      .logAndDisplayOptimization(
         message = "Simulate:",
         outputDir = outputDir,
         prependTimestamp = FALSE
@@ -581,7 +703,7 @@ evaluateTimeprofiles <- function(optimEnv,
       tictoc::tic()
     }
 
-    results <- processScenario(
+    results <- .processScenario(
       scenarioName = scenarioName,
       scenario = scenario,
       dtList = dtList,
@@ -589,7 +711,7 @@ evaluateTimeprofiles <- function(optimEnv,
     )
 
     if (withProtocol) {
-      logAndDisplayOptimization(
+      .logAndDisplayOptimization(
         message = utils::capture.output(tictoc::toc()),
         outputDir = outputDir,
         prependTimestamp = FALSE
@@ -629,11 +751,16 @@ evaluateTimeprofiles <- function(optimEnv,
 #'   \item{result}{A list with the results of the scenario run.}
 #'   \item{predictions}{A data frame or list of predictions generated from the scenario results.}
 #'
-#' @export
-#' @family optimization
-processScenario <- function(scenarioName, scenario, dtList, simulationRunOptions) {
+#' @keywords internal
+#' @noRd
+.processScenario <- function(
+  scenarioName,
+  scenario,
+  dtList,
+  simulationRunOptions
+) {
   # Update parameter values and run result
-  updateParameterValues(
+  .updateParameterValues(
     scenarioName = scenarioName,
     scenario = scenario,
     dtPrior = dtList$prior,
@@ -646,18 +773,26 @@ processScenario <- function(scenarioName, scenario, dtList, simulationRunOptions
     simulationRunOptions = simulationRunOptions
   )[[1]]
 
-  predictions <- getPredictionsForScenario(scenarioResult, scenarioName, dtList$data)
+  predictions <- getPredictionsForScenario(
+    scenarioResult,
+    scenarioName,
+    dtList$data
+  )
 
-  return(list(scenarioResult = scenarioResult, predictions = predictions, scenarioName = scenarioName))
+  return(list(
+    scenarioResult = scenarioResult,
+    predictions = predictions,
+    scenarioName = scenarioName
+  ))
 }
-
 
 
 #' Get Predictions for Scenarios
 #'
 #' This function generates predictions for a set of scenarios based on observed data.
 #'
-#' @param scenarioResult An ScenarioResult object  containingsimulated results.
+#' @param scenarioResult An ScenarioResult object containing simulated results.
+#' @param scenarioName A character string representing the name of the scenario.
 #' @param dataObservedForMatch A data.table containing observed data, which must include the required columns:
 #'        'scenario', 'outputPathId', 'yValues', and 'yUnit'.
 #' @param aggregationFun A function for aggregation (optional). If provided, it will be used to aggregate the simulated results.
@@ -670,13 +805,18 @@ processScenario <- function(scenarioName, scenario, dtList, simulationRunOptions
 #'
 #' @export
 #' @family data-preparation
-getPredictionsForScenario <- function(scenarioResult,
-                                      scenarioName,
-                                      dataObservedForMatch,
-                                      aggregationFun = NULL,
-                                      identifier = c("outputPath", "individualId")) {
+getPredictionsForScenario <- function(
+  scenarioResult,
+  scenarioName,
+  dataObservedForMatch,
+  aggregationFun = NULL,
+  identifier = c("outputPath", "individualId")
+) {
   # Validate input names
-  checkmate::assertNames(names(dataObservedForMatch), must.include = c("scenario", "unitFactorX", "unitFactorY", identifier))
+  checkmate::assertNames(
+    names(dataObservedForMatch),
+    must.include = c("scenario", "unitFactorX", "unitFactorY", identifier)
+  )
   # Initialize a list to store results for each scenario
   resultsList <- list()
 
@@ -685,14 +825,18 @@ getPredictionsForScenario <- function(scenarioResult,
   if ("ObservedIndividualId" %in% scenarioResult$population$allCovariateNames) {
     individualMatch <- data.table(
       individualId = scenarioResult$population$allIndividualIds,
-      observedIndividualId = scenarioResult$population$getCovariateValues("ObservedIndividualId")
+      observedIndividualId = scenarioResult$population$getCovariateValues(
+        "ObservedIndividualId"
+      )
     )
   }
 
   # Get simulated time profile
-  dtSimulated <- ospsuite.reportingframework:::getSimulatedTimeprofile(
+  dtSimulated <- ospsuite.reportingframework:::.getSimulatedTimeprofile(
     simulatedResult = scenarioResult,
-    outputPaths = unique(dataObservedForMatch[scenario == scenarioName, ]$outputPath),
+    outputPaths = unique(
+      dataObservedForMatch[scenario == scenarioName, ]$outputPath
+    ),
     aggregationFun = aggregationFun,
     individualMatch = individualMatch
   ) %>%
@@ -708,13 +852,12 @@ getPredictionsForScenario <- function(scenarioResult,
     .[, yValues := yValues * unitFactorY]
 
   # Add predicted values and store in the results list
-  dtResult <- addPredictedValues(
+  dtResult <- ospsuite.reportingframework:::.addPredictedValues(
     dtObserved = dataObservedForMatch[scenario == scenarioName],
     dtSimulated = dtSimulated,
     identifier = identifier
   ) %>%
     dplyr::mutate(scenarioName = scenarioName)
-
 
   return(dtResult)
 }
@@ -729,7 +872,7 @@ getPredictionsForScenario <- function(scenarioResult,
 #' @return A data.table containing updated results.
 #' @keywords internal
 #' @noRd
-updateModelError <- function(dtPrior, dtRes) {
+.updateModelError <- function(dtPrior, dtRes) {
   dtRes <- dtRes %>%
     dplyr::select(!any_of("sigma")) %>%
     merge(
@@ -756,14 +899,23 @@ updateModelError <- function(dtPrior, dtRes) {
 #' @return NULL (invisible).
 #' @keywords internal
 #' @noRd
-updateParameterValues <- function(scenarioName, scenario, dtPrior, dtStartValues, dtMappedPaths) {
+.updateParameterValues <- function(
+  scenarioName,
+  scenario,
+  dtPrior,
+  dtStartValues,
+  dtMappedPaths
+) {
   # initialize variables to avoid linter messages
   currentValue <- value <- newValue <- individualId <- valueMode <- NULL
 
   dtMappedPathsForScenarios <-
     dtMappedPaths[!is.na(get(scenarioName))] %>%
     dplyr::select(dplyr::all_of(c(
-      "name", "linkedParameters", "useAsFactor", scenarioName
+      "name",
+      "linkedParameters",
+      "useAsFactor",
+      scenarioName
     ))) %>%
     data.table::setnames(scenarioName, "multiplicator")
 
@@ -801,20 +953,23 @@ updateParameterValues <- function(scenarioName, scenario, dtPrior, dtStartValues
       # make sure to use default value for individuals where no fit parameter exist
       currentValue <- scenario$population$getParameterValues(pt)
       if (is.null(currentValue)) {
-        currentValue <- getParameter(path = pt, container = scenario$simulation)$value
+        currentValue <- getParameter(
+          path = pt,
+          container = scenario$simulation
+        )$value
       }
 
       tmp <-
         data.table(
-          individualId = scenario$population$getCovariateValues("ObservedIndividualId"),
+          individualId = scenario$population$getCovariateValues(
+            "ObservedIndividualId"
+          ),
           currentValue = currentValue
         ) %>%
-        merge(dp,
-          by = "individualId",
-          all.x = TRUE,
-          sort = FALSE
-        )
-      tmp[, newValue := ifelse(is.na(value), currentValue, value * multiplicator)]
+        merge(dp, by = "individualId", all.x = TRUE, sort = FALSE)
+      tmp[,
+        newValue := ifelse(is.na(value), currentValue, value * multiplicator)
+      ]
 
       scenario$population$setParameterValues(
         parameterOrPath = pt,
@@ -840,7 +995,12 @@ updateParameterValues <- function(scenarioName, scenario, dtPrior, dtStartValues
 #'
 #' @keywords internal
 #' @noRd
-logAndDisplayOptimization <- function(message, outputDir, quiet = TRUE, prependTimestamp = TRUE) {
+.logAndDisplayOptimization <- function(
+  message,
+  outputDir,
+  quiet = TRUE,
+  prependTimestamp = TRUE
+) {
   cat(
     ifelse(prependTimestamp, format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "     "),
     message,
@@ -867,36 +1027,61 @@ logAndDisplayOptimization <- function(message, outputDir, quiet = TRUE, prependT
 #' @return NULL (invisible) This function is called for its side effects (logging).
 #' @keywords internal
 #' @noRd
-logResult <- function(result, startTime, outputDir, optimEnv) {
+.logResult <- function(result, startTime, outputDir, optimEnv) {
   endTime <- Sys.time()
-  # Convert duration to numeric value in seconds
   durationInSeconds <- as.numeric(endTime - startTime, units = "secs")
 
-  # Determine appropriate unit for logging
   if (durationInSeconds < 60) {
-    durationLog <- paste(signif(durationInSeconds, 3), "seconds")
+    durationLog <- paste(
+      janitor::signif_half_up(durationInSeconds, 3),
+      "seconds"
+    )
   } else if (durationInSeconds < 3600) {
-    durationLog <- paste(signif(durationInSeconds / 60, 3), "minutes")
+    durationLog <- paste(
+      janitor::signif_half_up(durationInSeconds / 60, 3),
+      "minutes"
+    )
   } else if (durationInSeconds < 86400) {
-    durationLog <- paste(signif(durationInSeconds / 3600, 3), "hours")
+    durationLog <- paste(
+      janitor::signif_half_up(durationInSeconds / 3600, 3),
+      "hours"
+    )
   } else {
-    durationLog <- paste(signif(durationInSeconds / 86400, 3), "days")
+    durationLog <- paste(
+      janitor::signif_half_up(durationInSeconds / 86400, 3),
+      "days"
+    )
   }
 
-  # Log the duration
-  finalMessage <- paste("Optimization finalized.\n",
-    "      duration: ", durationLog, "\n",
+  finalMessage <- paste(
+    "Optimization finalized.\n",
+    "      duration: ",
+    durationLog,
+    "\n",
     "      iterations : \n",
-    "        total : ", optimEnv$iteration, "\n",
-    "        with return value NA: ", optimEnv$NAcounter, "\n",
-    "        with parameter outside limits: ", optimEnv$outsideRangeCounter, "\n",
-    "      return value: (see ?optim): ", "\n",
-    "         value: ", result$value, "\n",
-    "         convergence: ", result$convergence, "\n",
-    "         message: ", ifelse(is.null(result$message), "-", "result$message"), "\n",
+    "        total : ",
+    optimEnv$iteration,
+    "\n",
+    "        with return value NA: ",
+    optimEnv$NAcounter,
+    "\n",
+    "        with parameter outside limits: ",
+    optimEnv$outsideRangeCounter,
+    "\n",
+    "      return value: (see ?optim): ",
+    "\n",
+    "         value: ",
+    result$value,
+    "\n",
+    "         convergence: ",
+    result$convergence,
+    "\n",
+    "         message: ",
+    ifelse(is.null(result$message), "-", "result$message"),
+    "\n",
     sep = ""
   )
-  logAndDisplayOptimization(finalMessage, outputDir = outputDir)
+  .logAndDisplayOptimization(finalMessage, outputDir = outputDir)
 
   return(invisible())
 }

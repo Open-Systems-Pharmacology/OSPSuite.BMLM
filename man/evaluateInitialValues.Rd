@@ -10,6 +10,8 @@ evaluateInitialValues(dtList, outputDir, scenarioList)
 \item{dtList}{A data table containing the necessary data for the evaluation, including prior and start values.}
 
 \item{outputDir}{The directory where the log file will be saved.}
+
+\item{scenarioList}{A list of scenarios to evaluate.}
 }
 \value{
 NULL This function does not return any value but logs information to the console and a log file.
@@ -21,7 +23,6 @@ It logs the progress and results to both the console and a designated log file.
 \seealso{
 Other optimization:
 \code{\link[=calculateLogLikelihood]{calculateLogLikelihood()}},
-\code{\link[=optimizeParameters]{optimizeParameters()}},
-\code{\link[=processScenario]{processScenario()}}
+\code{\link[=optimizeParameters]{optimizeParameters()}}
 }
 \concept{optimization}

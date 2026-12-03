@@ -56,6 +56,7 @@ computeStatFunction(
 }
 \seealso{
 Other distribution:
+\code{\link[=calculateProbability]{calculateProbability()}},
 \code{\link[=getAllDistributions]{getAllDistributions()}},
 \code{\link[=getDistributionParameters]{getDistributionParameters()}},
 \code{\link{lognormal_geomean}}

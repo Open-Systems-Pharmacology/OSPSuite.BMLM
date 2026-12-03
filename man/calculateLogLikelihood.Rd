@@ -83,7 +83,6 @@ print(dt)
 \seealso{
 Other optimization:
 \code{\link[=evaluateInitialValues]{evaluateInitialValues()}},
-\code{\link[=optimizeParameters]{optimizeParameters()}},
-\code{\link[=processScenario]{processScenario()}}
+\code{\link[=optimizeParameters]{optimizeParameters()}}
 }
 \concept{optimization}

@@ -21,7 +21,11 @@ getAllDistributions <- function() {
 #' @export
 #' @family distribution
 getDistributionParameters <- function(distributionName) {
-  return(distributionTable[distributionTable$distribution == distributionName, ]$parameter)
+  return(
+    distributionTable[
+      distributionTable$distribution == distributionName,
+    ]$parameter
+  )
 }
 
 
@@ -38,8 +42,10 @@ getDistributionParameters <- function(distributionName) {
 .getDistributionRow <-
   function(distributionName, distributionParameter) {
     distribution <- parameter <- NULL
-    return(distributionTable[distribution == distributionName &
-      parameter == distributionParameter])
+    return(distributionTable[
+      distributionTable$distribution == distributionName &
+        distributionTable$parameter == distributionParameter,
+    ])
   }
 
 
@@ -77,8 +83,15 @@ getDistributionParameters <- function(distributionName) {
 #'
 #' @export
 #' @family distribution
-computeStatFunction <- function(values, parameters, distribution, v, type = c("D", "P", "Q", "R"), log = FALSE,
-                                normalisationFactor = 1) {
+computeStatFunction <- function(
+  values,
+  parameters,
+  distribution,
+  v,
+  type = c("D", "P", "Q", "R"),
+  log = FALSE,
+  normalisationFactor = 1
+) {
   type <- match.arg(type)
 
   paramList <- setNames(as.numeric(values), parameters)
@@ -219,13 +232,37 @@ dlnorm_geomean <- function(x, geomean = 1, geosd = exp(1), log = FALSE) {
 }
 
 #' @rdname lognormal_geomean
-plnorm_geomean <- function(q, geomean = 1, geosd = exp(1), lower.tail = TRUE, log.p = FALSE) {
-  return(plnorm(q = q, meanlog = log(geomean), sdlog = log(geosd), lower.tail = lower.tail, log.p = log.p))
+plnorm_geomean <- function(
+  q,
+  geomean = 1,
+  geosd = exp(1),
+  lower.tail = TRUE,
+  log.p = FALSE
+) {
+  return(plnorm(
+    q = q,
+    meanlog = log(geomean),
+    sdlog = log(geosd),
+    lower.tail = lower.tail,
+    log.p = log.p
+  ))
 }
 
 #' @rdname lognormal_geomean
-qlnorm_geomean <- function(p, geomean = 1, lower.tail = TRUE, geosd = exp(1), log.p = FALSE) {
-  return(qlnorm(p = p, meanlog = log(geomean), sdlog = log(geosd), lower.tail = lower.tail, log.p = log.p))
+qlnorm_geomean <- function(
+  p,
+  geomean = 1,
+  lower.tail = TRUE,
+  geosd = exp(1),
+  log.p = FALSE
+) {
+  return(qlnorm(
+    p = p,
+    meanlog = log(geomean),
+    sdlog = log(geosd),
+    lower.tail = lower.tail,
+    log.p = log.p
+  ))
 }
 
 #' @rdname lognormal_geomean

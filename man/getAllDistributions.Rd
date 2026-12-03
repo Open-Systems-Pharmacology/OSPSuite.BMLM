@@ -14,6 +14,7 @@ This function retrieves all distributions available for prior definitions and hy
 }
 \seealso{
 Other distribution:
+\code{\link[=calculateProbability]{calculateProbability()}},
 \code{\link[=computeStatFunction]{computeStatFunction()}},
 \code{\link[=getDistributionParameters]{getDistributionParameters()}},
 \code{\link{lognormal_geomean}}

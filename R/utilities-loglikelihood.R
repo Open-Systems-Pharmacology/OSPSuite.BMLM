@@ -10,9 +10,7 @@
 #' @keywords internal
 #' @noRd
 .getLogLikelihood <-
-  function(dtPrior,
-           dtStartValues,
-           dtRes) {
+  function(dtPrior, dtStartValues, dtRes) {
     # Likelihood observed data given simulated time profiles
     logTimeProfile <- .getLikelihoodTimeProfiles(
       dtPrior = dtPrior,
@@ -25,7 +23,11 @@
     )
     # Likelihood of parameter estimates given prior distribution
     logPrior <- .getLikelihoodPriors(dtPrior)
-    return(c(logTimeProfile = logTimeProfile, logHyperParameter = logHyperParameter, logPrior = logPrior))
+    return(c(
+      logTimeProfile = logTimeProfile,
+      logHyperParameter = logHyperParameter,
+      logPrior = logPrior
+    ))
   }
 
 #' Get Likelihood Time Profiles
@@ -38,16 +40,26 @@
 #' @return A numeric value representing the total log likelihood of the time profiles, or NA if any likelihoods are non-finite.
 #' @keywords internal
 #' @noRd
-.getLikelihoodTimeProfiles <- function(dtPrior,
-                                       dtRes) {
+.getLikelihoodTimeProfiles <- function(dtPrior, dtRes) {
   # initialize variables to avoid linter messages
   yValues <- predicted <- errorModel <- sigma <- isCensored <- lloq <- lowerBound <- logLikelihood <- NULL
-  dtRes <- updateModelError(dtPrior, dtRes)
+  dtRes <- .updateModelError(dtPrior, dtRes)
 
   dtRes[, isCensored := !is.na(lloq) & lloq > yValues]
 
   # Apply the function to calculate likelihood
-  dtRes[, logLikelihood := mapply(calculateLogLikelihood, yValues, predicted, errorModel, sigma, isCensored, lloq, lowerBound)]
+  dtRes[,
+    logLikelihood := mapply(
+      calculateLogLikelihood,
+      yValues,
+      predicted,
+      errorModel,
+      sigma,
+      isCensored,
+      lloq,
+      lowerBound
+    )
+  ]
 
   # Calculate total log-likelihood
   if (any(!is.finite(dtRes$logLikelihood))) {
@@ -115,7 +127,15 @@
 #' print(dt)
 #' }
 #'
-calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, lloq, lowerBound = 0) {
+calculateLogLikelihood <- function(
+  yValue,
+  predicted,
+  model,
+  sigma,
+  isCensored,
+  lloq,
+  lowerBound = 0
+) {
   # Validate that all inputs are of the correct type and length
   checkmate::assertNumeric(yValue, len = 1) # yValue should be a single numeric value
   checkmate::assertNumeric(predicted, len = 1) # predicted should be a single numeric value
@@ -131,26 +151,59 @@ calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, 
   }
 
   # Calculate the probability of being below the lower bound based on the selected model
-  pLB <- switch(model,
+  pLB <- switch(
+    model,
     absolute = pnorm(q = lowerBound, mean = predicted, sd = sigma, log = FALSE),
-    proportional = pnorm(q = lowerBound, mean = predicted, sd = sigma * predicted, log = FALSE),
-    log_absolute = plnorm(q = lowerBound, meanlog = log(predicted), sdlog = sigma, log = FALSE)
+    proportional = pnorm(
+      q = lowerBound,
+      mean = predicted,
+      sd = sigma * predicted,
+      log = FALSE
+    ),
+    log_absolute = plnorm(
+      q = lowerBound,
+      meanlog = log(predicted),
+      sdlog = sigma,
+      log = FALSE
+    )
   )
 
   # If the data is censored, calculate the probability of being above the lower limit of quantification (lloq)
   if (isCensored) {
-    p <- switch(model,
+    p <- switch(
+      model,
       absolute = pnorm(q = lloq, mean = predicted, sd = sigma, log = FALSE),
-      proportional = pnorm(q = lloq, mean = predicted, sd = sigma * predicted, log = FALSE),
-      log_absolute = plnorm(q = lloq, meanlog = log(predicted), sdlog = sigma, log = FALSE)
+      proportional = pnorm(
+        q = lloq,
+        mean = predicted,
+        sd = sigma * predicted,
+        log = FALSE
+      ),
+      log_absolute = plnorm(
+        q = lloq,
+        meanlog = log(predicted),
+        sdlog = sigma,
+        log = FALSE
+      )
     )
     p <- log(p - pLB) # Log-transform the probability adjusted for the lower bound
   } else {
     # If the data is not censored, calculate the log likelihood based on the chosen model
-    p <- switch(model,
+    p <- switch(
+      model,
       absolute = dnorm(x = yValue, mean = predicted, sd = sigma, log = TRUE),
-      proportional = dnorm(x = yValue, mean = predicted, sd = sigma * predicted, log = TRUE),
-      log_absolute = dlnorm(x = yValue, meanlog = log(predicted), sdlog = sigma, log = TRUE)
+      proportional = dnorm(
+        x = yValue,
+        mean = predicted,
+        sd = sigma * predicted,
+        log = TRUE
+      ),
+      log_absolute = dlnorm(
+        x = yValue,
+        meanlog = log(predicted),
+        sdlog = sigma,
+        log = TRUE
+      )
     )
   }
 
@@ -226,19 +279,23 @@ calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, 
 #'
 #' @keywords internal
 #' @noRd
-.setlogTruncationOffset <- function(dtPrior, dtStartValues,
-                                   identifier = c("name", "categoricCovariate"),
-                                   colsToKeep = c(
-                                     "hyperParameter",
-                                     "value",
-                                     "hyperDistribution",
-                                     "scaling",
-                                     "logTruncationOffset"
-                                   )) {
+.setlogTruncationOffset <- function(
+  dtPrior,
+  dtStartValues,
+  identifier = c("name", "categoricCovariate"),
+  colsToKeep = c(
+    "hyperParameter",
+    "value",
+    "hyperDistribution",
+    "scaling",
+    "logTruncationOffset"
+  )
+) {
   dtHyperParameter <- data.table()
   # Reduce hyperparameter to match available data
   dtPriorHyper <- dtPrior[valueMode == PARAMETERTYPE$hyperParameter] %>%
-    merge(unique(dtStartValues[, .(name, categoricCovariate, minValue, maxValue)]),
+    merge(
+      unique(dtStartValues[, .(name, categoricCovariate, minValue, maxValue)]),
       by = c("name", "categoricCovariate"),
       suffixes = c("", ".indValues")
     )
@@ -249,18 +306,24 @@ calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, 
     paramList <- setNames(dtGroup$value, dtGroup$hyperParameter)
 
     # Calculate logTruncationOffset
-    dtGroup[, pLB := do.call(
-      paste0("p", dtGroup$hyperDistribution[1]),
-      c(
-        list(q = dtGroup$minValue.indValues[1], log = FALSE), paramList
+    dtGroup[,
+      pLB := do.call(
+        paste0("p", dtGroup$hyperDistribution[1]),
+        c(
+          list(q = dtGroup$minValue.indValues[1], log = FALSE),
+          paramList
+        )
       )
-    )]
-    dtGroup[, pUB := do.call(
-      paste0("p", dtGroup$hyperDistribution[1]),
-      c(
-        list(q = dtGroup$maxValue.indValues[1], log = FALSE), paramList
+    ]
+    dtGroup[,
+      pUB := do.call(
+        paste0("p", dtGroup$hyperDistribution[1]),
+        c(
+          list(q = dtGroup$maxValue.indValues[1], log = FALSE),
+          paramList
+        )
       )
-    )]
+    ]
 
     dtGroup[, logTruncationOffset := log(pUB - pLB)]
 
@@ -295,7 +358,8 @@ calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, 
 
     # Merge with hyper parameters
     tmp <-
-      merge(dtHyperParameter,
+      merge(
+        dtHyperParameter,
         unique(indGroup[, .(name, categoricCovariate)]),
         by = c("name", "categoricCovariate")
       )
@@ -310,7 +374,10 @@ calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, 
 
     # get Loglikelihood of distribution
     logLikelihood <-
-      do.call(paste0("d", tmp$hyperDistribution[1]), c(list(x = indGroup$value, log = TRUE), paramList)) -
+      do.call(
+        paste0("d", tmp$hyperDistribution[1]),
+        c(list(x = indGroup$value, log = TRUE), paramList)
+      ) -
       tmp$logTruncationOffset[1]
 
     return(sum(logLikelihood))
@@ -331,7 +398,14 @@ calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, 
 #' @return A numeric value representing the calculated residual, or NA if predicted is NA or sigma is zero.
 #' @keywords internal
 #' @noRd
-.calculateResidual <- function(yValue, predicted, model, sigma, isCensored, lloq) {
+.calculateResidual <- function(
+  yValue,
+  predicted,
+  model,
+  sigma,
+  isCensored,
+  lloq
+) {
   checkmate::assertNumeric(yValue, len = 1)
   checkmate::assertNumeric(predicted, len = 1)
   checkmate::assertChoice(model, c("absolute", "proportional", "log_absolute"))
@@ -348,13 +422,15 @@ calculateLogLikelihood <- function(yValue, predicted, model, sigma, isCensored, 
   }
 
   if (isCensored) {
-    res <- switch(model,
+    res <- switch(
+      model,
       absolute = (lloq - predicted) / sigma,
       proportional = (lloq - predicted) / (sigma * predicted),
       log_absolute = (log(lloq) - log(predicted)) / sigma
     )
   } else {
-    res <- switch(model,
+    res <- switch(
+      model,
       absolute = (yValue - predicted) / sigma,
       proportional = (yValue - predicted) / (sigma * predicted),
       log_absolute = (log(yValue) - log(predicted)) / sigma

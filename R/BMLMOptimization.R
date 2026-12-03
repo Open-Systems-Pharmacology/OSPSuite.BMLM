@@ -25,7 +25,6 @@ BMLMOptimization <- R6::R6Class(
   ),
   # public---------------
   public = list(
-
     #' Initialize BMLMOptimization
     #'
     #' This method initializes the BMLMOptimization object with the provided project configuration,
@@ -38,16 +37,20 @@ BMLMOptimization <- R6::R6Class(
     #' @param seed A numeric value to set the random seed for start value generation (default is 1234).
     #'
     #' @return An invisible reference to the BMLMOptimization object.
-    initialize = function(projectConfiguration,
-                          runName,
-                          scenarioList,
-                          dataObserved,
-                          seed = 1234) {
+    initialize = function(
+      projectConfiguration,
+      runName,
+      scenarioList,
+      dataObserved,
+      seed = 1234
+    ) {
       # Check BMLM Configuration
       if (is.null(projectConfiguration$addOns$bMLMConfigurationFile)) {
         stop(messages$errorNoBMLMConfiguration())
       }
-      checkmate::assertFileExists(projectConfiguration$addOns$bMLMConfigurationFile)
+      checkmate::assertFileExists(
+        projectConfiguration$addOns$bMLMConfigurationFile
+      )
 
       # check and set Properties
       checkmate::assertString(runName)
@@ -59,33 +62,55 @@ BMLMOptimization <- R6::R6Class(
 
       # Initialize data list
       private$scenarioList <- scenarioList
-      if (any(lapply(scenarioList, "getElement", "scenarioType") == "Individual")) {
-        invalidScenarios <- names(scenarioList)[lapply(scenarioList, "getElement", "scenarioType") == "Individual"]
+      if (
+        any(lapply(scenarioList, "getElement", "scenarioType") == "Individual")
+      ) {
+        invalidScenarios <- names(scenarioList)[
+          lapply(scenarioList, "getElement", "scenarioType") == "Individual"
+        ]
         stop(messages$errorOnlyVirtualTwinPopulations(invalidScenarios))
       }
-
 
       if (asReload) {
         dtList <- loadListsForRun(self$outputDir, self$runName)
       } else {
-        callDetails <- paste("Configuration Call:\n",
-          "      BMLM Configuration file: ", basename(projectConfiguration$addOns$bMLMConfigurationFile), "\n",
-          "      scenarios: ", paste(names(scenarioList), collapse = ", "), "\n",
-          "      dataObserved: ", deparse(substitute(dataObserved)), "\n",
-          "      seed: ", seed, "\n",
+        callDetails <- paste(
+          "Configuration Call:\n",
+          "      BMLM Configuration file: ",
+          basename(projectConfiguration$addOns$bMLMConfigurationFile),
+          "\n",
+          "      scenarios: ",
+          paste(names(scenarioList), collapse = ", "),
+          "\n",
+          "      dataObserved: ",
+          deparse(substitute(dataObserved)),
+          "\n",
+          "      seed: ",
+          seed,
+          "\n",
           sep = ""
         )
-        logAndDisplayOptimization(message = callDetails, outputDir = self$outputDir)
+        .logAndDisplayOptimization(
+          message = callDetails,
+          outputDir = self$outputDir
+        )
 
-        dtList <- createDtList(projectConfiguration, scenarioList, dataObserved, seed)
-        saveDataTablesAsCSV(dtList = dtList, outputDir = self$outputDir)
+        dtList <- .createDtList(
+          projectConfiguration,
+          scenarioList,
+          dataObserved,
+          seed
+        )
+        .saveDataTablesAsCSV(dtList = dtList, outputDir = self$outputDir)
 
         private$setStatus(RUNSTATUS$initialized)
       }
 
       for (iList in names(dtList)) {
         if ("categoricCovariate" %in% names(dtList[[iList]])) {
-          dtList[[iList]][, categoricCovariate := as.character(categoricCovariate)]
+          dtList[[iList]][,
+            categoricCovariate := as.character(categoricCovariate)
+          ]
           dtList[[iList]][is.na(categoricCovariate), categoricCovariate := ""]
         }
       }
@@ -98,7 +123,12 @@ BMLMOptimization <- R6::R6Class(
     #' @return An invisible reference to the BMLMOptimization object.
     cleanUpStatus = function() {
       # initialized ?
-      necessaryFiles <- c("data.csv", "mappedPaths.csv", "prior.csv", "startValues.csv")
+      necessaryFiles <- c(
+        "data.csv",
+        "mappedPaths.csv",
+        "prior.csv",
+        "startValues.csv"
+      )
       if (any(!file.exists(file.path(self$outputDir, necessaryFiles)))) {
         message("Run is corrupt, as configuration is incomplete!")
         private$setStatus("corrupt")
@@ -122,11 +152,12 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-
       # check if temporary result exist
       if (file.exists(file.path(self$outputDir, "convergence.csv"))) {
         message("Run has temporary results but was not finalized!")
-        message("Before restarting the optimization please ensure that the job is not still running.")
+        message(
+          "Before restarting the optimization please ensure that the job is not still running."
+        )
         private$setStatus(RUNSTATUS$stopped)
         return(invisible())
       }
@@ -151,11 +182,16 @@ BMLMOptimization <- R6::R6Class(
     #'
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including paths for saving PKML files.
     #' @param individualId A string representing the ID of the individual whose results will be exported.
-    exportIndividualResultsToPkml = function(projectConfiguration, individualId) {
+    exportIndividualResultsToPkml = function(
+      projectConfiguration,
+      individualId
+    ) {
       individualId <- as.character(individualId)
       checkmate::assertCharacter(individualId, len = 1)
-      checkmate::assertNames(individualId, subset.of = unique(private$dtList$data$individualId))
-
+      checkmate::assertNames(
+        individualId,
+        subset.of = unique(private$dtList$data$individualId)
+      )
 
       statusList <- private$loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
@@ -177,7 +213,6 @@ BMLMOptimization <- R6::R6Class(
         scalingMethod = scalingMethod
       )
 
-
       exportIndividualResultsToPkml(
         projectConfiguration = projectConfiguration,
         scenarioList = private$scenarioList,
@@ -193,7 +228,11 @@ BMLMOptimization <- R6::R6Class(
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including paths for saving population files.
     #' @param addAsNewScenarios A boolean indicating whether to add new scenarios to the workbook.
     #' @param overwrite A boolean indicating whether to overwrite existing files.
-    exportResultAsPopulation = function(projectConfiguration, addAsNewScenarios = TRUE, overwrite = FALSE) {
+    exportResultAsPopulation = function(
+      projectConfiguration,
+      addAsNewScenarios = TRUE,
+      overwrite = FALSE
+    ) {
       statusList <- private$loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
         return(invisible())
@@ -241,9 +280,11 @@ BMLMOptimization <- R6::R6Class(
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.
     #' @param sheetName A string representing the name of the exported sheets. If NULL The name of the run (myRun$runName) is sued
     #' @param overwrite A boolean indicating whether to overwrite an existing sheet.
-    exportModelParametersToConfigTables = function(projectConfiguration,
-                                                   sheetName = NULL,
-                                                   overwrite = FALSE) {
+    exportModelParametersToConfigTables = function(
+      projectConfiguration,
+      sheetName = NULL,
+      overwrite = FALSE
+    ) {
       statusList <- private$loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
         return(invisible())
@@ -270,7 +311,10 @@ BMLMOptimization <- R6::R6Class(
     #' @param dtList A list of data.tables containing the prior values.
     #' @param runName A string representing the name of the run.
     #' @param overwrite A boolean indicating whether to overwrite an existing sheet.
-    exportHyperParametersToConfigTables = function(projectConfiguration, overwrite = FALSE) {
+    exportHyperParametersToConfigTables = function(
+      projectConfiguration,
+      overwrite = FALSE
+    ) {
       statusList <- private$loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
         return(invisible())
@@ -315,7 +359,10 @@ BMLMOptimization <- R6::R6Class(
     #'
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including paths to Excel files.
     #' @param sheetName A character string specifying the name of the sheet to retrieve data from. Options are 'Prior' or 'IndividualStartValues'.
-    getCurrentConfigTable = function(projectConfiguration, sheetName = c("Prior", "IndividualStartValues")) {
+    getCurrentConfigTable = function(
+      projectConfiguration,
+      sheetName = c("Prior", "IndividualStartValues")
+    ) {
       sheetName <- match.arg(sheetName)
 
       statusList <- private$loadOptimStatusList(statusTypes = "best")
@@ -348,11 +395,13 @@ BMLMOptimization <- R6::R6Class(
     #' @param ... Additional arguments passed to the plot function.
     #'
     #' @return An invisible reference to the BMLMOptimization object.
-    checkResidualsAsQQ = function(nCols = 2,
-                                  excludeCensored = TRUE,
-                                  filteroutputPathId = NULL,
-                                  filterScenarioName = NULL,
-                                  ...) {
+    checkResidualsAsQQ = function(
+      nCols = 2,
+      excludeCensored = TRUE,
+      filteroutputPathId = NULL,
+      filterScenarioName = NULL,
+      ...
+    ) {
       dtRes <-
         private$updatePredictedValues(
           filteroutputPathId = filteroutputPathId,
@@ -367,7 +416,8 @@ BMLMOptimization <- R6::R6Class(
         plotFunction = plotResidualsAsQQ,
         excludeCensored = excludeCensored,
         nCols = nCols,
-        titeltxt = self$runName, ...
+        titeltxt = self$runName,
+        ...
       )
 
       print(plotList)
@@ -384,11 +434,13 @@ BMLMOptimization <- R6::R6Class(
     #' @param ... Additional arguments passed to the plot function.
     #'
     #' @return An invisible reference to the BMLMOptimization object.
-    checkResidualsVsTime = function(nCols = 2,
-                                    filteroutputPathId = NULL,
-                                    filterScenarioName = NULL,
-                                    excludeCensored = TRUE,
-                                    ...) {
+    checkResidualsVsTime = function(
+      nCols = 2,
+      filteroutputPathId = NULL,
+      filterScenarioName = NULL,
+      excludeCensored = TRUE,
+      ...
+    ) {
       dtRes <-
         private$updatePredictedValues(
           filteroutputPathId = filteroutputPathId,
@@ -403,7 +455,8 @@ BMLMOptimization <- R6::R6Class(
         plotFunction = plotResidualsVsTime,
         excludeCensored = excludeCensored,
         nCols = nCols,
-        titeltxt = self$runName, ...
+        titeltxt = self$runName,
+        ...
       )
 
       print(plotList)
@@ -420,11 +473,13 @@ BMLMOptimization <- R6::R6Class(
     #' @param ... Additional arguments passed to the plot function.
     #'
     #' @return An invisible reference to the BMLMOptimization object.
-    checkResidualDistribution = function(nCols = 2,
-                                         filteroutputPathId = NULL,
-                                         filterScenarioName = NULL,
-                                         excludeCensored = TRUE,
-                                         ...) {
+    checkResidualDistribution = function(
+      nCols = 2,
+      filteroutputPathId = NULL,
+      filterScenarioName = NULL,
+      excludeCensored = TRUE,
+      ...
+    ) {
       dtRes <-
         private$updatePredictedValues(
           filteroutputPathId = filteroutputPathId,
@@ -439,7 +494,8 @@ BMLMOptimization <- R6::R6Class(
         plotFunction = plotResidualsDistribution,
         excludeCensored = excludeCensored,
         nCols = nCols,
-        titeltxt = self$runName, ...
+        titeltxt = self$runName,
+        ...
       )
 
       print(plotList)
@@ -456,11 +512,13 @@ BMLMOptimization <- R6::R6Class(
     #' @param ... Additional arguments passed to the plot function.
     #'
     #' @return An invisible reference to the BMLMOptimization object.
-    checkResidualsAsHistogram = function(nCols = 2,
-                                         filteroutputPathId = NULL,
-                                         filterScenarioName = NULL,
-                                         excludeCensored = TRUE,
-                                         ...) {
+    checkResidualsAsHistogram = function(
+      nCols = 2,
+      filteroutputPathId = NULL,
+      filterScenarioName = NULL,
+      excludeCensored = TRUE,
+      ...
+    ) {
       dtRes <-
         private$updatePredictedValues(
           filteroutputPathId = filteroutputPathId,
@@ -475,7 +533,8 @@ BMLMOptimization <- R6::R6Class(
         plotFunction = plotResidualsAsHistogram,
         excludeCensored = excludeCensored,
         nCols = nCols,
-        titeltxt = self$runName, ...
+        titeltxt = self$runName,
+        ...
       )
 
       print(plotList)
@@ -493,11 +552,15 @@ BMLMOptimization <- R6::R6Class(
     #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
     #' @param excludeCensored A logical value indicating whether to exclude censored data (default is FALSE).
     #' @param ... additional arguments passed on to ospsuite.plots::plotPredVsObs
-    checkPredictedVsObserved = function(addRegression = TRUE, xyScale = unlist(SCALING), nCols = 2,
-                                        filteroutputPathId = NULL,
-                                        filterScenarioName = NULL,
-                                        excludeCensored = FALSE,
-                                        ...) {
+    checkPredictedVsObserved = function(
+      addRegression = TRUE,
+      xyScale = unlist(SCALING),
+      nCols = 2,
+      filteroutputPathId = NULL,
+      filterScenarioName = NULL,
+      excludeCensored = FALSE,
+      ...
+    ) {
       dtRes <- private$updatePredictedValues(
         filteroutputPathId = filteroutputPathId,
         filterScenarioName = filterScenarioName
@@ -532,11 +595,13 @@ BMLMOptimization <- R6::R6Class(
     #' @param ... Additional arguments passed to the plot function.
     #'
     #' @return An invisible reference to the BMLMOptimization object.
-    checkPredictedVsTime = function(yScale = unlist(SCALING),
-                                    nCols = 4,
-                                    filteroutputPathId = NULL,
-                                    filterScenarioName = NULL,
-                                    ...) {
+    checkPredictedVsTime = function(
+      yScale = unlist(SCALING),
+      nCols = 4,
+      filteroutputPathId = NULL,
+      filterScenarioName = NULL,
+      ...
+    ) {
       dtRes <- private$updatePredictedValues(
         filteroutputPathId = filteroutputPathId,
         filterScenarioName = filterScenarioName
@@ -569,11 +634,13 @@ BMLMOptimization <- R6::R6Class(
     #' @param corCut A numeric value for the correlation cutoff threshold. Default is 0.5.
     #' @param pValueCut A numeric value for the Kruskal-Wallis test cutoff threshold. Default is 0.1.
     #' @param nPlotsPopulation Number of plots in one figure for correlations with population
-    checkCorrelations = function(method = "spearman",
-                                 statusToShow = c("best", "current", "start"),
-                                 corCut = 0.5,
-                                 pValueCut = 0.1,
-                                 nPlotsPopulation = 12) {
+    checkCorrelations = function(
+      method = "spearman",
+      statusToShow = c("best", "current", "start"),
+      corCut = 0.5,
+      pValueCut = 0.1,
+      nPlotsPopulation = 12
+    ) {
       statusList <- private$loadOptimStatusList()
       if (is.null(statusList)) {
         return(invisible(list()))
@@ -594,7 +661,9 @@ BMLMOptimization <- R6::R6Class(
         iPlot <- 2
         while (iPlot <= length(plotList)) {
           maxPlot <- min(length(plotList), iPlot + nPlotsPopulation - 1)
-          print(addWatermark(cowplot::plot_grid(plotlist = plotList[seq(iPlot, maxPlot)])))
+          print(addWatermark(cowplot::plot_grid(
+            plotlist = plotList[seq(iPlot, maxPlot)]
+          )))
           iPlot <- iPlot + nPlotsPopulation
         }
       }
@@ -630,11 +699,13 @@ BMLMOptimization <- R6::R6Class(
     #' @param xyScale A character string specifying the scale of the x- and y-axis. Default is 'log'.
     #' @param parameterFilter A character vector for filtering parameter names. Default is NULL.
     #' @param ... additional arguments passed on to plotBestVsStartParameter
-    checkBestVsStartParameter = function(xyScale = unlist(SCALING),
-                                         nCols = 2,
-                                         nRows = 3,
-                                         parameterFilter,
-                                         ...) {
+    checkBestVsStartParameter = function(
+      xyScale = unlist(SCALING),
+      nCols = 2,
+      nRows = 3,
+      parameterFilter,
+      ...
+    ) {
       xyScale <- match.arg(xyScale)
 
       statusList <- private$loadOptimStatusList()
@@ -688,10 +759,14 @@ BMLMOptimization <- R6::R6Class(
     #' @param zoomOnData A logical value indicating whether to zoom in on data. Default is FALSE.
     #' @param xScale character 'linear' or 'log', scale of x axis
     #' @param ... additional arguments passed on to plotDistributions
-    checkDistributions = function(nCols = 2, nRows = 3, xScale = unlist(SCALING),
-                                  parameterFilter = NULL,
-                                  zoomOnData = FALSE,
-                                  ...) {
+    checkDistributions = function(
+      nCols = 2,
+      nRows = 3,
+      xScale = unlist(SCALING),
+      parameterFilter = NULL,
+      zoomOnData = FALSE,
+      ...
+    ) {
       xScale <- match.arg(xScale)
 
       statusList <- private$loadOptimStatusList()
@@ -730,9 +805,11 @@ BMLMOptimization <- R6::R6Class(
     #' 4 ='- loglikelihood Prior',  5 = 'percentage of failed iterations' and
     #' 6 = 'percentage of iterations with parameters outside range',
     #' if NULL (default) the columns with entries != 0 are selected.
-    checkConvergence = function(displayVariablesIndx = NULL,
-                                nPoints = 200,
-                                selectionMode = c("last", "random", "first")) {
+    checkConvergence = function(
+      displayVariablesIndx = NULL,
+      nPoints = 200,
+      selectionMode = c("last", "random", "first")
+    ) {
       # Check if the convergence CSV file exists
       if (!file.exists(file.path(self$outputDir, "convergence.csv"))) {
         message(paste("convergence.csv does not exist yet, please wait"))
@@ -740,15 +817,27 @@ BMLMOptimization <- R6::R6Class(
       }
 
       # Read the convergence data from the CSV file
-      dtConvergence <- fread(file.path(self$outputDir, "convergence.csv"),
-        colClasses = c("integer", "double", "double", "double", "integer", "integer", "character")
+      dtConvergence <- fread(
+        file.path(self$outputDir, "convergence.csv"),
+        colClasses = c(
+          "integer",
+          "double",
+          "double",
+          "double",
+          "integer",
+          "integer",
+          "character"
+        )
       )
 
       # Print the first few rows of the sorted convergence data
       nPointsAvailable <- nrow(dtConvergence[event == "best"])
       setorderv(dtConvergence, "iteration", -1)
-      print(head(dtConvergence[event == "best"] %>%
-        dplyr::select(!any_of("event")), 5))
+      print(head(
+        dtConvergence[event == "best"] %>%
+          dplyr::select(!any_of("event")),
+        5
+      ))
 
       plotList <- plotConvergence(
         dtConvergence,
@@ -791,16 +880,18 @@ BMLMOptimization <- R6::R6Class(
     #' @param ... Additional arguments to be passed to the optimization function `optim`.
     #'
     #' @return An invisible reference to the BMLMOptimization object.
-    startOptimization = function(projectConfiguration,
-                                 method = "BFGS",
-                                 control = list(),
-                                 simulationRunOptions = NULL,
-                                 failValue = 1e+10,
-                                 scalingMethod = unlist(SCALINGMETHOD),
-                                 lastStatusSavingIntervalInSecs = 60,
-                                 withInternalOptimization = FALSE,
-                                 startInBackground = TRUE,
-                                 ...) {
+    startOptimization = function(
+      projectConfiguration,
+      method = "BFGS",
+      control = list(),
+      simulationRunOptions = NULL,
+      failValue = 1e+10,
+      scalingMethod = unlist(SCALINGMETHOD),
+      lastStatusSavingIntervalInSecs = 60,
+      withInternalOptimization = FALSE,
+      startInBackground = TRUE,
+      ...
+    ) {
       if (private$status == RUNSTATUS$running) {
         stop(messages$errorStatusIsRunning())
       }
@@ -809,7 +900,10 @@ BMLMOptimization <- R6::R6Class(
 
       # Log start time
       startTime <- Sys.time()
-      logAndDisplayOptimization("Optimization started.", outputDir = self$outputDir)
+      .logAndDisplayOptimization(
+        "Optimization started.",
+        outputDir = self$outputDir
+      )
 
       private$dtList[["iteration"]] <- 0
       private$dtList[["bestValue"]] <- Inf
@@ -818,7 +912,9 @@ BMLMOptimization <- R6::R6Class(
       private$dtList$scalingMethod <- scalingMethod
       if (private$status %in% c("stopped", "finalized")) {
         private$archivePreviousResults()
-        optimStatus <- readRDS(file = file.path(self$outputDir, "bestOptimStatus.RDS"))
+        optimStatus <- readRDS(
+          file = file.path(self$outputDir, "bestOptimStatus.RDS")
+        )
         private$dtList <- .setParameterToTables(
           dtList = private$dtList,
           params = optimStatus$params,
@@ -846,12 +942,12 @@ BMLMOptimization <- R6::R6Class(
           file = file.path(self$outputDir, "convergence.csv"),
           append = TRUE
         )
-        logAndDisplayOptimization(paste("Restart at best Result at iteration", optimStatus$iteration),
+        .logAndDisplayOptimization(
+          paste("Restart at best Result at iteration", optimStatus$iteration),
           outputDir = self$outputDir
         )
       }
       private$setStatus(RUNSTATUS$running)
-
 
       # Capture additional arguments
       additionalArgs <- list(...)
@@ -863,19 +959,31 @@ BMLMOptimization <- R6::R6Class(
         }
       })
 
-      logAndDisplayOptimization(
-        paste("Function call:\n",
-          "      method: ", method, "\n",
-          "      control: ", deparse(substitute(control)), "\n",
-          "      failValue: ", failValue, "\n",
-          "      scalingMethod: ", scalingMethod,
+      .logAndDisplayOptimization(
+        paste(
+          "Function call:\n",
+          "      method: ",
+          method,
+          "\n",
+          "      control: ",
+          deparse(substitute(control)),
+          "\n",
+          "      failValue: ",
+          failValue,
+          "\n",
+          "      scalingMethod: ",
+          scalingMethod,
           sep = ""
         ),
         outputDir = self$outputDir
       )
-      logAndDisplayOptimization(
-        ifelse(length(additionalArgsExpr) > 0,
-          paste("      Additional arguments: ", paste(additionalArgsExpr, collapse = ", "), "\n",
+      .logAndDisplayOptimization(
+        ifelse(
+          length(additionalArgsExpr) > 0,
+          paste(
+            "      Additional arguments: ",
+            paste(additionalArgsExpr, collapse = ", "),
+            "\n",
             sep = ""
           ),
           "\n"
@@ -883,8 +991,6 @@ BMLMOptimization <- R6::R6Class(
         outputDir = self$outputDir,
         prependTimestamp = FALSE
       )
-
-
 
       # Perform optimization
       argListForJob <- c(
@@ -912,7 +1018,10 @@ BMLMOptimization <- R6::R6Class(
 
         # Run the script in the background
         private$jobId <- rstudioapi::jobRunScript(
-          path = system.file("templates/runAsBackgroundJob.R", package = "ospsuite.bmlm"),
+          path = system.file(
+            "templates/runAsBackgroundJob.R",
+            package = c("ospsuite.bmlm")
+          ),
           name = self$runName,
           encoding = "UTF-8",
           workingDir = projectConfiguration$projectConfigurationDirPath,
@@ -952,18 +1061,25 @@ BMLMOptimization <- R6::R6Class(
     .outputDir = NULL,
     jobId = NULL,
     manageOutputDirectory = function(projectConfiguration) {
-      self$outputDir <- file.path(projectConfiguration$outputFolder, "BMLM", self$runName)
+      self$outputDir <- file.path(
+        projectConfiguration$outputFolder,
+        "BMLM",
+        self$runName
+      )
 
       if (dir.exists(self$outputDir)) {
         if (!file.exists(file.path(self$outputDir, "status.RDS"))) {
           # Prompt the user for confirmation to reset the run directory
-          response <- readline(prompt = paste(
-            "Output directory exists already but does not contain all mandatory files.",
-            "\nDid it crash during the last initialisation?",
-            "\nDo you want to reset everything in the run directory? (Yes/No): "
-          ))
+          response <- readline(
+            prompt = paste(
+              "Output directory exists already but does not contain all mandatory files.",
+              "\nDid it crash during the last initialisation?",
+              "\nDo you want to reset everything in the run directory? (Yes/No): "
+            )
+          )
           if (tolower(response) == "yes") {
-            logAndDisplayOptimization(paste("Reset Run", self$runName),
+            .logAndDisplayOptimization(
+              paste("Reset Run", self$runName),
               outputDir = self$outputDir
             )
             asReload <- FALSE
@@ -975,16 +1091,26 @@ BMLMOptimization <- R6::R6Class(
 
         private$loadStatus()
 
-        message("Alert: The output folder for ", self$runName, " already exists! Status: ", private$status)
+        message(
+          "Alert: The output folder for ",
+          self$runName,
+          " already exists! Status: ",
+          private$status
+        )
         if (private$status == RUNSTATUS$running) {
-          message("Please check if a background job is still running, otherwise reset status with 'cleanUpStatus()'")
+          message(
+            "Please check if a background job is still running, otherwise reset status with 'cleanUpStatus()'"
+          )
         }
         asReload <- TRUE
       } else {
         dir.create(self$outputDir, recursive = TRUE)
         message("Output directory created: ", self$outputDir)
         asReload <- FALSE
-        logAndDisplayOptimization(message = paste("Initialize Run", self$runName), outputDir = self$outputDir)
+        .logAndDisplayOptimization(
+          message = paste("Initialize Run", self$runName),
+          outputDir = self$outputDir
+        )
       }
 
       return(asReload)
@@ -998,7 +1124,10 @@ BMLMOptimization <- R6::R6Class(
       private$status <- status
     },
     archivePreviousResults = function() {
-      archiveDir <- file.path(self$outputDir, paste0("archive_", format(Sys.time(), "%Y-%m-%d_%H-%M-%S")))
+      archiveDir <- file.path(
+        self$outputDir,
+        paste0("archive_", format(Sys.time(), "%Y-%m-%d_%H-%M-%S"))
+      )
 
       filesToCopy <- c("result.RDS", "bestOptimStatus.RDS", "convergence.csv")
       if (any(file.exists(file.path(self$outputDir, filesToCopy)))) {
@@ -1019,24 +1148,34 @@ BMLMOptimization <- R6::R6Class(
 
       statusTypes <- match.arg(statusTypes, several.ok = TRUE)
 
-      statusFiles <- c(best = "bestOptimStatus.RDS", current = "optimStatus.RDS")
+      statusFiles <- c(
+        best = "bestOptimStatus.RDS",
+        current = "optimStatus.RDS"
+      )
 
-      if (any(!file.exists(file.path(self$outputDir, statusFiles[statusTypes])))) {
+      if (
+        any(!file.exists(file.path(self$outputDir, statusFiles[statusTypes])))
+      ) {
         message("No results yet, did you start the job?")
         return(invisible())
       }
 
       statusList <- list()
 
-      for  (type in statusTypes) {
-        statusList[[type]] <- readRDS(file.path(self$outputDir, statusFiles[type]))
+      for (type in statusTypes) {
+        statusList[[type]] <- readRDS(file.path(
+          self$outputDir,
+          statusFiles[type]
+        ))
         private$printStatus(statusList[[type]], type)
       }
 
       return(statusList)
     },
-    updatePredictedValues = function(filteroutputPathId = NULL,
-                                     filterScenarioName = NULL) {
+    updatePredictedValues = function(
+      filteroutputPathId = NULL,
+      filterScenarioName = NULL
+    ) {
       if (!file.exists(file.path(self$outputDir, c("bestPrediction.RDS")))) {
         message("No results yet.")
         return(invisible())
@@ -1053,18 +1192,34 @@ BMLMOptimization <- R6::R6Class(
       if (!is.data.frame(dtRes)) {
         dtRes <- rbindlist(dtRes)
       }
-      dtRes <- updateModelError(dtPrior = private$dtList$prior, dtRes = dtRes)
+      dtRes <- .updateModelError(dtPrior = private$dtList$prior, dtRes = dtRes)
 
       dtRes[, isCensored := !is.na(lloq) & lloq > yValues]
 
       # Apply the function to calculate likelihood
-      dtRes[, resNorm := mapply(.calculateResidual, yValues, predicted, errorModel, sigma, isCensored, lloq)]
+      dtRes[,
+        resNorm := mapply(
+          .calculateResidual,
+          yValues,
+          predicted,
+          errorModel,
+          sigma,
+          isCensored,
+          lloq
+        )
+      ]
 
       if (!is.null(filteroutputPathId)) {
-        checkmate::assertNames(filteroutputPathId, subset.of = dtRes$outputPathId)
+        checkmate::assertNames(
+          filteroutputPathId,
+          subset.of = dtRes$outputPathId
+        )
       }
       if (!is.null(filterScenarioName)) {
-        checkmate::assertNames(filterScenarioName, subset.of = dtRes$scenarioName)
+        checkmate::assertNames(
+          filterScenarioName,
+          subset.of = dtRes$scenarioName
+        )
         dtRes <- dtRes[scenarioName %in% filterScenarioName]
       }
       if (!is.null(filteroutputPathId)) {
@@ -1089,9 +1244,11 @@ BMLMOptimization <- R6::R6Class(
             statusObject$loglikelihood
           ),
           statusObject$NAcounter /
-            statusObject$iteration * 100,
+            statusObject$iteration *
+            100,
           statusObject$outsideRangeCounter /
-            statusObject$iteration * 100
+            statusObject$iteration *
+            100
         )
       )
     }

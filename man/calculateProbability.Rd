@@ -13,6 +13,9 @@ calculateProbability(row, log = FALSE)
 \item \code{StartValue}: A numeric value representing the starting point for the probability calculation.
 \item Additional parameters with names ending in \verb{_type} and \verb{_value} that specify the distribution parameters.
 }}
+
+\item{log}{A logical value indicating whether to return the logarithm of the probability.
+Default is FALSE.}
 }
 \value{
 A numeric value representing the calculated probability. Returns NA in case of an error.
@@ -23,3 +26,11 @@ It extracts the distribution type and its parameters from a data frame row, cons
 appropriate function call, and returns the calculated probability. If an error occurs during
 calculation, it returns NA and prints an error message.
 }
+\seealso{
+Other distribution:
+\code{\link[=computeStatFunction]{computeStatFunction()}},
+\code{\link[=getAllDistributions]{getAllDistributions()}},
+\code{\link[=getDistributionParameters]{getDistributionParameters()}},
+\code{\link{lognormal_geomean}}
+}
+\concept{distribution}

@@ -9,6 +9,24 @@
 \title{Log-Normal Functions with Geometric Mean}
 \usage{
 dlnorm_geomean(x, geomean = 1, geosd = exp(1), log = FALSE)
+
+plnorm_geomean(
+  q,
+  geomean = 1,
+  geosd = exp(1),
+  lower.tail = TRUE,
+  log.p = FALSE
+)
+
+qlnorm_geomean(
+  p,
+  geomean = 1,
+  lower.tail = TRUE,
+  geosd = exp(1),
+  log.p = FALSE
+)
+
+rlnorm_geomean(n, geomean = 1, geosd = exp(1))
 }
 \arguments{
 \item{x}{A numeric vector of quantiles (for \code{dlnorm_geomean}).}
@@ -21,13 +39,13 @@ dlnorm_geomean(x, geomean = 1, geosd = exp(1), log = FALSE)
 
 \item{q}{A numeric vector of quantiles (for \code{plnorm_geomean}).}
 
-\item{p}{A numeric vector of probabilities (for \code{qlnorm_geomean}).}
-
-\item{n}{A numeric value indicating the number of random values to generate (for \code{rlnorm_geomean}).}
-
 \item{lower.tail}{A logical value indicating whether to return the lower tail probability. Default is TRUE.}
 
 \item{log.p}{A logical value indicating whether to return the logarithm of the probability. Default is FALSE.}
+
+\item{p}{A numeric vector of probabilities (for \code{qlnorm_geomean}).}
+
+\item{n}{A numeric value indicating the number of random values to generate (for \code{rlnorm_geomean}).}
 }
 \value{
 A numeric value or vector depending on the function:
@@ -56,6 +74,7 @@ e.g. dlnorm_geomean(geomean, geosd, x = x) calls dlnorm(logmean = log(geomean), 
 
 \seealso{
 Other distribution:
+\code{\link[=calculateProbability]{calculateProbability()}},
 \code{\link[=computeStatFunction]{computeStatFunction()}},
 \code{\link[=getAllDistributions]{getAllDistributions()}},
 \code{\link[=getDistributionParameters]{getDistributionParameters()}}

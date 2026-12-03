@@ -13,7 +13,9 @@ getPredictionsForScenario(
 )
 }
 \arguments{
-\item{scenarioResult}{An ScenarioResult object  containingsimulated results.}
+\item{scenarioResult}{An ScenarioResult object containing simulated results.}
+
+\item{scenarioName}{A character string representing the name of the scenario.}
 
 \item{dataObservedForMatch}{A data.table containing observed data, which must include the required columns:
 'scenario', 'outputPathId', 'yValues', and 'yUnit'.}
