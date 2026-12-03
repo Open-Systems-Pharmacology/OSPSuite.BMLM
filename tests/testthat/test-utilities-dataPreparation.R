@@ -869,3 +869,195 @@ test_that(".checkMinMaxValues handles data.table with NA values", {
 
   expect_no_error(.checkMinMaxValues(dt))
 })
+
+
+# Tests for .calculateUnitFactors -----------------------------------------------
+
+simFilePath <- system.file("extdata", "Aciclovir.pkml", package = "ospsuite")
+sim <- loadSimulation(simFilePath)
+output1 <- sim$outputSelections$allOutputs[[1]]
+output2 <- sim$outputSelections$allOutputs[[2]]
+
+test_that(".calculateUnitFactors returns data.table with correct structure", {
+  skip_if_not_installed("ospsuite")
+
+  dataObserved <- data.table::data.table(
+    scenario = c("S1", "S1"),
+    outputPathId = c("O1", "O2"),
+    yUnit = c("mg/L", "mg/L"),
+    yValues = c(10, 20),
+    xValues = c(1, 2),
+    xUnit = "h"
+  )
+
+  dtOutputs <- data.table::data.table(
+    outputPathId = c("O1", "O2"),
+    displayUnit = c("mg/L", "mg/L"),
+    outputPath = c(as.character(output1$path), as.character(output2$path))
+  )
+
+  scenarioList <- list(S1 = list(simulation = sim))
+
+  result <- .calculateUnitFactors(dataObserved, dtOutputs, scenarioList)
+
+  expect_s3_class(result, "data.table")
+  expect_true(all(c("unitFactorX", "unitFactorY") %in% names(result)))
+  expect_gt(nrow(result), 0)
+
+  # .calculateUnitFactors removes temporary columns from output
+  expect_false("endTimeSimulation" %in% names(result))
+  expect_false("dataFactor" %in% names(result))
+  expect_false("displayUnit" %in% names(result))
+})
+
+
+test_that(".calculateUnitFactors filters data with negative xValues", {
+  skip_if_not_installed("ospsuite")
+
+  dataObserved <- data.table::data.table(
+    scenario = c("S1", "S1"),
+    outputPathId = c("O1", "O1"),
+    yUnit = "mg/L",
+    yValues = c(10, 20),
+    xValues = c(-1, 2),
+    xUnit = "h"
+  )
+
+  dtOutputs <- data.table::data.table(
+    outputPathId = "O1",
+    displayUnit = "mg/L",
+    outputPath = as.character(output1$path)
+  )
+
+  scenarioList <- list(S1 = list(simulation = sim))
+
+  expect_warning(
+    {
+      result <- .calculateUnitFactors(dataObserved, dtOutputs, scenarioList)
+      expect_equal(nrow(result), 1)
+      expect_equal(result$xValues[1], 2)
+    },
+    class = "warning"
+  )
+})
+
+
+test_that(".calculateUnitFactors filters data beyond endTimeSimulation", {
+  skip_if_not_installed("ospsuite")
+
+  dataObserved <- data.table::data.table(
+    scenario = c("S1", "S1"),
+    outputPathId = c("O1", "O1"),
+    yUnit = "mg/L",
+    yValues = c(10, 20),
+    xValues = c(10, sim$outputSchema$endTime + 50),
+    xUnit = "h"
+  )
+
+  dtOutputs <- data.table::data.table(
+    outputPathId = "O1",
+    displayUnit = "mg/L",
+    outputPath = as.character(output1$path)
+  )
+
+  scenarioList <- list(S1 = list(simulation = sim))
+
+  expect_warning(
+    {
+      result <- .calculateUnitFactors(dataObserved, dtOutputs, scenarioList)
+      expect_lte(nrow(result), 1)
+    },
+    messages$warningDataOutsideSimulationRange()
+  )
+})
+
+
+test_that(".calculateUnitFactors handles multiple scenarios", {
+  skip_if_not_installed("ospsuite")
+
+  dataObserved <- data.table::data.table(
+    scenario = c("S1", "S2"),
+    outputPathId = c("O1", "O1"),
+    yUnit = c("mg/L", "mg/L"),
+    yValues = c(10, 20),
+    xValues = c(1, 2),
+    xUnit = "h"
+  )
+
+  dtOutputs <- data.table::data.table(
+    outputPathId = "O1",
+    displayUnit = "mg/L",
+    outputPath = as.character(output1$path)
+  )
+
+  scenarioList <- list(
+    S1 = list(simulation = sim),
+    S2 = list(simulation = sim)
+  )
+
+  result <- .calculateUnitFactors(dataObserved, dtOutputs, scenarioList)
+  expect_equal(nrow(result), 2)
+  expect_true(all(c("S1", "S2") %in% result$scenario))
+})
+
+
+test_that(".calculateUnitFactors preserves all original columns", {
+  skip_if_not_installed("ospsuite")
+
+  dataObserved <- data.table::data.table(
+    scenario = "S1",
+    outputPathId = "O1",
+    yUnit = "mg/L",
+    yValues = 10,
+    xValues = 1,
+    xUnit = "h",
+    group = "GroupA",
+    individualId = "Ind1"
+  )
+
+  dtOutputs <- data.table::data.table(
+    outputPathId = "O1",
+    displayUnit = "mg/L",
+    outputPath = as.character(output1$path)
+  )
+
+  scenarioList <- list(
+    S1 = list(simulation = sim)
+  )
+
+  result <- .calculateUnitFactors(dataObserved, dtOutputs, scenarioList)
+
+  expect_true(all(
+    c("group", "individualId", "scenario", "outputPathId") %in%
+      names(result)
+  ))
+  expect_equal(result$group[1], "GroupA")
+  expect_equal(result$individualId[1], "Ind1")
+})
+
+
+test_that(".calculateUnitFactors updates yUnit to displayUnit", {
+  skip_if_not_installed("ospsuite")
+
+  dataObserved <- data.table::data.table(
+    scenario = c("S1", "S1"),
+    outputPathId = c("O1", "O2"),
+    yUnit = c("mg/L", "mg/L"),
+    yValues = c(10, 20),
+    xValues = c(1, 2),
+    xUnit = "h"
+  )
+
+  dtOutputs <- data.table::data.table(
+    outputPathId = c("O1", "O2"),
+    displayUnit = c("ng/mL", "ng/L"),
+    outputPath = c(as.character(output1$path), as.character(output2$path))
+  )
+
+  scenarioList <- list(S1 = list(simulation = sim))
+
+  result <- .calculateUnitFactors(dataObserved, dtOutputs, scenarioList)
+
+  expect_equal(result$yUnit[1], "ng/mL")
+  expect_equal(result$yUnit[2], "ng/L")
+})
