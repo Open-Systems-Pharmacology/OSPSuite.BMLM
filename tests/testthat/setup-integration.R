@@ -5,7 +5,8 @@
 # Only load integration helpers if the environment variable is set
 if (isTRUE(as.logical(Sys.getenv("RUN_INTEGRATION_TESTS", "FALSE")))) {
   # Load integration test helpers
-  source("tests/testthat/helpers-integration.R")
+  # Use basename for sourcing from same directory (testthat convention)
+  source("helpers-integration.R")
 
   # Create BMLM test project with default configuration
   # Parameters can be customized:

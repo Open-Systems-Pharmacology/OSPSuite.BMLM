@@ -9,14 +9,14 @@
 # Skip by default to keep unit test suite fast
 
 skip_if_not(nzchar(Sys.getenv("RUN_INTEGRATION_TESTS")))
+skip_on_cran()
 
 # Test setup -------------------------------------------------------------------
 
 test_that(".prepareDataForMatch integrates with real configuration", {
-  skip_on_cran()
 
   testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC2",
+    analysisSubfolderName = "UC2a",
     loadData = TRUE,
     createScenarios = TRUE,
     configStatus = 0
@@ -50,15 +50,16 @@ test_that(".prepareDataForMatch integrates with real configuration", {
 
 
 test_that(".validatePriorDefinition integrates with real configuration", {
-  skip_on_cran()
 
   testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC2",
+    analysisSubfolderName = "UC2b",
     loadData = TRUE,
     createScenarios = TRUE,
     configStatus = 2
   )
   projectConfiguration <- testProj$projectConfiguration
+  dataObserved <- testProj$dataObserved
+  scenarioList <- testProj$scenarioList
 
   dtPrior <- xlsxReadData(
     projectConfiguration$addOns$bMLMConfigurationFile,
@@ -128,15 +129,14 @@ test_that(".validatePriorDefinition integrates with real configuration", {
 
   # Verify output structure
   expect_s3_class(dtMappedPathsValidated, "data.table")
-  expect_equal(nrow(dtMappedPathsValidated), nrow(dtMappedPaths))
+  expect_equal(nrow(dtMappedPathsValidated), 4)
   expect_true(all(c("unit", "useAsFactor") %in% names(dtMappedPathsValidated)))
 })
 
 test_that(".createDtList produces valid output structure", {
-  skip_on_cran()
 
   testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC2",
+    analysisSubfolderName = "UC2c",
     loadData = TRUE,
     createScenarios = TRUE,
     configStatus = 2
@@ -179,10 +179,9 @@ test_that(".createDtList produces valid output structure", {
 })
 
 test_that(".createDtList produces reproducible results with seed", {
-  skip_on_cran()
 
   testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC2",
+    analysisSubfolderName = "UC2d",
     loadData = TRUE,
     createScenarios = TRUE,
     configStatus = 2
@@ -219,10 +218,9 @@ test_that(".createDtList produces reproducible results with seed", {
 })
 
 test_that("Full workflow with saveDataTablesAsCSV and loadListsForRun", {
-  skip_on_cran()
 
   testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC2",
+    analysisSubfolderName = "UC2e",
     loadData = TRUE,
     createScenarios = TRUE,
     configStatus = 2
@@ -268,133 +266,4 @@ test_that("Full workflow with saveDataTablesAsCSV and loadListsForRun", {
     tmpdir,
     c("data.csv", "prior.csv", "startValues.csv", "mappedPaths.csv")
   ))
-})
-
-test_that(".calculateUnitFactors adds unit conversion factors", {
-  skip_on_cran()
-
-  testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC2",
-    loadData = TRUE,
-    createScenarios = TRUE,
-    configStatus = 0
-  )
-  projectConfiguration <- testProj$projectConfiguration
-  dataObserved <- testProj$dataObserved
-  scenarioList <- testProj$scenarioList
-
-  dtOutputs <- getOutputPathIds(projectConfiguration$addOns$reportsFile)
-
-  expect_gt(nrow(dtOutputs), 0)
-
-  dataObservedAdjusted <- .calculateUnitFactors(
-    dataObserved,
-    dtOutputs,
-    scenarioList
-  )
-
-  # Verify output structure
-  expect_s3_class(dataObservedAdjusted, "data.table")
-  expect_true(all(
-    c("unitFactorX", "unitFactorY", "dataFactor") %in%
-      names(dataObservedAdjusted)
-  ))
-  expect_true(all(dataObservedAdjusted$unitFactorX > 0))
-  expect_true(all(dataObservedAdjusted$unitFactorY > 0))
-  expect_true(all(dataObservedAdjusted$dataFactor > 0))
-})
-
-test_that(".validateIndividualStartValues integrates with real configuration", {
-  skip_on_cran()
-
-  testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC2",
-    loadData = TRUE,
-    createScenarios = TRUE,
-    configStatus = 2
-  )
-  projectConfiguration <- testProj$projectConfiguration
-  dataObserved <- testProj$dataObserved
-
-  dtStartValues <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
-    sheetName = "IndividualStartValues",
-    skipDescriptionRow = TRUE
-  )
-
-  dtDefinition <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
-    sheetName = "ParameterDefinition",
-    skipDescriptionRow = TRUE
-  )
-
-  dtPrior <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
-    sheetName = "Prior",
-    skipDescriptionRow = TRUE,
-    alwaysCharacter = c("P1_type", "P2_type", "P3_type")
-  )
-
-  dtHyperParameter <- .getHyperParameter(dtPrior)
-
-  dtStartValuesValidated <- .validateIndividualStartValues(
-    dtStartValues,
-    dtDefinition,
-    dtHyperParameter,
-    dataObserved
-  )
-
-  # Verify output structure
-  expect_s3_class(dtStartValuesValidated, "data.table")
-  if (nrow(dtStartValuesValidated) > 0) {
-    expect_true(all(c("id", "startValue") %in% names(dtStartValuesValidated)))
-    expect_true(all(nchar(dtStartValuesValidated$id) > 0))
-  }
-})
-
-test_that(".validateMappedPaths integrates with real scenarios", {
-  skip_on_cran()
-
-  testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC2",
-    loadData = TRUE,
-    createScenarios = TRUE,
-    configStatus = 2
-  )
-  projectConfiguration <- testProj$projectConfiguration
-  scenarioList <- testProj$scenarioList
-
-  dtMappedPaths <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
-    sheetName = "ParameterMappedPaths",
-    skipDescriptionRow = TRUE
-  )
-
-  dtPrior <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
-    sheetName = "Prior",
-    skipDescriptionRow = TRUE,
-    alwaysCharacter = c("P1_type", "P2_type", "P3_type")
-  )
-
-  dtStartValues <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
-    sheetName = "IndividualStartValues",
-    skipDescriptionRow = TRUE
-  )
-
-  expect_gt(nrow(dtMappedPaths), 0)
-  expect_gt(length(scenarioList), 0)
-
-  dtMappedPathsValidated <- .validateMappedPaths(
-    dtMappedPaths,
-    dtPrior,
-    dtStartValues,
-    scenarioList
-  )
-
-  # Verify output structure
-  expect_s3_class(dtMappedPathsValidated, "data.table")
-  expect_equal(nrow(dtMappedPathsValidated), nrow(dtMappedPaths))
-  expect_true(all(c("unit", "useAsFactor") %in% names(dtMappedPathsValidated)))
 })

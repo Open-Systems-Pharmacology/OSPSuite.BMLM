@@ -1,7 +1,9 @@
 # Integration tests for addBMLMPConfiguration --------------
 
+skip_if_not(nzchar(Sys.getenv("RUN_INTEGRATION_TESTS")))
+skip_on_cran()
+
 test_that("addBMLMPConfiguration adds BMLM configuration to project", {
-  skip_on_cran()
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC1a",
     loadData = FALSE,
@@ -51,15 +53,15 @@ test_that("addBMLMPConfiguration adds BMLM configuration to project", {
   expect_contains(sheetNames, "UC1")
 
   # check if BMLM version was stamped into configuration
-  wb <- openxlsx::loadWorkbook(bmlmConfigFile)
-  targetSheet <- if ("addons" %in% wb$sheet_names) "addons" else wb$sheet_names[1]
-  dtConfig <- xlsxReadData(wb = wb, sheetName = targetSheet)
+  dtConfig <- xlsxReadData(
+    wb = projectConfiguration$projectConfigurationFilePath,
+    sheetName = "addons"
+  )
   expect_true(BMLM_VERSION_PROPERTY %in% dtConfig$property)
   expect_true(nrow(dtConfig[property == BMLM_VERSION_PROPERTY]) == 1)
 })
 
 test_that("addBMLMPConfiguration fails for invalid inputs", {
-  skip_on_cran()
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC1b",
     loadData = FALSE,
@@ -96,7 +98,6 @@ test_that("addBMLMPConfiguration fails for invalid inputs", {
 
 
 test_that("addBMLMPConfiguration without snapshot creates default config", {
-  skip_on_cran()
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC1c",
     loadData = FALSE,
@@ -119,7 +120,6 @@ test_that("addBMLMPConfiguration without snapshot creates default config", {
 })
 
 test_that("addBMLMPConfiguration with overwrite=FALSE preserves data", {
-  skip_on_cran()
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC1d",
     loadData = FALSE,
@@ -157,7 +157,6 @@ test_that("addBMLMPConfiguration with overwrite=FALSE preserves data", {
 # configurePriors tests ------------------
 
 test_that("configurePriors loads and populates prior data", {
-  skip_on_cran()
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC1e",
     loadData = TRUE,
@@ -208,7 +207,6 @@ test_that("configurePriors loads and populates prior data", {
 })
 
 test_that("configurePriors gives meaningful error when config file not set", {
-  skip_on_cran()
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC1f",
     loadData = TRUE,
@@ -228,7 +226,6 @@ test_that("configurePriors gives meaningful error when config file not set", {
 })
 
 test_that("configurePriors gives meaningful error when config file doesn't exist", {
-  skip_on_cran()
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC1g",
     loadData = TRUE,

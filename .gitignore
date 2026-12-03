@@ -37,6 +37,9 @@ Meta
 docs
 doc
 
+# Logs and output files
+logs/
+
 # test artifacts
 tests/testthat/*.pdf
 

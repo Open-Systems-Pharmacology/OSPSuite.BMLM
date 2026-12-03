@@ -87,6 +87,37 @@ myRun$exportResultAsPopulation(projectConfiguration)
 
 The package includes an **Insert BMLM Template** add-in that allows you to easily insert a complete workflow template into your R scripts. Access it from the RStudio **Addins** menu.
 
+## Testing
+
+### Unit Tests
+
+Run the unit test suite with:
+
+```r
+devtools::test()
+```
+
+### Integration Tests
+
+Integration tests are time-consuming and are skipped by default. They require:
+- Full BMLM setup with real data
+- Excel configuration files  
+- OSPSuite simulations
+
+**Run integration tests in RStudio:**
+
+```r
+# Option 1: Run as a background job (recommended)
+rstudioapi::jobRunScript("tools/run_integration_tests.R")
+
+# Option 2: Run in the console
+Sys.setenv(RUN_INTEGRATION_TESTS = "true", NOT_CRAN = "true")
+devtools::load_all()
+testthat::test_dir("tests/testthat", pattern = "^test-integration")
+```
+
+The background job script outputs results to `logs/integration-tests-YYYYMMDD-HHMMSS.txt`.
+
 ## Getting Help
 
 - **Configuration questions**: See the [Configuration vignette](https://www.open-systems-pharmacology.org/OSPSuite.BMLM/articles/02-configuration.html)
