@@ -467,7 +467,7 @@ BMLMOptimization <- R6::R6Class(
     #' This method generates a QQ plot to assess the normality of the residuals.
     #'
     #' @param nCols An integer specifying the number of columns for the facet wrap. (Default = 2)
-    #' @param filteroutputPathId vector with outputpathsIds to plot, if NULL (default) all are selected
+    #' @param filterOutputPathId vector with outputPathIds to plot, if NULL (default) all are selected
     #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
     #' @param excludeCensored A logical value indicating whether to exclude censored data (default is FALSE).
     #' @param ... Additional arguments passed to the plot function.
@@ -476,7 +476,7 @@ BMLMOptimization <- R6::R6Class(
     checkResidualsAsQQ = function(
       nCols = 2,
       excludeCensored = TRUE,
-      filteroutputPathId = NULL,
+      filterOutputPathId = NULL,
       filterScenarioName = NULL,
       ...
     ) {
@@ -484,7 +484,7 @@ BMLMOptimization <- R6::R6Class(
         plotFunction = plotResidualsAsQQ,
         nCols = nCols,
         excludeCensored = excludeCensored,
-        filteroutputPathId = filteroutputPathId,
+        filterOutputPathId = filterOutputPathId,
         filterScenarioName = filterScenarioName,
         ...
       )
@@ -494,7 +494,7 @@ BMLMOptimization <- R6::R6Class(
     #' This method generates residuals vs time plots to visualize the residuals over time.
     #'
     #' @param nCols An integer specifying the number of columns for the facet wrap. (Default = 2)
-    #' @param filteroutputPathId vector with outputpathsIds to plot, if NULL (default) all are selected
+    #' @param filterOutputPathId vector with outputPathIds to plot, if NULL (default) all are selected
     #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
     #' @param excludeCensored A logical value indicating whether to exclude censored data (default is FALSE).
     #' @param ... Additional arguments passed to the plot function.
@@ -502,16 +502,16 @@ BMLMOptimization <- R6::R6Class(
     #' @return An invisible reference to the BMLMOptimization object.
     checkResidualsVsTime = function(
       nCols = 2,
-      filteroutputPathId = NULL,
-      filterScenarioName = NULL,
       excludeCensored = TRUE,
+      filterOutputPathId = NULL,
+      filterScenarioName = NULL,
       ...
     ) {
       private$.checkResiduals(
         plotFunction = plotResidualsVsTime,
         nCols = nCols,
         excludeCensored = excludeCensored,
-        filteroutputPathId = filteroutputPathId,
+        filterOutputPathId = filterOutputPathId,
         filterScenarioName = filterScenarioName,
         ...
       )
@@ -521,7 +521,7 @@ BMLMOptimization <- R6::R6Class(
     #' This method generates histogram plots of the residuals to visualize their distribution.
     #'
     #' @param nCols An integer specifying the number of columns for the facet wrap. (Default = 2)
-    #' @param filteroutputPathId vector with outputpathsIds to plot, if NULL (default) all are selected
+    #' @param filterOutputPathId vector with outputPathIds to plot, if NULL (default) all are selected
     #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
     #' @param excludeCensored A logical value indicating whether to exclude censored data (default is FALSE).
     #' @param ... Additional arguments passed to the plot function.
@@ -529,16 +529,16 @@ BMLMOptimization <- R6::R6Class(
     #' @return An invisible reference to the BMLMOptimization object.
     checkResidualDistribution = function(
       nCols = 2,
-      filteroutputPathId = NULL,
-      filterScenarioName = NULL,
       excludeCensored = TRUE,
+      filterOutputPathId = NULL,
+      filterScenarioName = NULL,
       ...
     ) {
       private$.checkResiduals(
         plotFunction = plotResidualsDistribution,
         nCols = nCols,
         excludeCensored = excludeCensored,
-        filteroutputPathId = filteroutputPathId,
+        filterOutputPathId = filterOutputPathId,
         filterScenarioName = filterScenarioName,
         ...
       )
@@ -548,7 +548,7 @@ BMLMOptimization <- R6::R6Class(
     #' This method generates histogram plots of the residuals to visualize their distribution.
     #'
     #' @param nCols An integer specifying the number of columns for the facet wrap. (Default = 2)
-    #' @param filteroutputPathId vector with outputpathsIds to plot, if NULL (default) all are selected
+    #' @param filterOutputPathId vector with outputPathIds to plot, if NULL (default) all are selected
     #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
     #' @param excludeCensored A logical value indicating whether to exclude censored data (default is FALSE).
     #' @param ... Additional arguments passed to the plot function.
@@ -556,16 +556,16 @@ BMLMOptimization <- R6::R6Class(
     #' @return An invisible reference to the BMLMOptimization object.
     checkResidualsAsHistogram = function(
       nCols = 2,
-      filteroutputPathId = NULL,
-      filterScenarioName = NULL,
       excludeCensored = TRUE,
+      filterOutputPathId = NULL,
+      filterScenarioName = NULL,
       ...
     ) {
       private$.checkResiduals(
         plotFunction = plotResidualsAsHistogram,
         nCols = nCols,
         excludeCensored = excludeCensored,
-        filteroutputPathId = filteroutputPathId,
+        filterOutputPathId = filterOutputPathId,
         filterScenarioName = filterScenarioName,
         ...
       )
@@ -578,7 +578,7 @@ BMLMOptimization <- R6::R6Class(
     #' @param addRegression A logical value indicating whether to add regression lines to the plot.
     #' @param xyScale A character string specifying the scale type for the x and y axes (default "log").
     #' @param nCols An integer specifying the number of columns for the facet wrap. (Default = 2)
-    #' @param filteroutputPathId vector with outputpathsIds to plot, if NULL (default) all are selected
+    #' @param filterOutputPathId vector with outputPathIds to plot, if NULL (default) all are selected
     #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
     #' @param excludeCensored A logical value indicating whether to exclude censored data (default is FALSE).
     #' @param ... additional arguments passed on to ospsuite.plots::plotPredVsObs
@@ -586,13 +586,13 @@ BMLMOptimization <- R6::R6Class(
       addRegression = TRUE,
       xyScale = unlist(SCALING),
       nCols = 2,
-      filteroutputPathId = NULL,
-      filterScenarioName = NULL,
       excludeCensored = FALSE,
+      filterOutputPathId = NULL,
+      filterScenarioName = NULL,
       ...
     ) {
       dtRes <- private$.updatePredictedValues(
-        filteroutputPathId = filteroutputPathId,
+        filterOutputPathId = filterOutputPathId,
         filterScenarioName = filterScenarioName
       )
       if (is.null(dtRes)) {
@@ -605,7 +605,7 @@ BMLMOptimization <- R6::R6Class(
         addRegression = addRegression,
         xyScale = xyScale,
         nCols = nCols,
-        titeltxt = self$runName,
+        title = self$runName,
         excludeCensored = excludeCensored,
         ...
       )
@@ -620,7 +620,7 @@ BMLMOptimization <- R6::R6Class(
     #' @param dtRes A data frame containing the data to be plotted.
     #' @param yScale A character string specifying the scale for the y-axis (default is "log").
     #' @param nCols An integer specifying the number of columns for the facet wrap. (Default = 4)
-    #' @param filteroutputPathId vector with outputpathsIds to plot, if NULL (default) all are selected
+    #' @param filterOutputPathId vector with outputPathIds to plot, if NULL (default) all are selected
     #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
     #' @param ... Additional arguments passed to the plot function.
     #'
@@ -628,12 +628,12 @@ BMLMOptimization <- R6::R6Class(
     checkPredictedVsTime = function(
       yScale = unlist(SCALING),
       nCols = 4,
-      filteroutputPathId = NULL,
+      filterOutputPathId = NULL,
       filterScenarioName = NULL,
       ...
     ) {
       dtRes <- private$.updatePredictedValues(
-        filteroutputPathId = filteroutputPathId,
+        filterOutputPathId = filterOutputPathId,
         filterScenarioName = filterScenarioName
       )
       if (is.null(dtRes)) {
@@ -643,7 +643,7 @@ BMLMOptimization <- R6::R6Class(
         dtRes = dtRes,
         yScale = yScale,
         nCols = nCols,
-        titeltxt = self$runName,
+        title = self$runName,
         ...
       )
 
@@ -657,7 +657,7 @@ BMLMOptimization <- R6::R6Class(
     #'
     #' @param dtList A list containing prior and start values data tables.
     #' @param statusList A list containing the current and best parameter values.
-    #' @param titeltxt A string to include in the plot title.
+    #' @param title A string to include in the plot title.
     #' @param method A character string specifying the correlation method to use (default is 'spearman').
     #' @param statusToShow A character string indicating which status to show. Options are 'best', 'current', and 'start'.
     #' @param scenarioList A list of scenarios to analyze.
@@ -679,7 +679,7 @@ BMLMOptimization <- R6::R6Class(
       plotList <- plotCorrelations(
         dtList = private$dtList,
         statusList = statusList,
-        titeltxt = self$runName,
+        title = self$runName,
         statusToShow = statusToShow,
         scenarioList = private$scenarioList,
         corCut = corCut,
@@ -715,7 +715,7 @@ BMLMOptimization <- R6::R6Class(
         dtList = private$dtList[c("prior", "startValues")],
         statusList,
         xScale = xScale,
-        titeltxt = self$runName,
+        title = self$runName,
         ...
       )
 
@@ -746,7 +746,7 @@ BMLMOptimization <- R6::R6Class(
       plotObject <- plotBestVsStartParameter(
         dtList = private$dtList[c("prior", "startValues")],
         statusList,
-        titeltxt = self$runName,
+        title = self$runName,
         nCols = nCols,
         nRows = nRows,
         xyScale = xyScale,
@@ -774,7 +774,7 @@ BMLMOptimization <- R6::R6Class(
       plotList <- plotParameterLimits(
         dtList = private$dtList[c("prior", "startValues")],
         statusList = statusList,
-        titeltxt = self$runName,
+        title = self$runName,
         nCols = nCols,
         nRows = nRows,
         ...
@@ -812,7 +812,7 @@ BMLMOptimization <- R6::R6Class(
         nCols = nCols,
         nRows = nRows,
         xScale = xScale,
-        titeltxt = self$runName,
+        title = self$runName,
         parameterFilter = parameterFilter,
         zoomOnData = zoomOnData,
         ...
@@ -873,7 +873,7 @@ BMLMOptimization <- R6::R6Class(
 
       plotList <- plotConvergence(
         dtConvergence,
-        titletxt = self$runName,
+        title = self$runName,
         nPoints = nPoints,
         selectionMode = selectionMode,
         displayVariablesIndx = displayVariablesIndx
@@ -1224,12 +1224,12 @@ BMLMOptimization <- R6::R6Class(
       plotFunction,
       nCols = 2,
       excludeCensored = TRUE,
-      filteroutputPathId = NULL,
+      filterOutputPathId = NULL,
       filterScenarioName = NULL,
       ...
     ) {
       dtRes <- private$.updatePredictedValues(
-        filteroutputPathId = filteroutputPathId,
+        filterOutputPathId = filterOutputPathId,
         filterScenarioName = filterScenarioName
       )
       if (is.null(dtRes)) {
@@ -1241,7 +1241,7 @@ BMLMOptimization <- R6::R6Class(
         plotFunction = plotFunction,
         excludeCensored = excludeCensored,
         nCols = nCols,
-        titeltxt = self$runName,
+        title = self$runName,
         ...
       )
 
@@ -1298,7 +1298,7 @@ BMLMOptimization <- R6::R6Class(
       return(statusList)
     },
     .updatePredictedValues = function(
-      filteroutputPathId = NULL,
+      filterOutputPathId = NULL,
       filterScenarioName = NULL
     ) {
       if (!file.exists(file.path(self$outputDir, c("bestPrediction.RDS")))) {
@@ -1334,9 +1334,9 @@ BMLMOptimization <- R6::R6Class(
         )
       ]
 
-      if (!is.null(filteroutputPathId)) {
+      if (!is.null(filterOutputPathId)) {
         checkmate::assertNames(
-          filteroutputPathId,
+          filterOutputPathId,
           subset.of = dtRes$outputPathId
         )
       }
@@ -1347,8 +1347,8 @@ BMLMOptimization <- R6::R6Class(
         )
         dtRes <- dtRes[scenarioName %in% filterScenarioName]
       }
-      if (!is.null(filteroutputPathId)) {
-        dtRes <- dtRes[outputPathId %in% filteroutputPathId]
+      if (!is.null(filterOutputPathId)) {
+        dtRes <- dtRes[outputPathId %in% filterOutputPathId]
       }
 
       return(dtRes)

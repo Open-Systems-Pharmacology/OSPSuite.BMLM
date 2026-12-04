@@ -5,23 +5,23 @@
 #'
 #' @param dtConvergence A data.table containing the convergence data.
 #' @param displayVariablesIndx An integer vector specifying which variables to display.
-#' @param titletxt A string to include in the plot title.
+#' @param title A string to include in the plot title.
 #' @param nPoints An integer specifying the number of points to select for plotting. Default is 200.
 #' @param selectionMode A character string indicating the mode of selection for points.
 #' Options are 'last', 'random', and 'first'. Default is 'last'.
 #'
-#' @return A ggplot object visualizing the convergence of model parameters.
+#' @return A list containing the convergence ggplot object.
 #' @export
 #' @family plotting
 plotConvergence <- function(dtConvergence,
                             displayVariablesIndx = NULL,
-                            titletxt = NULL,
+                            title = NULL,
                             nPoints = 200,
                             selectionMode = c("last", "random", "first")) {
   # Validate inputs
   checkmate::assertDataTable(dtConvergence, min.rows = 1, .var.name = "convergence table")
   checkmate::assertIntegerish(displayVariablesIndx, lower = 1, upper = 6, unique = TRUE, any.missing = FALSE, null.ok = TRUE)
-  checkmate::assertString(titletxt, null.ok = TRUE)
+  checkmate::assertString(title, null.ok = TRUE)
   checkmate::assertCount(nPoints, positive = TRUE)
   selectionMode <- match.arg(selectionMode)
 
@@ -29,14 +29,15 @@ plotConvergence <- function(dtConvergence,
 
   dtConvergenceList <- split(dtConvergence, by = "event")
 
-  # Calculate metrics
-  dtConvergenceList$best <- calculateConvergenceMetrics(dtConvergenceList$best)
-
+  # Check if sufficient data points available before processing
   nPointsAvailable <- nrow(dtConvergenceList$best)
   if (nPointsAvailable == 1) {
-    message(paste("only one point available, please wait for plots"))
-    return(NULL)
+    message("only one point available, please wait for plots")
+    return(invisible(list()))
   }
+
+  # Calculate metrics
+  dtConvergenceList$best <- calculateConvergenceMetrics(dtConvergenceList$best)
 
   columnheaders <- getConvergenceColumnHeaders(
     dt = dtConvergenceList$best,
@@ -44,7 +45,6 @@ plotConvergence <- function(dtConvergence,
   )
 
   # Select points based on the specified selection mode
-  selectionMode <- match.arg(selectionMode)
   dtConvergenceList <- selectIterations(dtConvergenceList, nPointsAvailable, nPoints, selectionMode)
 
   # Reshape the data for plotting
@@ -71,7 +71,7 @@ plotConvergence <- function(dtConvergence,
     scale_linetype_manual(values = c(current = "solid", start = "dotted")) +
     labs(
       y = "", color = "", linetype = "",
-      title = titletxt
+      title = title
     ) +
     theme(legend.position = "none")
 

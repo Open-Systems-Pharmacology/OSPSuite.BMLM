@@ -354,3 +354,29 @@ createBMLMTestProject <- function(
 
   return(result)
 }
+
+copyOptimizationResults <- function(outputDir) {
+  filesToCopy <-
+    c(
+      "bestOptimStatus.RDS",
+      "bestPrediction.RDS",
+      "convergence.csv",
+      "optimization_log.txt",
+      "optimStatus.RDS",
+      "PI_UC1.json",
+      "result.RDS",
+      "status.RDS"
+    )
+
+  for (f in filesToCopy) {
+    file.copy(
+      from = system.file(
+        "extdata",
+        f,
+        package = "ospsuite.bmlm"
+      ),
+      to = file.path(outputDir, f),
+      overwrite = TRUE
+    )
+  }
+}
