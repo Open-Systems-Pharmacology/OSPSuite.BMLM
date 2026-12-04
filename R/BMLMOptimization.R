@@ -929,141 +929,28 @@ BMLMOptimization <- R6::R6Class(
       if (private$.status == RUNSTATUS$running) {
         stop(messages$errorStatusIsRunning())
       }
+
       scalingMethod <- match.arg(scalingMethod)
       scalingMethod <- unname(unlist(scalingMethod))
-
-      # Log start time
       startTime <- Sys.time()
-      private$.logToOutputDirectory(
-        "Optimization started."
-      )
 
-      private$dtList[["iteration"]] <- 0
-      private$dtList[["bestValue"]] <- Inf
-      private$dtList[["NAcounter"]] <- 0
-      private$dtList[["outsideRangeCounter"]] <- 0
-      private$dtList$scalingMethod <- scalingMethod
-      if (private$.status %in% c("stopped", "finalized")) {
-        private$.archivePreviousResults()
-        optimStatus <- readRDS(
-          file = file.path(self$outputDir, "bestOptimStatus.RDS")
-        )
-        private$dtList <- .setParameterToTables(
-          dtList = private$dtList,
-          params = optimStatus$params,
-          scalingMethod = optimStatus$scalingMethod
-        )
-        private$dtList$iteration <- optimStatus$iteration
-        private$dtList$NAcounter <- optimStatus$NAcounter
-        private$dtList$outsideRangeCounter <- optimStatus$outsideRangeCounter
-        private$dtList$bestValue <- -1 * sum(optimStatus$loglikelihoods)
-
-        fwrite(
-          as.data.table(as.list(
-            c(
-              iteration = optimStatus$iteration,
-              c(
-                logTimeProfile = NA,
-                logHyperParameter = NA,
-                logPrior = NA
-              ),
-              NAcounter = NA,
-              outsideRangeCounter = NA,
-              event = "restart"
-            )
-          )),
-          file = file.path(self$outputDir, "convergence.csv"),
-          append = TRUE
-        )
-        private$.logToOutputDirectory(
-          paste("Restart at best Result at iteration", optimStatus$iteration)
-        )
-      }
+      private$.logToOutputDirectory("Optimization started.")
+      private$.initializeOptimizationState(scalingMethod)
+      private$.handleOptimizationRestart()
       private$.setStatus(RUNSTATUS$running)
-
-      # Capture additional arguments
-      additionalArgs <- list(...)
-      additionalArgsExpr <- sapply(names(additionalArgs), function(arg) {
-        if (is.null(arg)) {
-          return(deparse(additionalArgs[[arg]]))
-        } else {
-          return(paste(arg, "=", deparse(additionalArgs[[arg]]), sep = ""))
-        }
-      })
-
-      private$.logToOutputDirectory(
-        paste(
-          "Function call:\n",
-          "      method: ",
-          method,
-          "\n",
-          "      control: ",
-          deparse(substitute(control)),
-          "\n",
-          "      failValue: ",
-          failValue,
-          "\n",
-          "      scalingMethod: ",
-          scalingMethod,
-          sep = ""
-        )
-      )
-      private$.logToOutputDirectory(
-        ifelse(
-          length(additionalArgsExpr) > 0,
-          paste(
-            "      Additional arguments: ",
-            paste(additionalArgsExpr, collapse = ", "),
-            "\n",
-            sep = ""
-          ),
-          "\n"
-        )
+      private$.logOptimizationCall(
+        method, control, failValue, scalingMethod, ...
       )
 
-      # Perform optimization
-      argListForJob <- c(
-        list(
-          dtList = private$dtList,
-          scenarioList = private$scenarioList,
-          simulationRunOptions = simulationRunOptions,
-          method = method,
-          control = control,
-          startTime = startTime,
-          lastStatusSavingIntervalInSecs = lastStatusSavingIntervalInSecs,
-          withInternalOptimization = withInternalOptimization,
-          failValue = failValue
-        ),
-        list(...)
+      argListForJob <- private$.buildOptimizationArguments(
+        projectConfiguration, method, control, simulationRunOptions,
+        failValue, lastStatusSavingIntervalInSecs,
+        withInternalOptimization, startTime, ...
       )
 
-      # Perform optimization
-      if (startInBackground && interactive()) {
-        private$.setStatus(RUNSTATUS$running)
-
-        # Assign argList to the global environment
-        assign("argListForJob", argListForJob, envir = .GlobalEnv)
-
-        # Run the script in the background
-        private$jobId <- rstudioapi::jobRunScript(
-          path = system.file(
-            "templates/runAsBackgroundJob.R",
-            package = c("ospsuite.bmlm")
-          ),
-          name = self$runName,
-          encoding = "UTF-8",
-          workingDir = projectConfiguration$projectConfigurationDirPath,
-          importEnv = TRUE
-        )
-        # cleanup
-        rm(argListForJob, envir = .GlobalEnv)
-      } else {
-        private$.setStatus(RUNSTATUS$running)
-        # execute local
-        do.call(what = optimizeParameters, args = argListForJob)
-
-        self$cleanUpStatus()
-      }
+      private$.runOptimizationJob(
+        projectConfiguration, argListForJob, startInBackground
+      )
 
       return(invisible(self))
     },
@@ -1163,6 +1050,137 @@ BMLMOptimization <- R6::R6Class(
       private$.logToOutputDirectory(
         message = paste("Initialize Run", self$runName)
       )
+    },
+    .initializeOptimizationState = function(scalingMethod) {
+      private$dtList[["iteration"]] <- 0
+      private$dtList[["bestValue"]] <- Inf
+      private$dtList[["NAcounter"]] <- 0
+      private$dtList[["outsideRangeCounter"]] <- 0
+      private$dtList$scalingMethod <- scalingMethod
+    },
+    .handleOptimizationRestart = function() {
+      if (!(private$.status %in% c("stopped", "finalized"))) {
+        return()
+      }
+
+      private$.archivePreviousResults()
+      optimStatus <- readRDS(
+        file = file.path(self$outputDir, "bestOptimStatus.RDS")
+      )
+      private$dtList <- .setParameterToTables(
+        dtList = private$dtList,
+        params = optimStatus$params,
+        scalingMethod = optimStatus$scalingMethod
+      )
+      private$dtList$iteration <- optimStatus$iteration
+      private$dtList$NAcounter <- optimStatus$NAcounter
+      private$dtList$outsideRangeCounter <- optimStatus$outsideRangeCounter
+      private$dtList$bestValue <- -1 * sum(optimStatus$loglikelihoods)
+
+      fwrite(
+        as.data.table(as.list(
+          c(
+            iteration = optimStatus$iteration,
+            c(
+              logTimeProfile = NA,
+              logHyperParameter = NA,
+              logPrior = NA
+            ),
+            NAcounter = NA,
+            outsideRangeCounter = NA,
+            event = "restart"
+          )
+        )),
+        file = file.path(self$outputDir, "convergence.csv"),
+        append = TRUE
+      )
+      private$.logToOutputDirectory(
+        paste("Restart at best Result at iteration", optimStatus$iteration)
+      )
+    },
+    .logOptimizationCall = function(method, control, failValue,
+                                     scalingMethod, ...) {
+      additionalArgs <- list(...)
+      additionalArgsExpr <- sapply(names(additionalArgs), function(arg) {
+        if (is.null(arg)) {
+          return(deparse(additionalArgs[[arg]]))
+        } else {
+          return(paste(arg, "=", deparse(additionalArgs[[arg]]), sep = ""))
+        }
+      })
+
+      private$.logToOutputDirectory(
+        paste(
+          "Function call:\n",
+          "      method: ",
+          method,
+          "\n",
+          "      control: ",
+          deparse(substitute(control)),
+          "\n",
+          "      failValue: ",
+          failValue,
+          "\n",
+          "      scalingMethod: ",
+          scalingMethod,
+          sep = ""
+        )
+      )
+      private$.logToOutputDirectory(
+        ifelse(
+          length(additionalArgsExpr) > 0,
+          paste(
+            "      Additional arguments: ",
+            paste(additionalArgsExpr, collapse = ", "),
+            "\n",
+            sep = ""
+          ),
+          "\n"
+        )
+      )
+    },
+    .buildOptimizationArguments = function(
+      projectConfiguration, method, control, simulationRunOptions,
+      failValue, lastStatusSavingIntervalInSecs,
+      withInternalOptimization, startTime, ...
+    ) {
+      c(
+        list(
+          dtList = private$dtList,
+          scenarioList = private$scenarioList,
+          simulationRunOptions = simulationRunOptions,
+          method = method,
+          control = control,
+          startTime = startTime,
+          lastStatusSavingIntervalInSecs = lastStatusSavingIntervalInSecs,
+          withInternalOptimization = withInternalOptimization,
+          failValue = failValue,
+          outputDir = self$outputDir
+        ),
+        list(...)
+      )
+    },
+    .runOptimizationJob = function(
+      projectConfiguration, argListForJob, startInBackground
+    ) {
+      if (startInBackground && interactive()) {
+        assign("argListForJob", argListForJob, envir = .GlobalEnv)
+
+        private$jobId <- rstudioapi::jobRunScript(
+          path = system.file(
+            "templates/runAsBackgroundJob.R",
+            package = c("ospsuite.bmlm")
+          ),
+          name = self$runName,
+          encoding = "UTF-8",
+          workingDir = projectConfiguration$projectConfigurationDirPath,
+          importEnv = TRUE
+        )
+        rm(argListForJob, envir = .GlobalEnv)
+      } else {
+        do.call(what = optimizeParameters, args = argListForJob)
+        self$cleanUpStatus()
+      }
     },
     .setStatus = function(status) {
       private$.status <- status
