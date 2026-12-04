@@ -1,0 +1,56 @@
+2026-12-03 12:08:29 Initialize Run myRun 
+2026-12-03 12:08:29 Configuration Call:
+      BMLM Configuration file: BMLMConfiguration_UC1.xlsx
+      scenarios: BMLM_iv, BMLM_po
+      dataObserved: dataObserved
+      seed: 1234
+ 
+2026-12-03 12:09:15 Start modelevaluation at initial values: 
+      scenario: BMLM_iv 
+      Individual count: 6 
+      Simulate: 
+      15.53 sec elapsed 
+      scenario: BMLM_po 
+      Individual count: 6 
+      Simulate: 
+      14.84 sec elapsed 
+      
+ Initial loglikelihood: 
+      logTimeProfile: -471, logHyperParameter: -4.52, logPrior: 0 
+2026-12-03 12:09:56 Optimization started. 
+2026-12-03 12:09:56 Function call:
+      method: Nelder-Mead
+      control: list(maxit = 1000)
+      failValue: 1e+10
+      scalingMethod: logsig 
+      
+ 
+2026-12-03 12:19:01 Optimization started. 
+2026-12-03 12:19:01 Restart at best Result at iteration 0 
+2026-12-03 12:19:01 Function call:
+      method: Nelder-Mead
+      control: list(maxit = 1000)
+      failValue: 1e+10
+      scalingMethod: logsig 
+      
+ 
+2026-12-03 12:21:31 Optimization started. 
+2026-12-03 12:21:31 Restart at best Result at iteration 0 
+2026-12-03 12:21:31 Function call:
+      method: Nelder-Mead
+      control: list(maxit = 1000)
+      failValue: 1e+10
+      scalingMethod: logsig 
+      
+ 
+2026-12-03 20:45:44 Optimization finalized.
+      duration: 8.4 hours
+      iterations : 
+        total : 1002
+        with return value NA: 0
+        with parameter outside limits: 0
+      return value: (see ?optim): 
+         value: -58.0774936516143
+         convergence: 1
+         message: -
+ 

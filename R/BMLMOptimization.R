@@ -934,23 +934,25 @@ BMLMOptimization <- R6::R6Class(
       scalingMethod <- unname(unlist(scalingMethod))
       startTime <- Sys.time()
 
-      private$.logToOutputDirectory("Optimization started.")
-      private$.initializeOptimizationState(scalingMethod)
-      private$.handleOptimizationRestart()
-      private$.setStatus(RUNSTATUS$running)
-      private$.logOptimizationCall(
-        method, control, failValue, scalingMethod, ...
-      )
+      private$.withLogPath({
+        private$.logToOutputDirectory("Optimization started.")
+        private$.initializeOptimizationState(scalingMethod)
+        private$.handleOptimizationRestart()
+        private$.setStatus(RUNSTATUS$running)
+        private$.logOptimizationCall(
+          method, control, failValue, scalingMethod, ...
+        )
 
-      argListForJob <- private$.buildOptimizationArguments(
-        projectConfiguration, method, control, simulationRunOptions,
-        failValue, lastStatusSavingIntervalInSecs,
-        withInternalOptimization, startTime, ...
-      )
+        argListForJob <- private$.buildOptimizationArguments(
+          projectConfiguration, method, control, simulationRunOptions,
+          failValue, lastStatusSavingIntervalInSecs,
+          withInternalOptimization, startTime, ...
+        )
 
-      private$.runOptimizationJob(
-        projectConfiguration, argListForJob, startInBackground
-      )
+        private$.runOptimizationJob(
+          projectConfiguration, argListForJob, startInBackground
+        )
+      })
 
       return(invisible(self))
     },

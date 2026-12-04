@@ -205,21 +205,15 @@ optimizeParameters <-
       unique()
 
     if (nrow(dtResNA) == 0) {
-      .logAndDisplayOptimization(
-        "No simulation failures.",
-        outputDir = outputDir,
-        prependTimestamp = FALSE
+      ospsuite.reportingframework::addMessageToLog(
+        "No simulation failures."
       )
     } else {
-      .logAndDisplayOptimization(
-        "Individuals with simulation failures:",
-        outputDir = outputDir,
-        prependTimestamp = FALSE
+      ospsuite.reportingframework::addMessageToLog(
+        "Individuals with simulation failures:"
       )
-      .logAndDisplayOptimization(
-        utils::capture.output(print(dtResNA)),
-        outputDir = outputDir,
-        prependTimestamp = FALSE
+      ospsuite.reportingframework::addMessageToLog(
+        utils::capture.output(print(dtResNA))
       )
     }
 
@@ -255,22 +249,15 @@ optimizeParameters <-
     ]
 
     if (nrow(dtResUpdated) == 0) {
-      logAndPrint(
-        "No infinite loglikelihoods.",
-        outputDir = outputDir,
-        quiet = FALSE,
-        asNew = FALSE
+      ospsuite.reportingframework::addMessageToLog(
+        "No infinite loglikelihoods."
       )
     } else {
-      .logAndDisplayOptimization(
-        "Rows with infinite loglikelihood:",
-        outputDir = outputDir,
-        prependTimestamp = FALSE
+      ospsuite.reportingframework::addMessageToLog(
+        "Rows with infinite loglikelihood:"
       )
-      .logAndDisplayOptimization(
-        utils::capture.output(print(dtResUpdated)),
-        outputDir = outputDir,
-        prependTimestamp = FALSE
+      ospsuite.reportingframework::addMessageToLog(
+        utils::capture.output(print(dtResUpdated))
       )
     }
   }
@@ -673,23 +660,17 @@ optimizeParameters <-
   results <- lapply(scenarioList, function(scenario) {
     scenarioName <- scenario$scenarioConfiguration$scenarioName
     if (withProtocol) {
-      .logAndDisplayOptimization(
-        message = paste("scenario:", scenarioName),
-        outputDir = outputDir,
-        prependTimestamp = FALSE
+      ospsuite.reportingframework::addMessageToLog(
+        paste("scenario:", scenarioName)
       )
-      .logAndDisplayOptimization(
-        message = paste(
+      ospsuite.reportingframework::addMessageToLog(
+        paste(
           "Individual count:",
           scenarioList[[scenarioName]]$population$count
-        ),
-        outputDir = outputDir,
-        prependTimestamp = FALSE
+        )
       )
-      .logAndDisplayOptimization(
-        message = "Simulate:",
-        outputDir = outputDir,
-        prependTimestamp = FALSE
+      ospsuite.reportingframework::addMessageToLog(
+        "Simulate:"
       )
       tictoc::tic()
     }
@@ -702,10 +683,8 @@ optimizeParameters <-
     )
 
     if (withProtocol) {
-      .logAndDisplayOptimization(
-        message = utils::capture.output(tictoc::toc()),
-        outputDir = outputDir,
-        prependTimestamp = FALSE
+      ospsuite.reportingframework::addMessageToLog(
+        utils::capture.output(tictoc::toc())
       )
     }
 
@@ -764,7 +743,7 @@ optimizeParameters <-
     simulationRunOptions = simulationRunOptions
   )[[1]]
 
-  predictions <- getPredictionsForScenario(
+  predictions <- .getPredictionsForScenario(
     scenarioResult,
     scenarioName,
     dtList$data
@@ -791,12 +770,9 @@ optimizeParameters <-
 #'
 #' @return A data.table containing the predicted values for each scenario, along with the scenario name and other relevant identifiers.
 #'
-#' @details The function validates the input names, loops through each scenario to generate predictions, and combines all results into a single data.table.
-#' It also handles individual matching if 'ObservedIndividualId' is present in the scenario results.
-#'
-#' @export
-#' @family data-preparation
-getPredictionsForScenario <- function(
+#' @keywords internal
+#' @noRd
+.getPredictionsForScenario <- function(
   scenarioResult,
   scenarioName,
   dataObservedForMatch,
@@ -973,38 +949,6 @@ getPredictionsForScenario <- function(
 }
 
 
-#' Log and Display Optimization Messages
-#'
-#' This function logs messages related to the optimization process to a specified file and optionally prints them to the console.
-#'
-#' @param message A character string containing the message to log.
-#' @param outputDir A character string specifying the directory where the log file will be saved.
-#' @param quiet A logical value indicating whether to suppress console output. Defaults to TRUE.
-#' @param prependTimestamp A logical value indicating whether to prepend the current timestamp to the message. Defaults to TRUE.
-#'
-#' @return NULL (invisible) This function is called for its side effects (logging and printing).
-#'
-#' @keywords internal
-#' @noRd
-.logAndDisplayOptimization <- function(
-  message,
-  outputDir,
-  quiet = TRUE,
-  prependTimestamp = TRUE
-) {
-  cat(
-    ifelse(prependTimestamp, format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "     "),
-    message,
-    "\n",
-    file = file.path(outputDir, "log.txt"),
-    append = TRUE
-  )
-
-  # Console output
-  cat(message, "\n")
-
-  return(invisible())
-}
 #' Log the Result of an Optimization
 #'
 #' This function logs the result of an optimization process, including the duration of the optimization,
@@ -1072,7 +1016,7 @@ getPredictionsForScenario <- function(
     "\n",
     sep = ""
   )
-  .logAndDisplayOptimization(finalMessage, outputDir = outputDir)
+  ospsuite.reportingframework::addMessageToLog(finalMessage)
 
   return(invisible())
 }
