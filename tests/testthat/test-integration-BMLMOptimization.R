@@ -1,0 +1,228 @@
+# - Run with: RUN_INTEGRATION_TESTS=true
+#
+# Skip by default to keep unit test suite fast
+
+skip_if_not(nzchar(Sys.getenv("RUN_INTEGRATION_TESTS")))
+skip_on_cran()
+
+# Test setup -------------------------------------------------------------------
+
+test_that("initialisation create a valid object with a valid ouputfolder", {
+  testProj <- createBMLMTestProject(
+    analysisSubfolderName = "UC4a",
+    loadData = TRUE,
+    createScenarios = TRUE,
+    configStatus = 2
+  )
+  projectConfiguration <- testProj$projectConfiguration
+  dataObserved <- testProj$dataObserved
+  scenarioList <- testProj$scenarioList
+
+  myRun <- BMLMOptimization$new(
+    projectConfiguration = projectConfiguration,
+    runName = 'myRun',
+    scenarioList = scenarioList,
+    dataObserved = dataObserved
+  )
+
+  # Verify runName returns correct value
+  expect_equal(myRun$runName, "myRun")
+
+  # Verify that attempting to set runName directly fails (read-only)
+  expect_error(myRun$runName <- "newName")
+
+  # Verify directory was created during initialization
+  expect_true(dir.exists(myRun$outputDir))
+
+  # Verify that attempting to set outputDir directly fails (read-only)
+  newDir <- file.path(tempdir(), "newOutputDir")
+  expect_error(myRun$outputDir <- newDir)
+
+  # Verify status.RDS exists (run is valid/can be reloaded)
+  expect_true(file.exists(file.path(myRun$outputDir, "status.RDS")))
+
+  # Reload the same run
+  expect_no_error(
+    myRun2 <- BMLMOptimization$new(
+      projectConfiguration = projectConfiguration,
+      runName = "myRun",
+      scenarioList = scenarioList,
+      dataObserved = dataObserved
+    )
+  )
+
+  # Verify both have same output directory
+  expect_equal(myRun$outputDir, myRun2$outputDir)
+
+  # Verify status property is accessible (read-only)
+  expect_equal(myRun$status, "initialized")
+  expect_error(myRun$status <- "running")
+
+  # Verify all data files were created
+  mandatoryFiles <- c(
+    "data.csv",
+    "mappedPaths.csv",
+    "prior.csv",
+    "startValues.csv"
+  )
+  for (file in mandatoryFiles) {
+    expect_true(
+      file.exists(file.path(myRun$outputDir, file)),
+      label = paste("File", file, "should exist in output directory")
+    )
+  }
+
+  # Verify initialization log was created
+  expect_true(file.exists(file.path(myRun$outputDir, "log.txt")))
+
+  # print method works without errors and displays all relevant information
+  expect_no_error(
+    output <- utils::capture.output(myRun$print())
+  )
+
+  # Verify print output contains expected information
+  output_text <- paste(output, collapse = " ")
+  expect_true(
+    any(grepl(myRun$runName, output, fixed = TRUE)),
+    label = "Print output should contain run name"
+  )
+  expect_true(
+    any(grepl("Status", output, fixed = TRUE)),
+    label = "Print output should contain Status field"
+  )
+  expect_true(
+    any(grepl("OutputDirectory", output, fixed = TRUE)),
+    label = "Print output should contain OutputDirectory field"
+  )
+
+  expect_no_error(myRun$openLogFile())
+
+  # Note: resetOutputDirectory() is interactive (requires user confirmation)
+  # and is tested in a separate interactive test suite
+})
+
+test_that("initialize validates required configuration", {
+  testProj <- createBMLMTestProject(
+    analysisSubfolderName = "UC4b",
+    loadData = TRUE,
+    createScenarios = TRUE,
+    configStatus = 0
+  )
+  projectConfiguration <- testProj$projectConfiguration
+  dataObserved <- testProj$dataObserved
+  scenarioList <- testProj$scenarioList
+
+  # Should stop if BMLM configuration is missing
+  expect_error(
+    BMLMOptimization$new(
+      projectConfiguration = projectConfiguration,
+      runName = "testRun",
+      scenarioList = scenarioList,
+      dataObserved = dataObserved
+    ),
+    messages$errorNoBMLMConfiguration()
+  )
+})
+
+test_that("initialize rejects Individual and random population scenario types", {
+  testProj <- createBMLMTestProject(
+    analysisSubfolderName = "UC4c",
+    loadData = TRUE,
+    createScenarios = FALSE,
+    configStatus = 2
+  )
+  projectConfiguration <- testProj$projectConfiguration
+  dataObserved <- testProj$dataObserved
+
+  invalidScenarios <- c(
+    'one_individual',
+    'random_population_po',
+    'virtual_twin_population'
+  )
+
+  invisible(file.copy(
+    from = system.file(
+      "extdata",
+      "Tutorial",
+      "adults.csv",
+      package = "ospsuite.reportingframework"
+    ),
+    to = file.path(
+      projectConfiguration$populationsFolder,
+      "random_population.csv"
+    ),
+    overwrite = TRUE
+  ))
+
+  scenarioList <- ospsuite.reportingframework::createScenariosWrapped(
+    projectConfiguration = projectConfiguration,
+    scenarioNames = invalidScenarios
+  )
+
+  # individual scenario fails
+  expect_error(
+    BMLMOptimization$new(
+      projectConfiguration = projectConfiguration,
+      runName = "testRunInd",
+      scenarioList = scenarioList['one_individual'],
+      dataObserved = dataObserved
+    ),
+    "virtual twin populations"
+  )
+
+  # random scenario fails
+  expect_error(
+    BMLMOptimization$new(
+      projectConfiguration = projectConfiguration,
+      runName = "testRunPop",
+      scenarioList = scenarioList['random_population_po'],
+      dataObserved = dataObserved
+    ),
+    "virtual twin populations"
+  )
+
+  # scenario which i not configures failed
+  expect_error(
+    BMLMOptimization$new(
+      projectConfiguration = projectConfiguration,
+      runName = "testRunNonConfig",
+      scenarioList = scenarioList['virtual_twin_population'],
+      dataObserved = dataObserved
+    ),
+    messages$errorScenariosNotDefaultScenario(
+      'virtual_twin_population'
+    )
+  )
+})
+
+test_that("detects invalid outputfolder", {
+  testProj <- createBMLMTestProject(
+    analysisSubfolderName = "UC4d",
+    loadData = TRUE,
+    createScenarios = TRUE,
+    configStatus = 2
+  )
+  projectConfiguration <- testProj$projectConfiguration
+  dataObserved <- testProj$dataObserved
+  scenarioList <- testProj$scenarioList
+
+  myRun <- BMLMOptimization$new(
+    projectConfiguration = projectConfiguration,
+    runName = 'myRun',
+    scenarioList = scenarioList,
+    dataObserved = dataObserved
+  )
+
+  # Delete all files to make directory corrupt (some files exist but not all mandatory ones)
+  allFiles <- list.files(myRun$outputDir, full.names = TRUE)
+  unlink(allFiles[!grepl("status.RDS$", allFiles)])  # Keep status.RDS, delete everything else
+
+  expect_warning(
+    myRun <- BMLMOptimization$new(
+      projectConfiguration = projectConfiguration,
+      runName = 'myRun',
+      scenarioList = scenarioList,
+      dataObserved = dataObserved
+    )
+  )
+})

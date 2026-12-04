@@ -4,7 +4,7 @@ messages <- ospsuite.utils::messages
 
 messages$errorScenariosNotDefaultScenario <- function(missingScenarios) {
   paste(
-    'There are scenarios which are not selected as "DefaultScenario" in sheet "DataGroups" "Plots.xlsx".',
+    'There are scenarios which are not selected as "DefaultScenario" in sheet "DataGroups" "Report.xlsx".',
     "This is mandatory to connect data and simulations:",
     paste(missingScenarios, collapse = ", ")
   )
@@ -12,8 +12,8 @@ messages$errorScenariosNotDefaultScenario <- function(missingScenarios) {
 
 messages$errorNonIndividualDataClass <- function(dataGroups) {
   paste(
-    'Please select only scenarios which are matched as "DefaultScenarios" in sheet "DataGroups" "Plots.xlsx" to individual data.',
-    "Check dataGroup",
+    "Data must be classified as individual time profile data (tpIndividual).",
+    "The following data groups have invalid data class and must be corrected:",
     paste(dataGroups, collapse = ", ")
   )
 }
@@ -41,7 +41,10 @@ messages$errorStartValueOutsideDistribution <- function(parameterNames) {
 }
 
 messages$errorRandomStartValuesNotPossible <- function(groupName) {
-  paste("Not possible to generate random startValues in boundarys for", groupName)
+  paste(
+    "Not possible to generate random startValues in boundarys for",
+    groupName
+  )
 }
 
 messages$errorStartValuesOutsideDistributionRange <- function() {
@@ -56,12 +59,20 @@ messages$errorColumnsNotPositiveForLogScaling <- function() {
   "Columns 'value', 'minValue', and 'maxValue' must be greater than 0, for Scaling log"
 }
 
-messages$errorDuplicateNames <- function(sheetName, identifierCols, duplicateNames) {
+messages$errorDuplicateNames <- function(
+  sheetName,
+  identifierCols,
+  duplicateNames
+) {
   paste0(
-    "Sheet ", sheetName, " must be unique in columns '",
-    paste(identifierCols, collapse = "', '"), "' ",
+    "Sheet ",
+    sheetName,
+    " must be unique in columns '",
+    paste(identifierCols, collapse = "', '"),
+    "' ",
     "\nCheck parameters with name: '",
-    paste(duplicateNames, collapse = "', '"), "'"
+    paste(duplicateNames, collapse = "', '"),
+    "'"
   )
 }
 
@@ -81,10 +92,19 @@ messages$warningNoIndividualStartValues <- function() {
   "No individual start values available"
 }
 
-messages$warningInconsistentDefinition <- function(tableName, col, parameterNames) {
+messages$warningInconsistentDefinition <- function(
+  tableName,
+  col,
+  parameterNames
+) {
   paste0(
-    "Sheet '", tableName, "' is not consistent with sheet 'ParameterDefinition' for column '",
-    col, "' for parameter(s): '", paste(parameterNames, collapse = "', '"), ".",
+    "Sheet '",
+    tableName,
+    "' is not consistent with sheet 'ParameterDefinition' for column '",
+    col,
+    "' for parameter(s): '",
+    paste(parameterNames, collapse = "', '"),
+    ".",
     " Settings defined in 'ParameterDefinition' are ignored!"
   )
 }
@@ -92,7 +112,10 @@ messages$warningInconsistentDefinition <- function(tableName, col, parameterName
 # Convergence Plot Messages ----
 
 messages$errorConvergenceTableMissingColumns <- function(requiredCols) {
-  paste("Convergence table must contain the following columns:", paste(requiredCols, collapse = ", "))
+  paste(
+    "Convergence table must contain the following columns:",
+    paste(requiredCols, collapse = ", ")
+  )
 }
 
 messages$errorUnknownSectionMode <- function() {
@@ -106,11 +129,17 @@ messages$errorExportAmbiguousValues <- function() {
 }
 
 messages$errorSheetAlreadyExists <- function(sheetName) {
-  paste(sheetName, "already exists. Please set overwrite to `TRUE` if you want to overwrite existing values.")
+  paste(
+    sheetName,
+    "already exists. Please set overwrite to `TRUE` if you want to overwrite existing values."
+  )
 }
 
 messages$warningFactorParametersNotExported <- function(parameterNames) {
-  paste("Parameters defined with `useAsFactors = TRUE` are not exported. Please check", paste(parameterNames, collapse = ", "))
+  paste(
+    "Parameters defined with `useAsFactors = TRUE` are not exported. Please check",
+    paste(parameterNames, collapse = ", ")
+  )
 }
 
 messages$errorVariabilitySheetNotFound <- function(sheetName, fileName) {
@@ -118,7 +147,10 @@ messages$errorVariabilitySheetNotFound <- function(sheetName, fileName) {
 }
 
 messages$errorVariabilitySheetMissingColumns <- function(missingCols) {
-  paste("Variability sheet missing required columns:", paste(missingCols, collapse = ", "))
+  paste(
+    "Variability sheet missing required columns:",
+    paste(missingCols, collapse = ", ")
+  )
 }
 
 messages$warningParameterNotFoundInPopulation <- function(paramPath) {
@@ -126,7 +158,11 @@ messages$warningParameterNotFoundInPopulation <- function(paramPath) {
 }
 
 messages$messagePopulationFileExists <- function(fileName) {
-  paste("Population file", fileName, "already exists. Use overwrite=TRUE to replace it.")
+  paste(
+    "Population file",
+    fileName,
+    "already exists. Use overwrite=TRUE to replace it."
+  )
 }
 
 messages$messageLoadingPopulation <- function(filePath) {
@@ -160,15 +196,15 @@ messages$errorNoBMLMConfiguration <- function() {
 }
 
 messages$errorOnlyVirtualTwinPopulations <- function(invalidScenarios) {
-  paste(
-    "Please use only scenarios for virtual twin populations! Check",
-    paste(invalidScenarios, collapse = ", ")
+  paste0(
+    "Please use only scenarios for virtual twin populations! Check scenario(s) '",
+    paste(invalidScenarios, collapse = "', '"),
+    "'"
   )
 }
 
 messages$errorStatusIsRunning <- function() {
-  "Status is running!
-             Please check if a background job is still running, otherwise reset status with 'cleanUpStatus()'"
+  "Status is running! Please check if a background job is still running, otherwise reset status with 'cleanUpStatus()'"
 }
 
 messages$errorExecutionStoppedByUser <- function() {
@@ -247,5 +283,84 @@ messages$errorBMLMConfigurationFileNotFound <- function(filePath) {
 }
 
 messages$errorInvalidModelPath <- function(pathName) {
-  paste("Invalid model path. Path must contain at least 2 segments separated by pipe (|). Got:", pathName)
+  paste(
+    "Invalid model path. Path must contain at least 2 segments separated by pipe (|). Got:",
+    pathName
+  )
+}
+
+# BMLMOptimization Status Messages ----
+
+messages$statusRunCorrupt <- function() {
+  "Run is corrupt, as configuration is incomplete!"
+}
+
+messages$statusRunning <- function() {
+  "Run is running as background job"
+}
+
+messages$statusFinalized <- function() {
+  'Status of run is "finalized".'
+}
+
+messages$statusPartialResults <- function() {
+  "Run has temporary results but was not finalized!"
+}
+
+messages$statusInitialized <- function() {
+  'Status of run is "initialized".'
+}
+
+messages$warningNoResults <- function() {
+  "No results yet, did you start the job?"
+}
+
+messages$warningNoResultsFile <- function() {
+  "No results yet."
+}
+
+messages$warningNoLogFile <- function() {
+  "no Log file exists"
+}
+
+# Directory Management Messages ----
+
+messages$errorOutputDirectoryNotExist <- function(outputDir) {
+  paste("Output directory does not exist:", outputDir)
+}
+
+messages$messageDeletionCancelled <- function() {
+  "Deletion cancelled."
+}
+
+messages$messageNoFilesToDelete <- function() {
+  "No files to delete (only log file exists)"
+}
+
+messages$messageOutputDirectoryCreated <- function(outputDir) {
+  paste("Output directory created:", outputDir)
+}
+
+messages$messageDeletedFiles <- function(count) {
+  paste("Deleted", count, "files. Log file preserved.")
+}
+
+# Convergence Messages ----
+
+messages$warningConvergenceNotYetExists <- function() {
+  "convergence.csv does not exist yet, please wait"
+}
+
+# Export Messages ----
+
+messages$messageExportInitialValues <- function() {
+  "Export is done with initial values."
+}
+
+messages$warningCorruptOutputDirectory <- function(outputDir) {
+  paste(
+    "Output directory is corrupt (missing status.RDS and no log file).\n",
+    "Use resetOutputDirectory() to clean it up, or manually remove the directory:\n",
+    outputDir
+  )
 }
