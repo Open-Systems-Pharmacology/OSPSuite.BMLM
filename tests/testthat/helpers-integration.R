@@ -198,6 +198,8 @@ setupInitialConfiguration <- function(
 #' @param createScenarios Create scenarios (default: TRUE). Set to FALSE if not needed
 #' @param configStatus Configuration status level (default: 0). When > 0, adds BMLM configuration
 #'   and modifies parameter definitions with distributions and ontogeny settings
+#' @param logThreshold Logger threshold level (default: logger::WARN). Set to logger::DEBUG or
+#'   logger::INFO to show more detailed logging, or logger::ERROR to suppress warnings
 #'
 #' @return List containing:
 #'   - projectConfiguration: Project configuration object (always returned)
@@ -223,6 +225,9 @@ setupInitialConfiguration <- function(
 #'   testProj <- createBMLMTestProject(loadData=TRUE, createScenarios=TRUE)
 #'   # ~15-20 seconds
 #'
+#' Note: The logThreshold parameter sets the logger level for all subsequent tests.
+#' It persists after function completion and applies to all logging within the test session.
+#'
 #' @keywords internal
 #' @noRd
 createBMLMTestProject <- function(
@@ -230,7 +235,8 @@ createBMLMTestProject <- function(
   scenarioNames = c("BMLM_iv", "BMLM_po"),
   loadData = TRUE,
   createScenarios = TRUE,
-  configStatus = 0
+  configStatus = 0,
+  logThreshold = logger::WARN
 ) {
   # Create directory structure
   rootDir <- file.path(tempdir(), "root")
@@ -266,6 +272,7 @@ createBMLMTestProject <- function(
     logFolder = file.path(projectConfiguration$outputFolder, "logs"),
     logFileName = "workflow.log"
   )
+  logger::log_threshold(logThreshold)
 
   # Initialize return list
   result <- list(
