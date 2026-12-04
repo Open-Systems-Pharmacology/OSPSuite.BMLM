@@ -90,7 +90,7 @@ test_that(".evaluateLogLikelihood handles finite values correctly", {
 
   result <- .evaluateLogLikelihood(loglikelihoods, optimEnv, tempdir())
 
-  expect_type(result, "numeric")
+  expect_type(result, "double")
   expect_equal(result, min(-1 * sum(loglikelihoods), 999))
 })
 
