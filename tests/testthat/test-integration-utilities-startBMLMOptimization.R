@@ -51,4 +51,46 @@ test_that("evaluateInitialValues runs without errors", {
     control = list(maxit = 10), # Control parameters for the optimization
     startInBackground = FALSE
   )
+
+  # Verify optimization completed successfully
+  expect_true(dir.exists(myRun$outputDir))
+
+  # Verify convergence file was created (tracks optimization iterations)
+  convergenceFile <- file.path(myRun$outputDir, "convergence.csv")
+  expect_true(file.exists(convergenceFile))
+
+  convergenceData <- fread(convergenceFile)
+  expect_true(nrow(convergenceData) > 0)
+  expect_true("iteration" %in% names(convergenceData))
+  expect_true("event" %in% names(convergenceData))
+
+  # Verify optimization results were saved
+  resultFile <- file.path(myRun$outputDir, "result.RDS")
+  expect_true(file.exists(resultFile))
+
+  result <- readRDS(resultFile)
+  expect_type(result, "list")
+  expect_true("par" %in% names(result)) # Optimized parameters
+  expect_true("value" %in% names(result)) # Final objective value
+
+  # Verify best optimization status was saved
+  bestOptimFile <- file.path(myRun$outputDir, "bestOptimStatus.RDS")
+  expect_true(file.exists(bestOptimFile))
+
+  bestOptimStatus <- readRDS(bestOptimFile)
+  expect_type(bestOptimStatus, "list")
+  expect_true("iteration" %in% names(bestOptimStatus))
+  expect_true("params" %in% names(bestOptimStatus))
+  expect_true("loglikelihoods" %in% names(bestOptimStatus))
+
+  # Verify best prediction results exist
+  bestPredFile <- file.path(myRun$outputDir, "bestPrediction.RDS")
+  expect_true(file.exists(bestPredFile))
+
+  # Verify log file contains optimization info
+  logContent <- readLines(logFile)
+  expect_true(any(grepl("Optimization started", logContent)))
+  expect_true(any(grepl("Function call", logContent)))
+  expect_true(any(grepl("method:", logContent)))
+  expect_true(any(grepl("Optimization finalized", logContent)))
 })
