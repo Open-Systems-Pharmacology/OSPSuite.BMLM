@@ -14,7 +14,9 @@ It manages the configuration, output directories, logging, and optimization proc
   \describe{
     \item{\code{runName}}{Identifier of optimization run.}
 
-    \item{\code{outputDir}}{Identifier of optimization run.
+    \item{\code{outputDir}}{Output directory for optimization results.}
+
+    \item{\code{status}}{Status of the optimization run.
 Initialize BMLMOptimization
 
 This method initializes the BMLMOptimization object with the provided project configuration,
@@ -28,6 +30,7 @@ run name, scenario list, observed data, and random seed.}
     \item \href{#method-BMLMOptimization-initialize}{\code{BMLMOptimization$new()}}
     \item \href{#method-BMLMOptimization-cleanUpStatus}{\code{BMLMOptimization$cleanUpStatus()}}
     \item \href{#method-BMLMOptimization-print}{\code{BMLMOptimization$print()}}
+    \item \href{#method-BMLMOptimization-resetOutputDirectory}{\code{BMLMOptimization$resetOutputDirectory()}}
     \item \href{#method-BMLMOptimization-exportIndividualResultsToPkml}{\code{BMLMOptimization$exportIndividualResultsToPkml()}}
     \item \href{#method-BMLMOptimization-exportResultAsPopulation}{\code{BMLMOptimization$exportResultAsPopulation()}}
     \item \href{#method-BMLMOptimization-exportIndividualValuesToConfigTable}{\code{BMLMOptimization$exportIndividualValuesToConfigTable()}}
@@ -106,11 +109,29 @@ Print properties and status of the BMLMOptimization object
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-print}{}}}
 \subsection{\code{BMLMOptimization$print()}}{
   This method prints the current properties and status of the BMLMOptimization object to the console.
-This function exports individual results to a PKML file for a specified individual ID across scenarios.
+Reset output directory with confirmation
+
+Interactively prompts user to confirm reset of output directory.
+Preserves the optimization log file for audit trail.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{BMLMOptimization$print()}
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-BMLMOptimization-resetOutputDirectory"></a>}}
+\if{latex}{\out{\hypertarget{method-BMLMOptimization-resetOutputDirectory}{}}}
+\subsection{\code{BMLMOptimization$resetOutputDirectory()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{BMLMOptimization$resetOutputDirectory()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    invisible(NULL)
+This function exports individual results to a PKML file for a specified individual ID across scenarios.
   }
 }
 
@@ -199,7 +220,7 @@ This function exports global parameters from the provided data table to a new sh
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.}
-      \item{\code{sheetName}}{A string representing the name of the exported sheets. If NULL The name of the run (myRun$runName) is sued}
+      \item{\code{sheetName}}{A string representing the name of the exported sheets. If NULL the name of the run (myRun$runName) is used.}
       \item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet.
 This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.}
     }
@@ -582,6 +603,8 @@ all values a display as relative between min and max value using defined scaling
       \item{\code{nRows}}{An integer specifying the number of rows for the plot layout.}
       \item{\code{...}}{arguments passed on to function plotParameterLimits
 This function creates ggplot objects to display the individual Values vs the fitted distributions.}
+      \item{\code{xyScale}}{A character string specifying the scale of the x- and y-axis. Default is 'log'.}
+      \item{\code{parameterFilter}}{A character vector for filtering parameter names. Default is NULL.}
     }
     \if{html}{\out{</div>}}
   }

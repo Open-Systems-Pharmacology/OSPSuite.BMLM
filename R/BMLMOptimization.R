@@ -891,10 +891,13 @@ BMLMOptimization <- R6::R6Class(
     #'
     #' @return NULL This function does not return any value but logs information to the console and a log file.
     evaluateInitialValues = function() {
-      evaluateInitialValues(
-        dtList = private$dtList,
-        scenarioList = private$scenarioList
-      )
+      private$.withLogPath({
+        .evaluateInitialValues(
+          dtList = private$dtList,
+          outputDir = self$outputDir,
+          scenarioList = private$scenarioList
+        )
+      })
     },
     #' This method initiates the optimization process using the specified method and control parameters.
     #' Internally, the function `optim` is used, so please check the help for more details.
@@ -1354,19 +1357,22 @@ BMLMOptimization <- R6::R6Class(
         )
       )
     },
-    .logToOutputDirectory = function(message) {
+    .withLogPath = function(expr) {
       oldLogFolder <- ospsuite.utils::getLogFolder()
       tryCatch(
         {
           ospsuite.reportingframework::setLogPath(self$outputDir)
-          ospsuite.reportingframework::addMessageToLog(
-            message
-          )
+          expr
         },
         finally = {
           ospsuite.reportingframework::setLogPath(oldLogFolder)
         }
       )
+    },
+    .logToOutputDirectory = function(message) {
+      private$.withLogPath({
+        ospsuite.reportingframework::addMessageToLog(message)
+      })
     }
   )
 )

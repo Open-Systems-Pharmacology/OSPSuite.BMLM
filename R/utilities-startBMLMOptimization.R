@@ -88,12 +88,11 @@ optimizeParameters <-
 #'
 #' @return NULL This function does not return any value but logs information to the console and a log file.
 #'
-#' @export
-#' @family optimization
-evaluateInitialValues <- function(dtList, outputDir, scenarioList) {
-  .logAndDisplayOptimization(
-    "Start modelevaluation at initial values:",
-    outputDir = outputDir
+#' @keywords internal
+#' @noRd
+.evaluateInitialValues <- function(dtList, outputDir, scenarioList) {
+  ospsuite.reportingframework::addMessageToLog(
+    "Start modelevaluation at initial values:"
   )
 
   optimEnv <- .initializeOptimEnv(dtList)
@@ -125,12 +124,10 @@ evaluateInitialValues <- function(dtList, outputDir, scenarioList) {
     dtStartValues = dtList$startValues,
     dtRes = rbindlist(optimEnv$dtResList)
   )
-  .logAndDisplayOptimization(
-    c("\n", "Initial loglikelihood:"),
-    outputDir = outputDir,
-    prependTimestamp = FALSE
+  ospsuite.reportingframework::addMessageToLog(
+    c("\n", "Initial loglikelihood:")
   )
-  .logAndDisplayOptimization(
+  ospsuite.reportingframework::addMessageToLog(
     paste(
       paste0(
         names(loglikelihoods),
@@ -138,26 +135,20 @@ evaluateInitialValues <- function(dtList, outputDir, scenarioList) {
         janitor::signif_half_up(loglikelihoods, 3)
       ),
       collapse = ", "
-    ),
-    outputDir = outputDir,
-    prependTimestamp = FALSE
+    )
   )
 
   .analyzeInitialSimulationFailures(dtList, optimEnv, loglikelihoods, outputDir)
 
   if (any(!is.finite(dtList$prior$logLikelihood))) {
-    .logAndDisplayOptimization(
-      "Priors with likelihood 0:",
-      outputDir = outputDir,
-      prependTimestamp = FALSE
+    ospsuite.reportingframework::addMessageToLog(
+      "Priors with likelihood 0:"
     )
-    .logAndDisplayOptimization(
+    ospsuite.reportingframework::addMessageToLog(
       utils::capture.output(print(dtList$prior[
         !is.finite(logLikelihood),
         c("name", "hyperParameter", "categoricCovariate")
-      ])),
-      outputDir = outputDir,
-      prependTimestamp = FALSE
+      ]))
     )
   }
 

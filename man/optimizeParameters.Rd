@@ -51,7 +51,6 @@ Performs the optimization of parameters using the specified method and control s
 }
 \seealso{
 Other optimization:
-\code{\link[=calculateLogLikelihood]{calculateLogLikelihood()}},
-\code{\link[=evaluateInitialValues]{evaluateInitialValues()}}
+\code{\link[=calculateLogLikelihood]{calculateLogLikelihood()}}
 }
 \concept{optimization}
