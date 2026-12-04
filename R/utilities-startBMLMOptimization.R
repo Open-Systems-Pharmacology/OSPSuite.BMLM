@@ -1005,7 +1005,7 @@ getPredictionsForScenario <- function(
     ifelse(prependTimestamp, format(Sys.time(), "%Y-%m-%d %H:%M:%S"), "     "),
     message,
     "\n",
-    file = file.path(outputDir, "optimization_log.txt"),
+    file = file.path(outputDir, "log.txt"),
     append = TRUE
   )
 

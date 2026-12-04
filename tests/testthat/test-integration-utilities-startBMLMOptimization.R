@@ -30,7 +30,7 @@ test_that("evaluateInitialValues runs without errors", {
   # Verify output directory was created and contains expected files
   expect_true(dir.exists(myRun$outputDir))
 
-  logFile <- file.path(myRun$outputDir, "optimization_log.txt")
+  logFile <- file.path(myRun$outputDir, "log.txt")
   expect_true(file.exists(logFile))
 
   logContent <- readLines(logFile)

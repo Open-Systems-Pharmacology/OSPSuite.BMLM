@@ -388,10 +388,10 @@ addBMLMPConfiguration <- function(
         nameOfParameterIdentification = nameOfParameterIdentification
       )
     }
-    message(paste0(
+    addMessageToLog(paste0(
       "Add '",
       nameOfParameterIdentification,
-      " from snapshot to Configurationfile"
+      "' from snapshot to Configurationfile"
     ))
   }
   return(invisible())

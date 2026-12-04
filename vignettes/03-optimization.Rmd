@@ -565,7 +565,7 @@ These files define the optimization setup:
 
 ### Log Files
 
-- **`optimization_log.txt`**: Detailed log of optimization progress, warnings, and errors
+- **`log.txt`**: Detailed log of optimization progress, warnings, and errors
 
 ### Intermediate Results (Updated During Optimization)
 

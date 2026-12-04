@@ -119,7 +119,7 @@ digraph BMLM_Workflow {
     optim_rds [label='optimStatus.RDS\n(current params)', fillcolor='#CE93D8']
     best_rds [label='bestOptimStatus.RDS\n(best params)', fillcolor='#CE93D8']
     pred_rds [label='bestPrediction.RDS\n(predictions)', fillcolor='#CE93D8']
-    log_txt [label='optimization_log.txt\n(detailed log)', fillcolor='#CE93D8']
+    log_txt [label='log.txt\n(detailed log)', fillcolor='#CE93D8']
   }
 
   # Monitoring
@@ -239,7 +239,7 @@ digraph BMLM_Workflow {
 - `optimStatus.RDS`: Current parameter values
 - `bestOptimStatus.RDS`: Best parameters found so far
 - `bestPrediction.RDS`: Model predictions with best parameters
-- `optimization_log.txt`: Detailed execution log
+- `log.txt`: Detailed execution log
 
 **Final Output (After Optimization):**
 - `result.RDS`: Complete optimization results
