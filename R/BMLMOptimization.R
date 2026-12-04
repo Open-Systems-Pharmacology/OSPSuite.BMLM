@@ -702,7 +702,7 @@ BMLMOptimization <- R6::R6Class(
     #' This function creates ggplot objects to display the parameter Values vs the prior distributions.
     #'
     #' @param xScale character 'linear' or 'log', scale of x axis
-    #' @param ... additional arguments passed on to plotDistributions
+    #' @param ... additional arguments passed on to plotParameterValuesVsPrior
     checkParameterValuesVsPrior = function(xScale = unlist(SCALING), ...) {
       xScale <- match.arg(xScale)
 
@@ -940,17 +940,29 @@ BMLMOptimization <- R6::R6Class(
         private$.handleOptimizationRestart()
         private$.setStatus(RUNSTATUS$running)
         private$.logOptimizationCall(
-          method, control, failValue, scalingMethod, ...
+          method,
+          control,
+          failValue,
+          scalingMethod,
+          ...
         )
 
         argListForJob <- private$.buildOptimizationArguments(
-          projectConfiguration, method, control, simulationRunOptions,
-          failValue, lastStatusSavingIntervalInSecs,
-          withInternalOptimization, startTime, ...
+          projectConfiguration,
+          method,
+          control,
+          simulationRunOptions,
+          failValue,
+          lastStatusSavingIntervalInSecs,
+          withInternalOptimization,
+          startTime,
+          ...
         )
 
         private$.runOptimizationJob(
-          projectConfiguration, argListForJob, startInBackground
+          projectConfiguration,
+          argListForJob,
+          startInBackground
         )
       })
 
@@ -1100,8 +1112,13 @@ BMLMOptimization <- R6::R6Class(
         paste("Restart at best Result at iteration", optimStatus$iteration)
       )
     },
-    .logOptimizationCall = function(method, control, failValue,
-                                     scalingMethod, ...) {
+    .logOptimizationCall = function(
+      method,
+      control,
+      failValue,
+      scalingMethod,
+      ...
+    ) {
       additionalArgs <- list(...)
       additionalArgsExpr <- sapply(names(additionalArgs), function(arg) {
         if (is.null(arg)) {
@@ -1142,9 +1159,15 @@ BMLMOptimization <- R6::R6Class(
       )
     },
     .buildOptimizationArguments = function(
-      projectConfiguration, method, control, simulationRunOptions,
-      failValue, lastStatusSavingIntervalInSecs,
-      withInternalOptimization, startTime, ...
+      projectConfiguration,
+      method,
+      control,
+      simulationRunOptions,
+      failValue,
+      lastStatusSavingIntervalInSecs,
+      withInternalOptimization,
+      startTime,
+      ...
     ) {
       c(
         list(
@@ -1163,7 +1186,9 @@ BMLMOptimization <- R6::R6Class(
       )
     },
     .runOptimizationJob = function(
-      projectConfiguration, argListForJob, startInBackground
+      projectConfiguration,
+      argListForJob,
+      startInBackground
     ) {
       if (startInBackground && interactive()) {
         assign("argListForJob", argListForJob, envir = .GlobalEnv)

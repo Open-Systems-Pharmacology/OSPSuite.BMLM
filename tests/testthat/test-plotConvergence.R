@@ -31,68 +31,68 @@ test_that("plotConvergence throws an error for missing data.table", {
   expect_error(plotConvergence(NULL), "Assertion on 'convergence table' failed")
 })
 
-# Unit tests for calculateConvergenceMetrics
-test_that("calculateConvergenceMetrics adds required columns", {
-  result <- calculateConvergenceMetrics(sampleData)
+# Unit tests for .calculateConvergenceMetrics
+test_that(".calculateConvergenceMetrics adds required columns", {
+  result <- .calculateConvergenceMetrics(sampleData)
   expect_true("objectiveValue" %in% names(result))
   expect_true("percentageOfFailure" %in% names(result))
   expect_true("percentageOutsideRange" %in% names(result))
 })
 
-test_that("calculateConvergenceMetrics throws an error for missing columns", {
+test_that(".calculateConvergenceMetrics throws an error for missing columns", {
   incompleteData <- data.table(iteration = 1:10)
   expect_error(
-    calculateConvergenceMetrics(incompleteData),
+    .calculateConvergenceMetrics(incompleteData),
     "Convergence table must contain the following columns:"
   )
 })
 
-# Unit tests for getConvergenceColumnHeaders
-test_that("getConvergenceColumnHeaders returns correct headers", {
-  result <- getConvergenceColumnHeaders(sampleData, displayVariablesIndx = c(1, 2))
+# Unit tests for .getConvergenceColumnHeaders
+test_that(".getConvergenceColumnHeaders returns correct headers", {
+  result <- .getConvergenceColumnHeaders(sampleData, displayVariablesIndx = c(1, 2))
   expect_equal(names(result), c("objectiveValue", "logTimeProfile"))
 })
 
-test_that("getConvergenceColumnHeaders handles NULL displayVariablesIndx", {
-  result <- getConvergenceColumnHeaders(sampleData, NULL)
+test_that(".getConvergenceColumnHeaders handles NULL displayVariablesIndx", {
+  result <- .getConvergenceColumnHeaders(sampleData, NULL)
   expect_true(length(result) > 0)
 })
 
-# Unit tests for selectIterations
-test_that("selectIterations selects correct number of points", {
+# Unit tests for .selectIterations
+test_that(".selectIterations selects correct number of points", {
   dtConvergenceSplit <- split(sampleData[event == "best"], by = "event")
-  selectedData <- selectIterations(dtConvergenceSplit, nPointsAvailable = 9, nPoints = 5, selectionMode = "first")
+  selectedData <- .selectIterations(dtConvergenceSplit, nPointsAvailable = 9, nPoints = 5, selectionMode = "first")
   expect_equal(nrow(selectedData$best), 5)
 })
 
-test_that("selectIterations throws an error for unknown selection mode", {
+test_that(".selectIterations throws an error for unknown selection mode", {
   dtConvergenceSplit <- split(sampleData[event == "best"], by = "event")
   expect_error(
-    selectIterations(dtConvergenceSplit, nPointsAvailable = 9, nPoints = 5, selectionMode = "unknown"),
+    .selectIterations(dtConvergenceSplit, nPointsAvailable = 9, nPoints = 5, selectionMode = "unknown"),
     "unknown sectionMode"
   )
 })
 
-test_that("selectIterations selects correct points using 'last' mode", {
+test_that(".selectIterations selects correct points using 'last' mode", {
   dtConvergenceSplit <- split(sampleData[event == "best"], by = "event")
-  selectedData <- selectIterations(dtConvergenceSplit, nPointsAvailable = 9, nPoints = 5, selectionMode = "last")
+  selectedData <- .selectIterations(dtConvergenceSplit, nPointsAvailable = 9, nPoints = 5, selectionMode = "last")
   expect_equal(nrow(selectedData$best), 5)
 })
 
-test_that("selectIterations selects correct points using 'random' mode", {
+test_that(".selectIterations selects correct points using 'random' mode", {
   dtConvergenceSplit <- split(sampleData[event == "best"], by = "event")
   nPointsAvailable <- nrow(dtConvergenceSplit$best)
   set.seed(123)
-  selectedData <- selectIterations(dtConvergenceSplit, nPointsAvailable = nPointsAvailable, nPoints = 5, selectionMode = "random")
+  selectedData <- .selectIterations(dtConvergenceSplit, nPointsAvailable = nPointsAvailable, nPoints = 5, selectionMode = "random")
   expect_equal(nrow(selectedData$best), 5)
   expect_true(dplyr::n_distinct(selectedData$best$iteration) == 5)  # Ensure points are unique
 })
 
 # Test for edge cases
-test_that("selectIterations returns all points when nPoints exceeds nPointsAvailable", {
+test_that(".selectIterations returns all points when nPoints exceeds nPointsAvailable", {
   dtConvergenceSplit <- split(sampleData[event == "best"], by = "event")
   nPointsAvailable <- nrow(dtConvergenceSplit$best)
-  selectedData <- selectIterations(dtConvergenceSplit, nPointsAvailable = nPointsAvailable, nPoints = 20, selectionMode = "first")
+  selectedData <- .selectIterations(dtConvergenceSplit, nPointsAvailable = nPointsAvailable, nPoints = 20, selectionMode = "first")
   expect_equal(nrow(selectedData$best), nPointsAvailable)
 })
 

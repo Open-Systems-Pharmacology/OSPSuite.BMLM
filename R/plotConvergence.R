@@ -32,20 +32,20 @@ plotConvergence <- function(dtConvergence,
   # Check if sufficient data points available before processing
   nPointsAvailable <- nrow(dtConvergenceList$best)
   if (nPointsAvailable == 1) {
-    message("only one point available, please wait for plots")
+    message(messages$messageOnlyOnePointAvailable())
     return(invisible(list()))
   }
 
   # Calculate metrics
-  dtConvergenceList$best <- calculateConvergenceMetrics(dtConvergenceList$best)
+  dtConvergenceList$best <- .calculateConvergenceMetrics(dtConvergenceList$best)
 
-  columnheaders <- getConvergenceColumnHeaders(
+  columnheaders <- .getConvergenceColumnHeaders(
     dt = dtConvergenceList$best,
     displayVariablesIndx = displayVariablesIndx
   )
 
   # Select points based on the specified selection mode
-  dtConvergenceList <- selectIterations(dtConvergenceList, nPointsAvailable, nPoints, selectionMode)
+  dtConvergenceList <- .selectIterations(dtConvergenceList, nPointsAvailable, nPoints, selectionMode)
 
   # Reshape the data for plotting
   plotData <- data.table::melt(dtConvergenceList$best,
@@ -79,7 +79,7 @@ plotConvergence <- function(dtConvergence,
   if (!is.null(dtConvergenceList$restart) && nrow(dtConvergenceList$restart) > 0) {
     plotObject <- plotObject +
       geom_vline(data = dtConvergenceList$restart, mapping = aes(xintercept = iteration)) +
-      labs(caption = "vertical lines indicate restart of algorithm")
+      labs(caption = messages$messageRestartIndicator())
   }
 
   return(invisible(list(convergence = plotObject)))
@@ -94,7 +94,7 @@ plotConvergence <- function(dtConvergence,
 #' @return A data.table with additional columns for objective values and percentages of failure and outside range.
 #' @keywords internal
 #' @noRd
-calculateConvergenceMetrics <- function(dt) {
+.calculateConvergenceMetrics <- function(dt) {
   requiredCols <- c("logTimeProfile", "logHyperParameter", "logPrior", "NAcounter", "outsideRangeCounter", "iteration")
   if (!all(requiredCols %in% names(dt))) {
     stop(messages$errorConvergenceTableMissingColumns(requiredCols))
@@ -121,7 +121,7 @@ calculateConvergenceMetrics <- function(dt) {
 #' @return A named character vector of column headers for the display variables.
 #' @keywords internal
 #' @noRd
-getConvergenceColumnHeaders <- function(dt, displayVariablesIndx) {
+.getConvergenceColumnHeaders <- function(dt, displayVariablesIndx) {
   columnheaders <- c(
     objectiveValue = "value of objective function: -loglikelihood",
     logTimeProfile = "- loglikelihood TimeProfile",
@@ -142,15 +142,15 @@ getConvergenceColumnHeaders <- function(dt, displayVariablesIndx) {
 #'
 #' This function selects points from the convergence data based on the specified selection mode.
 #'
-#' @param dt A data.table containing convergence data.
+#' @param dtConvergenceList A list of data.tables containing convergence data split by event type.
 #' @param nPointsAvailable An integer specifying the number of available points.
 #' @param nPoints An integer specifying the number of points to select.
 #' @param selectionMode A character string indicating the mode of selection for points.
 #'
-#' @return A data.table containing the selected points.
+#' @return A list of data.tables containing the selected points.
 #' @keywords internal
 #' @noRd
-selectIterations <- function(dtConvergenceList, nPointsAvailable, nPoints, selectionMode) {
+.selectIterations <- function(dtConvergenceList, nPointsAvailable, nPoints, selectionMode) {
   if (nPointsAvailable > nPoints) {
     dtConvergenceList$best <- dtConvergenceList$best[switch(selectionMode,
       first = seq(1, nPoints),

@@ -351,6 +351,50 @@ messages$warningConvergenceNotYetExists <- function() {
   "convergence.csv does not exist yet, please wait"
 }
 
+messages$messageOnlyOnePointAvailable <- function() {
+  "only one point available, please wait for plots"
+}
+
+messages$messageRestartIndicator <- function() {
+  "vertical lines indicate restart of algorithm"
+}
+
+# Plotting Messages ----
+
+messages$errorConvergenceTableMissingColumns <- function(requiredCols) {
+  paste(
+    "Convergence table must contain the following columns:",
+    paste(requiredCols, collapse = ", ")
+  )
+}
+
+messages$errorUnknownSectionMode <- function() {
+  "unknown sectionMode"
+}
+
+messages$errorNoDistributedParameters <- function() {
+  "No distributed parameters available"
+}
+
+messages$errorNoParametersWithPrior <- function() {
+  "No parameters with prior distribution found"
+}
+
+messages$errorMinMaxValuesMustBeUnique <- function() {
+  "minValue and maxValue must be unique for each parameter and categorical covariate combination"
+}
+
+messages$warningSkippingParametersForLogScale <- function(skippedParameters) {
+  paste(
+    "The following parameters are skipped for log scale (displayMin/Max <= 0):",
+    paste(skippedParameters, collapse = ", ")
+  )
+}
+
+messages$errorNoParametersForLogScale <- function() {
+  "No parameters available for log scale plotting"
+}
+
 # Export Messages ----
 
 messages$messageExportInitialValues <- function() {
