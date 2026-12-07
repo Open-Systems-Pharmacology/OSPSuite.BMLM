@@ -395,6 +395,10 @@ messages$errorNoParametersForLogScale <- function() {
   "No parameters available for log scale plotting"
 }
 
+messages$messagePredictedTimeRasterMatched <- function() {
+  "time raster of predicted is matched to time raster of observed"
+}
+
 # Export Messages ----
 
 messages$messageExportInitialValues <- function() {

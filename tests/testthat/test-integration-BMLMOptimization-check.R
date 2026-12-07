@@ -46,6 +46,10 @@ test_that("checkConvergence returns valid plot object", {
 
   plotList <- myRun$checkParameterValuesVsPrior()
 
+  plotList <- myRun$checkPredictedVsTime()
+
+
+
   plotList <- myRun$checkResidualsAsQQ()
 
   expect_type(plotList, "list")

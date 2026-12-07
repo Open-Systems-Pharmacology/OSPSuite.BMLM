@@ -6,21 +6,22 @@
 #'              outputPathId, scenarioName, individualId, predicted, yValues, and yUnit.
 #' @param yScale A character string specifying the scale for the y-axis (default is "log").
 #' @param nCols An integer specifying the number of columns for the facet wrap (default is 4).
-#' @param titeltxt A string to include in the plot title.
+#' @param title A string to include in the plot title.
 #' @param ... Additional arguments passed on to ospsuite.plots::plotTimeProfile.
 #'
 #' @return A list of ggplot objects for each unique outputPathId and scenarioName combination.
 #' @export
 #' @family plotting
 plotPredictedVsTime <- function(
-    dtRes,
-    yScale = unlist(SCALING),
-    nCols = 4,
-    titeltxt = NULL,
-    ...) {
+  dtRes,
+  yScale = unlist(SCALING),
+  nCols = 4,
+  title = NULL,
+  ...
+) {
   # Input validation
   checkmate::assertDataTable(dtRes, null.ok = FALSE, min.rows = 1)
-  checkmate::assertCharacter(titeltxt, len = 1, null.ok = TRUE)
+  checkmate::assertCharacter(title, len = 1, null.ok = TRUE)
   checkmate::assertCount(nCols, positive = TRUE)
   yScale <- tolower(match.arg(yScale))
   plotList <- list()
@@ -33,40 +34,52 @@ plotPredictedVsTime <- function(
       dtResGroup[individualId %in% dtIndCount[N > 1]$individualId] %>%
         .[, dataType := "simulated"]
     )
-    plotDataSingleValue <- dtResGroup[individualId %in% dtIndCount[N == 1]$individualId]
+    plotDataSingleValue <- dtResGroup[
+      individualId %in% dtIndCount[N == 1]$individualId
+    ]
 
     yUnit <- dtResGroup$yUnit[1]
-
     plotObject <-
-      ospsuite_plotTimeProfile(
-        plotData = plotData,
-        mapping = aes(y = predicted, groupby = outputPathId),
+      ospsuite.plots::plotTimeProfile(
+        data = plotData,
+        observedData = plotData,
+        mapping = aes(x = xValues, y = predicted, groupby = outputPathId),
         observedMapping = aes(
+          x = xValues,
           y = yValues,
           groupby = outputPathId
         ),
-        yscale = tolower(yScale),
-        xscale.args = list(limits = c(NA, NA)),
+        yScale = tolower(yScale),
+        xScaleArgs = list(limits = c(NA, NA)),
         ...
       ) +
-      facet_wrap(vars(individualId), ncol = min(nCols, dplyr::n_distinct(dtResGroup$individualId))) +
+      facet_wrap(
+        vars(individualId),
+        ncol = min(nCols, dplyr::n_distinct(dtResGroup$individualId))
+      ) +
       labs(
-        title = titeltxt,
+        title = title,
         subtitle = dtResGroup$scenario[1],
-        y = dtResGroup$outputPathId[1],
-        caption = "time raster of predicted is matched to time raster of observed"
+        y = sprintf("%s [%s]", dtResGroup$outputPathId[1], dtResGroup$yUnit[1]),
+        x = sprintf("Time [%s]", dtResGroup$xUnit[1]),
+        caption = messages$messagePredictedTimeRasterMatched()
       ) +
       theme(legend.position = "none")
 
     if (nrow(plotDataSingleValue) > 0) {
       plotObject <- plotObject +
         geom_point(
-          mapping = aes(x = xValues, y = predicted),
-          data = plotDataSingleValue, shape = "plus"
+          mapping = aes(x = xValues, y = predicted, group = outputPathId),
+          data = plotDataSingleValue,
+          shape = "plus"
         )
     }
 
-    plotName <- paste(dtResGroup$outputPathId[1], dtResGroup$scenarioName[1], sep = "_")
+    plotName <- paste(
+      dtResGroup$outputPathId[1],
+      dtResGroup$scenarioName[1],
+      sep = "_"
+    )
     plotList[[plotName]] <- plotObject
   }
 
@@ -87,8 +100,14 @@ plotPredictedVsTime <- function(
 #' @return NULL This function does not return a value; it prints the plots directly.
 #' @keywords internal
 #' @noRd
-plotResidualLoop <- function(dtRes, plotFunction, nCols = 2, titeltxt = NULL,
-                             excludeCensored = FALSE, ...) {
+.plotResidualLoop <- function(
+  dtRes,
+  plotFunction,
+  nCols = 2,
+  titeltxt = NULL,
+  excludeCensored = FALSE,
+  ...
+) {
   # Input validation
   checkmate::assertDataTable(dtRes, min.rows = 1)
   checkmate::assertFunction(plotFunction)
@@ -117,9 +136,21 @@ plotResidualLoop <- function(dtRes, plotFunction, nCols = 2, titeltxt = NULL,
 
     # Add facet wrapping by scenario and group
     plotObject <- plotObject +
-      facet_wrap(vars(scenario, group), ncol = nCols) +
-      scale_shape_manual(values = c("FALSE" = "circle", "TRUE" = "circle open")) +
-      theme(legend.direction = "horizontal")
+      facet_wrap(vars(scenario, group), ncol = nCols)
+
+    # Only add shape scale if the plot uses shape aesthetic
+    if (
+      !is.null(plotObject$mapping$shape) ||
+        any(sapply(plotObject$layers, function(x) !is.null(x$mapping$shape)))
+    ) {
+      plotObject <- plotObject +
+        scale_shape_manual(
+          values = c("FALSE" = "circle", "TRUE" = "circle open")
+        )
+    }
+
+    plotObject <- plotObject +
+      theme(legend.direction = "horizontal", legend.position = "top")
 
     if (excludeCensored) {
       plotObject <- plotObject +
@@ -144,22 +175,23 @@ plotResidualLoop <- function(dtRes, plotFunction, nCols = 2, titeltxt = NULL,
 #' @export
 #' @family plotting
 plotPredictedVsObserved <- function(
-    filteredData,
-    addRegression = TRUE,
-    xyScale = unlist(SCALING),
-    ...) {
+  filteredData,
+  addRegression = TRUE,
+  xyScale = unlist(SCALING),
+  ...
+) {
   # Input validation
   checkmate::assertDataTable(filteredData, min.rows = 1)
   checkmate::assertLogical(addRegression, null.ok = FALSE)
   xyScale <- tolower(match.arg(xyScale))
 
-  # Create the  plot
-  plotObject <- ospsuite_plotPredictedVsObserved(
-    plotData = filteredData,
-    mapping = aes(lloq = lloq),
+  # Create the plot
+  plotObject <- ospsuite.plots::plotPredVsObs(
+    data = filteredData,
+    mapping = aes(predicted = predicted, observed = yValues, lloq = lloq),
     addRegression = addRegression,
     comparisonLineVector = getFoldDistanceList(folds = c()),
-    xyscale = xyScale,
+    xyScale = xyScale,
     groupAesthetics = c(),
     geomPointAttributes = list(shape = 21, fill = "blue"),
     ...
@@ -184,14 +216,19 @@ plotResidualsVsTime <- function(filteredData, ...) {
   checkmate::assertDataTable(filteredData, min.rows = 1)
 
   # Create the base plot for residuals vs observed
-  plotObject <- ospsuite_plotResidualsVsTime(filteredData,
+  plotObject <- ospsuite.plots::plotResVsCov(
+    filteredData,
     mapping = aes(
+      x = xValues,
       y = resNorm,
       shape = isCensored
     ),
     groupAesthetics = c()
   ) +
-    labs(y = getErrormodelLabel(filteredData$errorModel[1]))
+    labs(
+      x = sprintf("time [%s]", filteredData$xUnit[1]),
+      y = .getErrormodelLabel(filteredData$errorModel[1])
+    )
 
   return(plotObject)
 }
@@ -216,13 +253,14 @@ plotResidualsDistribution <- function(filteredData, ...) {
   setorderv(filteredData, "resNorm")
   filteredData[, ecdf := seq_len(.N) / .N, by = c("scenario", "group")]
 
-  plotObject <- ggplotWithWatermark(filteredData) +
+  plotObject <- ggplot(filteredData) +
     geom_point(aes(x = resNorm, y = ecdf, shape = isCensored)) +
     geom_function(fun = pnorm) +
     labs(
-      x = getErrormodelLabel(filteredData$errorModel[1]),
+      x = .getErrormodelLabel(filteredData$errorModel[1]),
       y = "cumulative proportion"
     )
+  plotObject <- ospsuite.plots::addWatermark(plotObject = plotObject)
 
   return(invisible(plotObject))
 }
@@ -242,21 +280,26 @@ plotResidualsAsHistogram <- function(filteredData, ...) {
   checkmate::assertDataTable(filteredData, min.rows = 1)
 
   # Create the base plot for residuals vs observed
-  plotObject <- ospsuite.plots::plotHistogram(filteredData,
+  plotObject <- ospsuite.plots::plotHistogram(
+    filteredData,
     mapping = aes(x = resNorm, groupby = isCensored),
     plotAsFrequency = TRUE,
     distribution = "none",
-    geomHistAttributes = list(position = "stack"),
+    geomHistAttributes = list(position = "stack", bins = 30),
     ...
   ) +
-    stat_function(
-      fun = dnorm, args = list(mean = 0, sd = 1),
-      color = "black", linewidth = 1
+    geom_function(
+      data = data.table(mean = 0, sd = 1),
+      mapping = aes(),
+      fun = dnorm,
+      args = list(mean = 0, sd = 1),
+      inherit.aes = FALSE,
+      color = "black",
+      linewidth = 1
     ) +
     geom_vline(xintercept = 0, linewidth = 0.5) +
-    # theme(legend.position = "none") +
     labs(
-      x = getErrormodelLabel(filteredData$errorModel[1]),
+      x = .getErrormodelLabel(filteredData$errorModel[1])
     )
   return(plotObject)
 }
@@ -280,17 +323,28 @@ plotResidualsAsQQ <- function(filteredData, ...) {
     data = filteredData,
     mapping = aes(sample = resNorm, groupby = isCensored)
   ) +
-    geom_abline(slope = 1, intercept = 0, linetype = "dashed")
-  labs(
-    y = getErrormodelLabel(filteredData$errorModel[1])
-  )
+    geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+    labs(
+      y = .getErrormodelLabel(filteredData$errorModel[1])
+    )
+
   return(invisible(plotObject))
 }
 # auxiliaries -------------------
-getErrormodelLabel <- function(errorModel) {
+#' Get Error Model Label
+#'
+#' This function generates a label for normalized residuals based on the error model type.
+#'
+#' @param errorModel A character string specifying the error model type.
+#'
+#' @return A character string containing the label for the error model.
+#' @keywords internal
+#' @noRd
+.getErrormodelLabel <- function(errorModel) {
   return(paste(
     "normalized residual\n",
-    switch(errorModel,
+    switch(
+      errorModel,
       absolute = "(data - predicted) / sigma",
       proportional = "(data - predicted) / (predicted * sigma)",
       log_absolute = "(log(data) - log(predicted)) / sigma"
