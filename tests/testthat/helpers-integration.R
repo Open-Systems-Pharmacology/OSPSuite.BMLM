@@ -338,7 +338,6 @@ createBMLMTestProject <- function(
     )
 
     wb <- openxlsx::loadWorkbook(bmlmConfigFile)
-
     dt <- xlsxReadData(
       wb = wb,
       sheetName = "Prior",
@@ -347,6 +346,17 @@ createBMLMTestProject <- function(
 
     dt <- dt[!(valueMode == 'hyperParameter' & hyperParameter == 'geomean')]
     dt[hyperParameter == 'geosd', maxValue := 4]
+
+    dt[
+      name == 'Lipophilicity',
+      `:=`(
+        distribution = 'norm',
+        p1_type = 'mean',
+        p1_value = 3,
+        p2_type = 'sd',
+        p2_value = 1
+      )
+    ]
 
     xlsxWriteData(wb = wb, dt = dt, sheetName = "Prior")
     openxlsx::saveWorkbook(wb = wb, file = bmlmConfigFile, overwrite = TRUE)

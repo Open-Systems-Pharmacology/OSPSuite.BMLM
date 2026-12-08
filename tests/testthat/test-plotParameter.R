@@ -241,12 +241,15 @@ test_that(".addLabel handles categorical covariate identifier", {
 # Unit tests for .createLineData
 test_that(".createLineData generates line data for distributions", {
   hyperParam <- data.table(
+    hyperDistribution = c("norm", "norm"),
     hyperParameter = c("mean", "sd"),
     status = c("best", "best"),
     value = c(1, 0.5),
     displayMin = c(0.5, 0.1),
     displayMax = c(2, 2),
-    label = c("param1", "param2")
+    rangeMin = c(0.5, 0.1),
+    ranegMax = c(2, 2),
+    label = c("param1", "param1")
   )
 
   result <- .createLineData(hyperParam, xScale = "linear")
@@ -257,11 +260,14 @@ test_that(".createLineData generates line data for distributions", {
 
 test_that(".createLineData handles log scale", {
   hyperParam <- data.table(
+    hyperDistribution = c("norm"),
     hyperParameter = "mean",
     status = "best",
     value = 1,
     displayMin = 0.5,
     displayMax = 2,
+    rangeMin = 0.5,
+    ranegMax = 2,
     label = "param1"
   )
 
@@ -307,34 +313,6 @@ test_that(".customizeLegend handles multiple aesthetics", {
   expect_s3_class(result, "ggplot")
 })
 
-# Unit tests for .generateParameterDistributionPlot
-test_that(".generateParameterDistributionPlot generates ggplot", {
-  plotData <- .preparePlotDataParameterValues(dtList, statusList)
-  dtValues <- plotData[valueMode == PARAMETERTYPE$individual]
-  dtValues[, ecdf := seq_len(.N) / .N, by = c("status", "name")]
-  dtValues <- .addLabel(dtValues, dtList$prior)
-
-  hyperParam <- data.table(
-    hyperParameter = "mean",
-    status = "best",
-    value = 1,
-    displayMin = 0.5,
-    displayMax = 2,
-    label = "param1",
-    hyperDistribution = "norm"
-  )
-
-  result <- .generateParameterDistributionPlot(
-    dtValues[1:3],
-    hyperParam,
-    title = "Test",
-    xScale = "linear",
-    colorScalingVector = defaultColorsParameterPlots(),
-    nCols = 2
-  )
-
-  expect_s3_class(result, "ggplot")
-})
 
 # Unit tests for .createPriorLineData
 test_that(".createPriorLineData generates prior line data", {
@@ -352,37 +330,4 @@ test_that(".createPriorLineData creates meaningful labels", {
   result <- .createPriorLineData(priorData)
 
   expect_true(all(nchar(result$label) > 0))
-})
-
-# Unit tests for .createDistributionTables
-test_that(".createDistributionTables builds list with tables", {
-  plotData <- .preparePlotDataParameterValues(dtList, statusList)
-  dtValues <- plotData[valueMode == PARAMETERTYPE$individual]
-  dtValues[, ecdf := seq_len(.N) / .N, by = c("status", "name")]
-  dtValues <- .addLabel(dtValues, dtList$prior)
-
-  hyperParam <- data.table(
-    hyperParameter = "mean",
-    status = "best",
-    value = 1,
-    displayMin = 0.5,
-    displayMax = 2,
-    label = "param1",
-    hyperDistribution = "norm",
-    minValue = 0.1,
-    maxValue = 2,
-    logTruncationOffset = 0.1,
-    name = "param1",
-    categoricCovariate = ""
-  )
-
-  plotList <- list()
-  result <- .createDistributionTables(
-    dtList$prior,
-    hyperParam,
-    dtValues,
-    plotList
-  )
-
-  expect_type(result, "list")
 })

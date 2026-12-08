@@ -1,3 +1,10 @@
+# - Run with: RUN_INTEGRATION_TESTS=true
+#
+# Skip by default to keep unit test suite fast
+
+skip_if_not(nzchar(Sys.getenv("RUN_INTEGRATION_TESTS")))
+skip_on_cran()
+
 # Setup BMLMOptimization object once for all tests
 testProj <- createBMLMTestProject(
   analysisSubfolderName = "UC5a",
@@ -106,14 +113,14 @@ test_that("checkResidualsAsQQ returns valid plot structure", {
 })
 
 test_that("checkPredictedVsObserved returns valid plot structure", {
-  plotList <- myRun$checkPredictedVsObserved(excludeCensored = TRUE)
+  plotList <- myRun$checkPredictedVsObserved()
 
   expect_type(plotList, "list")
   expect_true(length(plotList) > 0)
 
   vdiffr::expect_doppelganger(
     "predicted_vs_observed",
-    plotList$
+    plotList$Plasma
   )
 })
 

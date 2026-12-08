@@ -583,7 +583,6 @@ plotParameterValuesVsPrior <- function(
     xScale = xScale,
     dtValues = dtValuesSubset
   )
-
   # Create the plot for the current subset
   plotObject <- ggplotWithWatermark(data = dtValuesSubset) +
     geom_point(
