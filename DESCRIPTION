@@ -21,6 +21,7 @@ Imports:
     data.table,
     checkmate,
     tictoc,
+    GGally,
     fs,
     dplyr,
     tidyr

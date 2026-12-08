@@ -399,6 +399,14 @@ messages$messagePredictedTimeRasterMatched <- function() {
   "time raster of predicted is matched to time raster of observed"
 }
 
+messages$messageNoCorrelatedColumnsFound <- function(maxCorrelation, corCut, minPvalue, pValueCut) {
+  paste0(
+    "No correlated columns found in population.\n",
+    "maximal Correlation: ", round(maxCorrelation, 2), " (cut: ", corCut, ")\n",
+    "minimal pValue of Chisquare test: ", signif(minPvalue, 2), " (cut: ", pValueCut, ")"
+  )
+}
+
 # Export Messages ----
 
 messages$messageExportInitialValues <- function() {

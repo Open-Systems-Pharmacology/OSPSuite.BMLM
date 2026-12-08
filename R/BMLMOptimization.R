@@ -591,27 +591,16 @@ BMLMOptimization <- R6::R6Class(
       filterScenarioName = NULL,
       ...
     ) {
-      dtRes <- private$.updatePredictedValues(
-        filterOutputPathId = filterOutputPathId,
-        filterScenarioName = filterScenarioName
-      )
-      if (is.null(dtRes)) {
-        return(invisible(list()))
-      }
-
-      plotList <- plotResidualLoop(
-        dtRes = dtRes,
+      private$.checkResiduals(
         plotFunction = plotPredictedVsObserved,
+        nCols = nCols,
+        excludeCensored = excludeCensored,
+        filterOutputPathId = filterOutputPathId,
+        filterScenarioName = filterScenarioName,
         addRegression = addRegression,
         xyScale = xyScale,
-        nCols = nCols,
-        title = self$runName,
-        excludeCensored = excludeCensored,
         ...
       )
-
-      print(plotList)
-      return(invisible(plotList))
     },
     #' Check Predicted vs Time
     #'
@@ -1261,12 +1250,12 @@ BMLMOptimization <- R6::R6Class(
         return(invisible(list()))
       }
 
-      plotList <- plotResidualLoop(
+      plotList <- .plotResidualLoop(
         dtRes = dtRes,
         plotFunction = plotFunction,
         excludeCensored = excludeCensored,
         nCols = nCols,
-        title = self$runName,
+        titeltxt = self$runName,
         ...
       )
 

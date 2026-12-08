@@ -48,15 +48,16 @@ test_that("checkConvergence returns valid plot object", {
 
   plotList <- myRun$checkPredictedVsTime()
 
-
-
   plotList <- myRun$checkResidualsAsQQ()
 
   expect_type(plotList, "list")
   expect_true(length(plotList) > 0)
 
-  plotList <- myRun$checkPredictedVsObserved()
+  plotList <- myRun$checkPredictedVsObserved(excludeCensored = TRUE)
 
   expect_type(plotList, "list")
   expect_true(length(plotList) > 0)
+
+  # Test plotCorrelations with empty scenario list
+  plotList <- myRun$checkCorrelations()
 })
