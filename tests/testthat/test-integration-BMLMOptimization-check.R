@@ -1,63 +1,190 @@
-test_that("checkConvergence returns valid plot object", {
-  testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC5a",
-    loadData = TRUE,
-    createScenarios = TRUE,
-    configStatus = 2
-  )
-  projectConfiguration <- testProj$projectConfiguration
-  dataObserved <- testProj$dataObserved
-  scenarioList <- testProj$scenarioList
+# Setup BMLMOptimization object once for all tests
+testProj <- createBMLMTestProject(
+  analysisSubfolderName = "UC5a",
+  loadData = TRUE,
+  createScenarios = TRUE,
+  configStatus = 2
+)
 
-  myRun <- BMLMOptimization$new(
-    projectConfiguration = projectConfiguration,
-    runName = 'myRun',
-    scenarioList = scenarioList,
-    dataObserved = dataObserved
-  )
+myRun <- BMLMOptimization$new(
+  projectConfiguration = testProj$projectConfiguration,
+  runName = 'testRun',
+  scenarioList = testProj$scenarioList,
+  dataObserved = testProj$dataObserved
+)
 
-  copyOptimizationResults(myRun$outputDir)
+copyOptimizationResults(myRun$outputDir)
 
-  # Set graphic defaults
-  ggplot2::theme_set(ospsuite.plots::theme_osp())
-  theme_update(legend.position = 'top')
+# Set graphic defaults
+ggplot2::theme_set(ospsuite.plots::theme_osp())
+theme_update(legend.position = 'top')
 
-  # Test checkConvergence
+test_that("checkConvergence returns valid plot structure", {
   plotList <- myRun$checkConvergence()
 
-  # Verify return value structure
   expect_type(plotList, "list")
   expect_named(plotList, "convergence")
   expect_s3_class(plotList$convergence, "ggplot")
 
-  #checkParameterLimits returns valid plot object"
+  vdiffr::expect_doppelganger(
+    "convergence",
+    plotList$convergence
+  )
+})
 
+test_that("checkParameterLimits returns valid plot structure", {
   plotList <- myRun$checkParameterLimits()
 
   expect_type(plotList, "list")
   expect_true(length(plotList) > 0)
 
+  vdiffr::expect_doppelganger(
+    "individual_1",
+    plotList$individual_1
+  )
+})
+
+test_that("checkDistributions returns valid plot structure", {
   plotList <- myRun$checkDistributions()
 
   expect_type(plotList, "list")
   expect_true(length(plotList) > 0)
 
+  vdiffr::expect_doppelganger(
+    "distributions_1",
+    plotList$distributions_1
+  )
+})
+
+test_that("checkBestVsStartParameter returns valid plot structure", {
   plotList <- myRun$checkBestVsStartParameter()
 
+  expect_type(plotList, "list")
+
+  vdiffr::expect_doppelganger(
+    "best_vs_start_0",
+    plotList$best_vs_start_0
+  )
+})
+
+test_that("checkParameterValuesVsPrior returns valid plot structure", {
   plotList <- myRun$checkParameterValuesVsPrior()
 
+  expect_type(plotList, "list")
+
+  if (length(plotList) > 0) {
+    vdiffr::expect_doppelganger(
+      "parameter_values_vs_prior",
+      plotList[[1]]
+    )
+  }
+})
+
+test_that("checkPredictedVsTime returns valid plot structure", {
   plotList <- myRun$checkPredictedVsTime()
 
+  expect_type(plotList, "list")
+
+  if (length(plotList) > 0) {
+    vdiffr::expect_doppelganger(
+      "predicted_vs_time",
+      plotList$Plasma_BMLM_po
+    )
+  }
+})
+
+test_that("checkResidualsAsQQ returns valid plot structure", {
   plotList <- myRun$checkResidualsAsQQ()
 
   expect_type(plotList, "list")
   expect_true(length(plotList) > 0)
 
+  vdiffr::expect_doppelganger(
+    "residuals_qq",
+    plotList$Plasma
+  )
+})
+
+test_that("checkPredictedVsObserved returns valid plot structure", {
   plotList <- myRun$checkPredictedVsObserved(excludeCensored = TRUE)
 
   expect_type(plotList, "list")
   expect_true(length(plotList) > 0)
 
-  # Test plotCorrelations with empty scenario list
-  plotList <- myRun$checkCorrelations()
+  vdiffr::expect_doppelganger(
+    "predicted_vs_observed",
+    plotList$
+  )
+})
+
+test_that("checkCorrelations returns valid plot structure", {
+  plotList <- myRun$checkCorrelations(
+    corCut = 0.5,
+    pValueCut = 0.1
+  )
+
+  expect_type(plotList, "list")
+
+  if ("correlation_fitparameter" %in% names(plotList)) {
+    vdiffr::expect_doppelganger(
+      "correlations",
+      plotList$correlation_fitparameter
+    )
+  }
+})
+
+test_that("getCurrentConfigTable returns valid structure", {
+  configTable <- myRun$getCurrentConfigTable(
+    projectConfiguration = projectConfiguration
+  )
+
+  dt <- fread(file = file.path(myRun$outputDir, 'prior.csv'))
+
+  expect_s3_class(configTable, "data.table")
+  expect_equal(
+    setdiff(names(dt), names(configTable)),
+    c("value", "probability", "id")
+  )
+  expect_equal(nrow(dt), nrow(configTable))
+
+  configTable <- myRun$getCurrentConfigTable(
+    projectConfiguration = projectConfiguration,
+    sheetName = 'IndividualStartValues'
+  )
+
+  dt <- fread(file = file.path(myRun$outputDir, 'startValues.csv'))
+
+  expect_s3_class(configTable, "data.table")
+  expect_equal(
+    setdiff(names(dt), names(configTable)),
+    c("value", "id")
+  )
+  expect_equal(nrow(dt), nrow(configTable))
+
+  expect_error(
+    myRun$getCurrentConfigTable(
+      projectConfiguration = projectConfiguration,
+      sheetName = 'Invalid'
+    ),
+    "should be one of"
+  )
+})
+
+
+test_that("preparePopulationForCorrelationCheck returns valid structure", {
+  testProjPop <- createBMLMTestProject(
+    analysisSubfolderName = "UC5b",
+    loadData = TRUE,
+    createScenarios = TRUE,
+    configStatus = 2
+  )
+
+  result <- preparePopulationForCorrelationCheck(
+    scenarioList = testProjPop$scenarioList,
+    dtMappedPaths = data.table(linkedParameters = character(0))
+  )
+
+  expect_type(result, "list")
+  expect_true("numerics" %in% names(result))
+  expect_true("factors" %in% names(result))
 })

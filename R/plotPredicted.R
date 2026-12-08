@@ -193,7 +193,7 @@ plotPredictedVsObserved <- function(
     comparisonLineVector = getFoldDistanceList(folds = c()),
     xyScale = xyScale,
     groupAesthetics = c(),
-    geomPointAttributes = list(shape = 21, fill = "blue"),
+    geomPointAttributes = list(shape = "circle", fill = "blue"),
     ...
   )
 

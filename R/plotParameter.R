@@ -15,21 +15,31 @@
 #' @export
 #' @family plotting
 plotParameterLimits <-
-  function(dtList,
-           statusList,
-           title,
-           nCols,
-           nRows,
-           colorScalingVector = defaultColorsParameterPlots()) {
+  function(
+    dtList,
+    statusList,
+    title,
+    nCols,
+    nRows,
+    colorScalingVector = defaultColorsParameterPlots()
+  ) {
     # Validate inputs
     checkmate::assertList(dtList, types = "data.table")
-    checkmate::assertList(statusList, types = "list", min.len = 1, names = "named")
+    checkmate::assertList(
+      statusList,
+      types = "list",
+      min.len = 1,
+      names = "named"
+    )
     checkmate::assertNames(names(statusList), subset.of = c("best", "current"))
     checkmate::assertCharacter(title, null.ok = TRUE)
     checkmate::assertCount(nCols, positive = TRUE)
     checkmate::assertCount(nRows, positive = TRUE)
     checkmate::assertVector(colorScalingVector, names = "named")
-    checkmate::assertNames(names(colorScalingVector), permutation.of = c("best", "current", "start"))
+    checkmate::assertNames(
+      names(colorScalingVector),
+      permutation.of = c("best", "current", "start")
+    )
 
     dataList <- .prepareDataForParameterLimits(
       dtList = dtList,
@@ -53,13 +63,19 @@ plotParameterLimits <-
     # limits of individual parameters
     facetToPlotList <- .getFacetToPlotList(
       labelVector = unique(dataList$individuals$label),
-      nCols = nCols, nRows = nRows
+      nCols = nCols,
+      nRows = nRows
     )
 
     for (facetsToPlot in facetToPlotList) {
       # Create the plot using the subset
-      plotObject <- ggplotWithWatermark(dataList$individuals[label %in% facetsToPlot]) +
-        suppressWarnings(geom_point(utils::modifyList(mapping, aes(x = xlabel)))) +
+      plotObject <- ggplotWithWatermark(dataList$individuals[
+        label %in% facetsToPlot
+      ]) +
+        suppressWarnings(geom_point(utils::modifyList(
+          mapping,
+          aes(x = xlabel)
+        ))) +
         facet_wrap(vars(label), ncol = nCols, scales = "free_y")
 
       plotObject <- .adjustLimitsPlot(
@@ -92,23 +108,33 @@ plotParameterLimits <-
 #' @return Returns an invisible NULL after printing the plots.
 #' @export
 #' @family plotting
-plotDistributions <- function(dtList,
-                              statusList,
-                              nCols = 2,
-                              nRows = 3,
-                              xScale = unlist(SCALING),
-                              title = NULL,
-                              parameterFilter = NULL,
-                              zoomOnData = FALSE,
-                              colorScalingVector = defaultColorsParameterPlots()) {
+plotDistributions <- function(
+  dtList,
+  statusList,
+  nCols = 2,
+  nRows = 3,
+  xScale = unlist(SCALING),
+  title = NULL,
+  parameterFilter = NULL,
+  zoomOnData = FALSE,
+  colorScalingVector = defaultColorsParameterPlots()
+) {
   # Validate inputs
   checkmate::assertList(dtList, types = "data.table")
-  checkmate::assertList(statusList, types = "list", min.len = 1, names = "named")
+  checkmate::assertList(
+    statusList,
+    types = "list",
+    min.len = 1,
+    names = "named"
+  )
   checkmate::assertNames(names(statusList), subset.of = c("best", "current"))
   checkmate::assertCount(nCols, positive = TRUE)
   checkmate::assertCount(nRows, positive = TRUE)
   checkmate::assertVector(colorScalingVector, names = "named")
-  checkmate::assertNames(names(colorScalingVector), permutation.of = c("best", "current", "start"))
+  checkmate::assertNames(
+    names(colorScalingVector),
+    permutation.of = c("best", "current", "start")
+  )
   checkmate::assertCharacter(title, null.ok = TRUE)
   checkmate::assertCharacter(parameterFilter, null.ok = TRUE)
   checkmate::assertLogical(zoomOnData, len = 1)
@@ -142,13 +168,26 @@ plotDistributions <- function(dtList,
     dtStartValues = dtValues,
     identifier = c("name", "categoricCovariate", "status"),
     colsToKeep = c(
-      "hyperParameter", "hyperDistribution", "logTruncationOffset",
-      "value", "minValue", "maxValue", "displayMin", "displayMax",
-      "rangeMin", "rangeMax", "scaling", "label"
+      "hyperParameter",
+      "hyperDistribution",
+      "logTruncationOffset",
+      "value",
+      "minValue",
+      "maxValue",
+      "displayMin",
+      "displayMax",
+      "rangeMin",
+      "rangeMax",
+      "scaling",
+      "label"
     )
   )
 
-  facetsToPlotList <- .getFacetToPlotList(dtValues$label, nCols = nCols, nRows = nRows)
+  facetsToPlotList <- .getFacetToPlotList(
+    dtValues$label,
+    nCols = nCols,
+    nRows = nRows
+  )
 
   plotList <- list()
   for (facetsToPlot in facetsToPlotList) {
@@ -172,7 +211,6 @@ plotDistributions <- function(dtList,
     plotList = plotList
   )
 
-
   return(invisible(plotList))
 }
 #' Plot Best Values vs Start Values
@@ -191,37 +229,52 @@ plotDistributions <- function(dtList,
 #' @return An invisible list of ggplot objects visualizing the best values vs start values.
 #' @export
 #' @family plotting
-plotBestVsStartParameter <- function(dtList,
-                                     statusList,
-                                     nCols = 2,
-                                     nRows = 3,
-                                     xyScale = unlist(SCALING),
-                                     parameterFilter = NULL,
-                                     title = NULL,
-                                     ...) {
+plotBestVsStartParameter <- function(
+  dtList,
+  statusList,
+  nCols = 2,
+  nRows = 3,
+  xyScale = unlist(SCALING),
+  parameterFilter = NULL,
+  title = NULL,
+  ...
+) {
   # Validate inputs
   checkmate::assertList(dtList, types = "data.table")
-  checkmate::assertList(statusList, types = "list", min.len = 1, names = "named")
+  checkmate::assertList(
+    statusList,
+    types = "list",
+    min.len = 1,
+    names = "named"
+  )
   checkmate::assertNames(names(statusList), subset.of = c("best", "current"))
   checkmate::assertCharacter(title, null.ok = TRUE)
   checkmate::assertCount(nCols, positive = TRUE)
   checkmate::assertCount(nRows, positive = TRUE)
   xyScale <- tolower(match.arg(xyScale))
 
-
   if (nrow(dtList$startValues) == 0) {
     stop(messages$errorNoDistributedParameters())
   }
 
   # Prepare data
-  plotData <- .preparePlotDataParameterValues(dtList = dtList, statusList = statusList)
+  plotData <- .preparePlotDataParameterValues(
+    dtList = dtList,
+    statusList = statusList
+  )
   plotData <- plotData[valueMode == PARAMETERTYPE$individual]
   plotData <- .addLabel(
-    plotData = plotData, dtPrior = dtList$prior,
-    unitSep = " ", identifier = "name"
+    plotData = plotData,
+    dtPrior = dtList$prior,
+    unitSep = " ",
+    identifier = "name"
   )
 
-  facetsToPlotList <- .getFacetToPlotList(plotData$label, nCols = nCols, nRows = nRows)
+  facetsToPlotList <- .getFacetToPlotList(
+    plotData$label,
+    nCols = nCols,
+    nRows = nRows
+  )
 
   # build a data table to plot line of identity (use this approach instaed of geom_abline
   # to generate squareplots)
@@ -248,7 +301,11 @@ plotBestVsStartParameter <- function(dtList,
       ) +
       theme(aspect.ratio = 1)
 
-    plotList[[paste("best_vs_start", length(plotList), sep = "_")]] <- plotObject
+    plotList[[paste(
+      "best_vs_start",
+      length(plotList),
+      sep = "_"
+    )]] <- plotObject
   }
 
   return(invisible(plotList))
@@ -267,20 +324,29 @@ plotBestVsStartParameter <- function(dtList,
 #' @return An invisible ggplot object visualizing the parameter values vs prior.
 #' @export
 #' @family plotting
-plotParameterValuesVsPrior <- function(dtList,
-                                       statusList,
-                                       xScale = unlist(SCALING),
-                                       title = NULL,
-                                       colorScalingVector = defaultColorsParameterPlots()) {
+plotParameterValuesVsPrior <- function(
+  dtList,
+  statusList,
+  xScale = unlist(SCALING),
+  title = NULL,
+  colorScalingVector = defaultColorsParameterPlots()
+) {
   # Validate inputs
   checkmate::assertList(dtList, types = "data.table")
-  checkmate::assertList(statusList, types = "list", min.len = 1, names = "named")
+  checkmate::assertList(
+    statusList,
+    types = "list",
+    min.len = 1,
+    names = "named"
+  )
   checkmate::assertNames(names(statusList), subset.of = c("best", "current"))
   checkmate::assertVector(colorScalingVector, names = "named")
-  checkmate::assertNames(names(colorScalingVector), permutation.of = c("best", "current", "start"))
+  checkmate::assertNames(
+    names(colorScalingVector),
+    permutation.of = c("best", "current", "start")
+  )
   checkmate::assertCharacter(title, null.ok = TRUE)
   xScale <- tolower(match.arg(xScale))
-
   dtPrior <- dtList$prior[distribution != "flat"]
   if (nrow(dtPrior) == 0) {
     stop(messages$errorNoParametersWithPrior())
@@ -298,7 +364,8 @@ plotParameterValuesVsPrior <- function(dtList,
     ggplotWithWatermark() +
     geom_line(data = functionLines, aes(x = x, y = y)) +
     geom_vline(
-      data = merge(plotData,
+      data = merge(
+        plotData,
         unique(functionLines[, c("id", "label")]),
         by = "id"
       ),
@@ -326,7 +393,6 @@ plotParameterValuesVsPrior <- function(dtList,
     plotObject <- plotObject + scale_x_log10()
   }
 
-
   return(invisible(plotObject))
 }
 
@@ -341,8 +407,7 @@ plotParameterValuesVsPrior <- function(dtList,
 #' @return A list containing processed data for individuals and globals.
 #' @keywords internal
 #' @noRd
-.prepareDataForParameterLimits <- function(dtList,
-                                           statusList) {
+.prepareDataForParameterLimits <- function(dtList, statusList) {
   plotData <- .preparePlotDataParameterValues(
     dtList = dtList,
     statusList = statusList
@@ -350,17 +415,33 @@ plotParameterValuesVsPrior <- function(dtList,
   # label for xlabel (!plot will displayed with coord_flip)
   plotData[, xlabel := ""]
   plotData[valueMode == PARAMETERTYPE$individual, xlabel := individualId]
-  plotData[valueMode == PARAMETERTYPE$hyperParameter, xlabel := hyperParameter, by = .I]
+  plotData[
+    valueMode == PARAMETERTYPE$hyperParameter,
+    xlabel := hyperParameter,
+    by = .I
+  ]
 
-  plotData$xlabel <- factor(plotData$xlabel, levels = unique(plotData$xlabel), ordered = TRUE)
+  plotData$xlabel <- factor(
+    plotData$xlabel,
+    levels = unique(plotData$xlabel),
+    ordered = TRUE
+  )
 
   plotData <- .reshapePlotDataParameterValues(plotData)
-  plotData <- .addLabel(plotData = plotData, dtPrior = dtList$prior, unitSep = NULL, identifier = "name")
-
+  plotData <- .addLabel(
+    plotData = plotData,
+    dtPrior = dtList$prior,
+    unitSep = NULL,
+    identifier = "name"
+  )
 
   return(list(
-    individuals = plotData[!(valueMode %in% c(PARAMETERTYPE$global, PARAMETERTYPE$outputError))],
-    globals = plotData[(valueMode %in% c(PARAMETERTYPE$global, PARAMETERTYPE$outputError))]
+    individuals = plotData[
+      !(valueMode %in% c(PARAMETERTYPE$global, PARAMETERTYPE$outputError))
+    ],
+    globals = plotData[
+      (valueMode %in% c(PARAMETERTYPE$global, PARAMETERTYPE$outputError))
+    ]
   ))
 }
 #' Adjust Limits for a ggplot Object
@@ -413,7 +494,13 @@ plotParameterValuesVsPrior <- function(dtList,
 #' @return A data.table containing prepared data for distribution plots.
 #' @keywords internal
 #' @noRd
-.prepareDataForDistributionPlot <- function(dtList, statusList, parameterFilter, zoomOnData, xScale) {
+.prepareDataForDistributionPlot <- function(
+  dtList,
+  statusList,
+  parameterFilter,
+  zoomOnData,
+  xScale
+) {
   plotData <- .preparePlotDataParameterValues(
     dtList = dtList,
     statusList = statusList
@@ -421,14 +508,18 @@ plotParameterValuesVsPrior <- function(dtList,
   plotData <- .reshapePlotDataParameterValues(plotData)
   plotData <- .addLabel(plotData = plotData, dtPrior = dtList$prior)
 
-
   # Filter parameters based on parameterFilter
   if (!is.null(parameterFilter) && length(parameterFilter) > 0) {
     plotData <- plotData[name %in% parameterFilter]
   }
 
   # Add rangeLimits
-  rangeLimits <- unique(dtList$startValues[, c("name", "categoricCovariate", "minValue", "maxValue")]) %>%
+  rangeLimits <- unique(dtList$startValues[, c(
+    "name",
+    "categoricCovariate",
+    "minValue",
+    "maxValue"
+  )]) %>%
     setnames(old = c("minValue", "maxValue"), new = c("rangeMin", "rangeMax"))
   if (any(duplicated(rangeLimits[, c("name", "categoricCovariate")]))) {
     stop(messages$errorMinMaxValuesMustBeUnique())
@@ -436,13 +527,15 @@ plotParameterValuesVsPrior <- function(dtList,
   plotData <- plotData %>%
     merge(rangeLimits, by = c("name", "categoricCovariate"))
 
-
   if (zoomOnData) {
     # Adjust displayMin and displayMax based on statusValue
-    plotData[, `:=`(
-      displayMin = 0.9 * min(statusValue, na.rm = TRUE),
-      displayMax = 1.1 * max(statusValue, na.rm = TRUE)
-    ), by = label]
+    plotData[,
+      `:=`(
+        displayMin = 0.9 * min(statusValue, na.rm = TRUE),
+        displayMax = 1.1 * max(statusValue, na.rm = TRUE)
+      ),
+      by = label
+    ]
   } else {
     plotData[, `:=`(
       displayMin = rangeMin,
@@ -452,7 +545,9 @@ plotParameterValuesVsPrior <- function(dtList,
 
   if (xScale == SCALING$log) {
     if (any(plotData$displayMin <= 0) || any(plotData$displayMax <= 0)) {
-      skippedParameters <- unique(plotData[displayMin <= 0 | displayMax <= 0]$name)
+      skippedParameters <- unique(
+        plotData[displayMin <= 0 | displayMax <= 0]$name
+      )
       plotData <- plotData[displayMin > 0 & displayMax > 0, ]
       warning(messages$warningSkippingParametersForLogScale(skippedParameters))
       if (nrow(plotData) == 0) stop(messages$errorNoParametersForLogScale())
@@ -475,8 +570,14 @@ plotParameterValuesVsPrior <- function(dtList,
 #' @return A ggplot object representing the parameter distribution.
 #' @keywords internal
 #' @noRd
-.generateParameterDistributionPlot <- function(dtValuesSubset, hyperParameterSubset,
-                                               title, xScale, colorScalingVector, nCols) {
+.generateParameterDistributionPlot <- function(
+  dtValuesSubset,
+  hyperParameterSubset,
+  title,
+  xScale,
+  colorScalingVector,
+  nCols
+) {
   lineData <- .createLineData(
     hyperParameter = hyperParameterSubset,
     xScale = xScale,
@@ -485,7 +586,9 @@ plotParameterValuesVsPrior <- function(dtList,
 
   # Create the plot for the current subset
   plotObject <- ggplotWithWatermark(data = dtValuesSubset) +
-    geom_point(mapping = aes(x = statusValue, y = ecdf, fill = status, shape = status)) +
+    geom_point(
+      mapping = aes(x = statusValue, y = ecdf, fill = status, shape = status)
+    ) +
     labs(
       x = "parameter values",
       y = "cumulative proportion",
@@ -497,7 +600,11 @@ plotParameterValuesVsPrior <- function(dtList,
   }
 
   plotObject <- plotObject +
-    geom_line(data = lineData, aes(x = x, y = value, color = status, linetype = status), linewidth = 1) +
+    geom_line(
+      data = lineData,
+      aes(x = x, y = value, color = status, linetype = status),
+      linewidth = 1
+    ) +
     facet_wrap(vars(label), scales = "free_x", ncol = nCols)
 
   plotObject <- .customizeLegend(plotObject, colorScalingVector)
@@ -520,21 +627,28 @@ plotParameterValuesVsPrior <- function(dtList,
 
   for (dtHyperPar in split(hyperParameter, by = c("label", "status"))) {
     x <- if (xScale == SCALING$log) {
-      exp(seq(log(dtHyperPar$displayMin[1]),
+      exp(seq(
+        log(dtHyperPar$displayMin[1]),
         log(dtHyperPar$displayMax[1]),
         length.out = 100
       ))
     } else {
-      seq(dtHyperPar$displayMin[1],
-        dtHyperPar$displayMax[1],
-        length.out = 100
-      )
+      seq(dtHyperPar$displayMin[1], dtHyperPar$displayMax[1], length.out = 100)
     }
 
-    argList <- stats::setNames(as.numeric(dtHyperPar[["value"]]), as.character(dtHyperPar[["hyperParameter"]]))
-    y <- do.call(paste0("p", dtHyperPar$hyperDistribution[1]), args = c(list(q = x), argList))
+    argList <- stats::setNames(
+      as.numeric(dtHyperPar[["value"]]),
+      as.character(dtHyperPar[["hyperParameter"]])
+    )
+    y <- do.call(
+      paste0("p", dtHyperPar$hyperDistribution[1]),
+      args = c(list(q = x), argList)
+    )
     # Renormalizationf or truncation
-    ylimits <- do.call(paste0("p", dtHyperPar$hyperDistribution[1]), args = c(list(q = c(dtHyperPar$rangeMin, dtHyperPar$rangeMax)), argList))
+    ylimits <- do.call(
+      paste0("p", dtHyperPar$hyperDistribution[1]),
+      args = c(list(q = c(dtHyperPar$rangeMin, dtHyperPar$rangeMax)), argList)
+    )
     y <- (y - ylimits[1]) / diff(range(ylimits))
 
     lineData <- rbind(
@@ -562,57 +676,91 @@ plotParameterValuesVsPrior <- function(dtList,
 #' @return A list of distribution tables.
 #' @keywords internal
 #' @noRd
-.createDistributionTables <- function(dtPrior, hyperParameter, dtValues, plotList) {
+.createDistributionTables <- function(
+  dtPrior,
+  hyperParameter,
+  dtValues,
+  plotList
+) {
   dtPrior <- copy(dtPrior)
-  dtPrior[, priorDescription :=
-    trimws(paste(
+  dtPrior[,
+    priorDescription := trimws(paste(
       distribution,
-      ifelse(distribution == "flat", "",
+      ifelse(
+        distribution == "flat",
+        "",
         paste0(
           "(",
           ifelse(is.na(p1_type), "", paste0(p1_type, ": ", p1_value)),
           ifelse(is.na(p2_type), "", paste0(" ", p2_type, ": ", p2_value)),
-          ifelse(is.na(p3_type), "", paste0(" ", p3_type, ": ", p3_value)), ")"
+          ifelse(is.na(p3_type), "", paste0(" ", p3_type, ": ", p3_value)),
+          ")"
         )
       )
-    ))]
+    ))
+  ]
 
   hyperParameter <- hyperParameter %>%
-    merge(dtPrior[, c("name", "hyperParameter", "categoricCovariate", "priorDescription")],
+    merge(
+      dtPrior[, c(
+        "name",
+        "hyperParameter",
+        "categoricCovariate",
+        "priorDescription"
+      )],
       by = c("name", "hyperParameter", "categoricCovariate")
     )
 
   for (dtHyper in split(hyperParameter, by = "label")) {
-    tmpHyper <- dcast(dtHyper[, c("hyperParameter", "status", "value", "minValue", "maxValue", "priorDescription")],
+    tmpHyper <- dcast(
+      dtHyper[, c(
+        "hyperParameter",
+        "status",
+        "value",
+        "minValue",
+        "maxValue",
+        "priorDescription"
+      )],
       ... ~ status,
       value.var = "value"
     )
 
-    tmpLog <- rbind(stats::setNames(lapply(unique(dtHyper$status), function(testStatus) {
-      .getLikelihoodForIndividualGroup(
-        copy(dtValues)[label == dtHyper$label[1] &
-          status == testStatus] %>%
-          setnames("statusValue", "value"),
-        dtHyper[status == testStatus]
-      )
-    }), unique(dtHyper$status))) %>%
+    tmpLog <- rbind(stats::setNames(
+      lapply(unique(dtHyper$status), function(testStatus) {
+        .getLikelihoodForIndividualGroup(
+          copy(dtValues)[
+            label == dtHyper$label[1] &
+              status == testStatus
+          ] %>%
+            setnames("statusValue", "value"),
+          dtHyper[status == testStatus]
+        )
+      }),
+      unique(dtHyper$status)
+    )) %>%
       as.data.table()
     tmpLog[, hyperParameter := "loglikelihood"]
 
     dtHyper[, truncationOffset := 1 - exp(logTruncationOffset)]
-    tmpTrunc <- dcast(dtHyper[, c("truncationOffset", "status", "rangeMin", "rangeMax")] %>% unique(),
+    tmpTrunc <- dcast(
+      dtHyper[, c("truncationOffset", "status", "rangeMin", "rangeMax")] %>%
+        unique(),
       ... ~ status,
       value.var = "truncationOffset"
     )
-    tmpTrunc[, hyperParameter := paste0("likelihood outside range (", rangeMin, "-", rangeMax, ")")]
+    tmpTrunc[,
+      hyperParameter := paste0(
+        "likelihood outside range (",
+        rangeMin,
+        "-",
+        rangeMax,
+        ")"
+      )
+    ]
     tmpTrunc[, rangeMin := NULL]
     tmpTrunc[, rangeMax := NULL]
 
-    tmp <- rbind(tmpHyper,
-      tmpLog,
-      tmpTrunc,
-      fill = TRUE
-    ) %>%
+    tmp <- rbind(tmpHyper, tmpLog, tmpTrunc, fill = TRUE) %>%
       setnames("hyperParameter", ".")
     print(knitr::kable(tmp, caption = dtHyper$label[1]))
 
@@ -631,11 +779,13 @@ plotParameterValuesVsPrior <- function(dtList,
 #' @keywords internal
 #' @noRd
 .createPriorLineData <- function(dtPrior) {
-  dtPrior[, label := paste(
-    name,
-    categoricCovariate,
-    ifelse(valueMode == PARAMETERTYPE$hyperParameter, hyperParameter, "")
-  )]
+  dtPrior[,
+    label := paste(
+      name,
+      categoricCovariate,
+      ifelse(valueMode == PARAMETERTYPE$hyperParameter, hyperParameter, "")
+    )
+  ]
 
   functionLines <- data.table()
   for (priorRow in split(dtPrior, by = "id")) {
@@ -645,7 +795,11 @@ plotParameterValuesVsPrior <- function(dtList,
     paramValues <-
       priorRow[, grep("_value$", names(priorRow), value = TRUE), with = FALSE] # Get all value columns
     if (priorRow$scaling == SCALING$log) {
-      xValues <- exp(seq(log(priorRow$minValue), log(priorRow$maxValue), length.out = 100))
+      xValues <- exp(seq(
+        log(priorRow$minValue),
+        log(priorRow$maxValue),
+        length.out = 100
+      ))
     } else {
       xValues <- seq(priorRow$minValue, priorRow$maxValue, length.out = 100)
     }
@@ -657,7 +811,12 @@ plotParameterValuesVsPrior <- function(dtList,
       type = "D",
       log = FALSE
     )
-    functionLines <- data.table(x = xValues, y = yValues, id = priorRow$id, label = priorRow$label)
+    functionLines <- data.table(
+      x = xValues,
+      y = yValues,
+      id = priorRow$id,
+      label = priorRow$label
+    )
   }
   return(functionLines)
 }
@@ -672,8 +831,11 @@ plotParameterValuesVsPrior <- function(dtList,
 #' @return A ggplot object with a customized legend.
 #' @keywords internal
 #' @noRd
-.customizeLegend <- function(plotObject, colorScalingVector,
-                             aesthetics = c("color", "fill", "shape", "linetype")) {
+.customizeLegend <- function(
+  plotObject,
+  colorScalingVector,
+  aesthetics = c("color", "fill", "shape", "linetype")
+) {
   legendTitleShape <- "Individual Values"
   legendTitleLine <- "Distribution"
 
@@ -748,9 +910,9 @@ plotParameterValuesVsPrior <- function(dtList,
 #' @export
 #' @family plotting
 defaultColorsParameterPlots <- function() {
-  return(getOption("ospsuite.BMLM.defaultColors",
-    default =
-      c(current = "darkgreen", start = "lightblue", best = "orange")
+  return(getOption(
+    "ospsuite.BMLM.defaultColors",
+    default = c(current = "darkgreen", start = "lightblue", best = "orange")
   ))
 }
 #' Get Facet to Plot List
@@ -798,9 +960,15 @@ defaultColorsParameterPlots <- function() {
 .preparePlotDataParameterValues <- function(dtList, statusList) {
   # startValue
   columnsToSelect <- c(
-    "id", "name", "categoricCovariate",
-    "startValue", "minValue", "maxValue", "scaling",
-    "valueMode", "hyperParameter",
+    "id",
+    "name",
+    "categoricCovariate",
+    "startValue",
+    "minValue",
+    "maxValue",
+    "scaling",
+    "valueMode",
+    "hyperParameter",
     "individualId"
   )
   plotData <-
@@ -821,14 +989,13 @@ defaultColorsParameterPlots <- function() {
   plotData <- copy(plotData)
 
   # set param for start
-  plotData[
-    , startParam :=
-      .scaleWithinBounds(
-        value = startValue,
-        minValue = minValue,
-        maxValue = maxValue,
-        scaling = tolower(scaling)
-      ),
+  plotData[,
+    startParam := .scaleWithinBounds(
+      value = startValue,
+      minValue = minValue,
+      maxValue = maxValue,
+      scaling = tolower(scaling)
+    ),
     .I
   ]
 
@@ -843,19 +1010,25 @@ defaultColorsParameterPlots <- function() {
       plotData[, param := status$params[id]]
 
       # Use a dynamic column name based on the status
-      plotData[, paste0(statusName, "Value") := unscaleParamToValue(
-        param = param,
-        minValue = minValue,
-        maxValue = maxValue,
-        scaling = tolower(scaling)
-      ), .I]
+      plotData[,
+        paste0(statusName, "Value") := unscaleParamToValue(
+          param = param,
+          minValue = minValue,
+          maxValue = maxValue,
+          scaling = tolower(scaling)
+        ),
+        .I
+      ]
 
-      plotData[, paste0(statusName, "Param") := .scaleWithinBounds(
-        value = get(paste0(statusName, "Value")),
-        minValue = minValue,
-        maxValue = maxValue,
-        scaling = tolower(scaling)
-      ), .I]
+      plotData[,
+        paste0(statusName, "Param") := .scaleWithinBounds(
+          value = get(paste0(statusName, "Value")),
+          minValue = minValue,
+          maxValue = maxValue,
+          scaling = tolower(scaling)
+        ),
+        .I
+      ]
     }
   }
 
@@ -875,12 +1048,17 @@ defaultColorsParameterPlots <- function() {
   # reshapes the plot data for visualization by melting the data.table.
   plotData[, param := NULL]
   # Assuming plotData is already a data.table
-  plotData <- melt(plotData,
+  plotData <- melt(
+    plotData,
     measure.vars = intersect(
       names(plotData),
       c(
-        "startValue", "currentValue", "bestValue",
-        "startParam", "currentParam", "bestParam"
+        "startValue",
+        "currentValue",
+        "bestValue",
+        "startParam",
+        "currentParam",
+        "bestParam"
       )
     ),
     variable.name = "status",
@@ -888,7 +1066,9 @@ defaultColorsParameterPlots <- function() {
   )
 
   # Create the 'type' column and modify the 'status' column
-  plotData[, type := ifelse(grepl("Param", status), "statusParam", "statusValue")]
+  plotData[,
+    type := ifelse(grepl("Param", status), "statusParam", "statusValue")
+  ]
   plotData[, status := gsub("Value", "", gsub("Param", "", status))]
 
   # Reshape the data to wide format
@@ -910,19 +1090,34 @@ defaultColorsParameterPlots <- function() {
 #' @return A data.table with labels added for each parameter.
 #' @keywords internal
 #' @noRd
-.addLabel <- function(plotData, dtPrior, unitSep = " ", identifier = c("name", "categoricCovariate")) {
-  plotData <- merge(plotData,
+.addLabel <- function(
+  plotData,
+  dtPrior,
+  unitSep = " ",
+  identifier = c("name", "categoricCovariate")
+) {
+  plotData <- merge(
+    plotData,
     dtPrior[, c(..identifier, "unit")] %>%
       unique(),
     by = identifier
   )
 
-  plotData[, label := ifelse(is.na(unit) | is.null(unitSep), name, paste0(name, unitSep, "[", unit, "]"))]
+  plotData[,
+    label := ifelse(
+      is.na(unit) | is.null(unitSep),
+      name,
+      paste0(name, unitSep, "[", unit, "]")
+    )
+  ]
   if ("categoricCovariate" %in% identifier) {
-    plotData[, label := ifelse(is.na(categoricCovariate) | categoricCovariate == "",
-      label,
-      paste0(label, " (", categoricCovariate, ")")
-    )]
+    plotData[,
+      label := ifelse(
+        is.na(categoricCovariate) | categoricCovariate == "",
+        label,
+        paste0(label, " (", categoricCovariate, ")")
+      )
+    ]
   }
 
   return(plotData)

@@ -1333,6 +1333,8 @@ BMLMOptimization <- R6::R6Class(
       }
       dtRes <- .updateModelError(dtPrior = private$dtList$prior, dtRes = dtRes)
 
+      dtRes[is.na(lloq), lloq := lowerBound]
+
       dtRes[, isCensored := !is.na(lloq) & lloq > yValues]
 
       # Apply the function to calculate likelihood
