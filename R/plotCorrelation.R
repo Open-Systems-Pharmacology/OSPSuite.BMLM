@@ -330,7 +330,7 @@ plotCorrelations <- function(
 
   plotObject <- ospsuite.plots::plotBoxWhisker(
     data = data,
-    mapping = aes(y = .data[["y_var"]], x = .data[["x_var"]])
+    mapping = aes(y = y_var, x = x_var)
   ) +
     geom_jitter(fill = "black", na.rm = TRUE) +
     labs(y = label, x = popCol, title = paste("pValue:", signif(pValue, 2))) +

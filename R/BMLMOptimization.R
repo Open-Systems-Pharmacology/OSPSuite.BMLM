@@ -21,6 +21,10 @@ BMLMOptimization <- R6::R6Class(
     #' @field status Status of the optimization run.
     status = function() {
       return(private$.status)
+    },
+    #' @field dtList Data list containing prior, start values, and mapped paths.
+    dtList = function() {
+      return(private$.dtList)
     }
   ),
   # public---------------
@@ -121,7 +125,7 @@ BMLMOptimization <- R6::R6Class(
           dtList[[iList]][is.na(categoricCovariate), categoricCovariate := ""]
         }
       }
-      private$dtList <- dtList
+      private$.dtList <- dtList
     },
     #' Clean up the status of the optimization run
     #'
@@ -269,7 +273,7 @@ BMLMOptimization <- R6::R6Class(
       checkmate::assertCharacter(individualId, len = 1)
       checkmate::assertNames(
         individualId,
-        subset.of = unique(private$dtList$data$individualId)
+        subset.of = unique(private$.dtList$data$individualId)
       )
 
       statusList <- private$.loadOptimStatusList(statusTypes = "best")
@@ -277,8 +281,8 @@ BMLMOptimization <- R6::R6Class(
         message(messages$messageExportInitialValues())
         scalingMethod <- SCALINGMETHOD$hardBounds
         params <- .getParams(
-          dtPrior = private$dtList$prior,
-          dtStartValues = private$dtList$startValues,
+          dtPrior = private$.dtList$prior,
+          dtStartValues = private$.dtList$startValues,
           optimizationGroup = "both",
           scalingMethod = scalingMethod
         )
@@ -286,8 +290,8 @@ BMLMOptimization <- R6::R6Class(
         params <- statusList$best$params
         scalingMethod <- statusList$best$scalingMethod
       }
-      private$dtList <- .setParameterToTables(
-        dtList = private$dtList,
+      private$.dtList <- .setParameterToTables(
+        dtList = private$.dtList,
         params = params,
         scalingMethod = scalingMethod
       )
@@ -295,7 +299,7 @@ BMLMOptimization <- R6::R6Class(
       exportIndividualResultsToPkml(
         projectConfiguration = projectConfiguration,
         scenarioList = private$scenarioList,
-        dtList = private$dtList,
+        dtList = private$.dtList,
         individualId = individualId
       )
 
@@ -316,15 +320,15 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- .setParameterToTables(
-        dtList = private$dtList,
+      private$.dtList <- .setParameterToTables(
+        dtList = private$.dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
       )
 
       exportOptimizedPopulation(
         projectConfiguration = projectConfiguration,
-        dtList = private$dtList,
+        dtList = private$.dtList,
         scenarioList = private$scenarioList,
         runName = self$runName,
         addAsNewScenarios = addAsNewScenarios,
@@ -341,8 +345,8 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- .setParameterToTables(
-        dtList = private$dtList,
+      private$.dtList <- .setParameterToTables(
+        dtList = private$.dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
       )
@@ -350,7 +354,7 @@ BMLMOptimization <- R6::R6Class(
       exportIndividualValuesToConfigTable(
         projectConfiguration = projectConfiguration,
         scenarioList = private$scenarioList,
-        dtList = private$dtList
+        dtList = private$.dtList
       )
     },
     #' This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.
@@ -368,15 +372,15 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- .setParameterToTables(
-        dtList = private$dtList,
+      private$.dtList <- .setParameterToTables(
+        dtList = private$.dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
       )
 
       exportModelParametersToConfigTables(
         projectConfiguration = projectConfiguration,
-        dtList = private$dtList,
+        dtList = private$.dtList,
         sheetName = ifelse(is.null(sheetName), self$runName, sheetName),
         overwrite = overwrite
       )
@@ -398,15 +402,15 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- .setParameterToTables(
-        dtList = private$dtList,
+      private$.dtList <- .setParameterToTables(
+        dtList = private$.dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
       )
 
       exportHyperParametersToConfigTables(
         projectConfiguration = projectConfiguration,
-        dtList = private$dtList,
+        dtList = private$.dtList,
         runName = self$runName,
         overwrite = overwrite
       )
@@ -422,15 +426,15 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- .setParameterToTables(
-        dtList = private$dtList,
+      private$.dtList <- .setParameterToTables(
+        dtList = private$.dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
       )
 
       saveFinalValuesToTables(
         projectConfiguration = projectConfiguration,
-        dtList = private$dtList
+        dtList = private$.dtList
       )
     },
     #' This function retrieves the configuration table from the specified sheet in the Excel workbook and add the finalValues
@@ -448,15 +452,15 @@ BMLMOptimization <- R6::R6Class(
         return(invisible())
       }
 
-      private$dtList <- .setParameterToTables(
-        dtList = private$dtList,
+      private$.dtList <- .setParameterToTables(
+        dtList = private$.dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
       )
 
       dt <- getCurrentConfigTable(
         projectConfiguration = projectConfiguration,
-        dtList = private$dtList,
+        dtList = private$.dtList,
         sheetName = sheetName
       )
 
@@ -666,7 +670,7 @@ BMLMOptimization <- R6::R6Class(
       }
 
       plotList <- plotCorrelations(
-        dtList = private$dtList,
+        dtList = private$.dtList,
         statusList = statusList,
         title = self$runName,
         statusToShow = statusToShow,
@@ -701,7 +705,7 @@ BMLMOptimization <- R6::R6Class(
       }
 
       plotObject <- plotParameterValuesVsPrior(
-        dtList = private$dtList[c("prior", "startValues")],
+        dtList = private$.dtList[c("prior", "startValues")],
         statusList,
         xScale = xScale,
         title = self$runName,
@@ -733,7 +737,7 @@ BMLMOptimization <- R6::R6Class(
       }
 
       plotObject <- plotBestVsStartParameter(
-        dtList = private$dtList[c("prior", "startValues")],
+        dtList = private$.dtList[c("prior", "startValues")],
         statusList,
         title = self$runName,
         nCols = nCols,
@@ -761,7 +765,7 @@ BMLMOptimization <- R6::R6Class(
       }
 
       plotList <- plotParameterLimits(
-        dtList = private$dtList[c("prior", "startValues")],
+        dtList = private$.dtList[c("prior", "startValues")],
         statusList = statusList,
         title = self$runName,
         nCols = nCols,
@@ -796,7 +800,7 @@ BMLMOptimization <- R6::R6Class(
       }
 
       plotList <- plotDistributions(
-        dtList = private$dtList[c("prior", "startValues")],
+        dtList = private$.dtList[c("prior", "startValues")],
         statusList = statusList,
         nCols = nCols,
         nRows = nRows,
@@ -882,7 +886,7 @@ BMLMOptimization <- R6::R6Class(
     evaluateInitialValues = function() {
       private$.withLogPath({
         .evaluateInitialValues(
-          dtList = private$dtList,
+          dtList = private$.dtList,
           outputDir = self$outputDir,
           scenarioList = private$scenarioList
         )
@@ -971,7 +975,7 @@ BMLMOptimization <- R6::R6Class(
   ),
   # private-----------------
   private = list(
-    dtList = NULL,
+    .dtList = NULL,
     scenarioList = NULL,
     .status = NULL,
     .runName = NULL,
@@ -1055,11 +1059,11 @@ BMLMOptimization <- R6::R6Class(
       )
     },
     .initializeOptimizationState = function(scalingMethod) {
-      private$dtList[["iteration"]] <- 0
-      private$dtList[["bestValue"]] <- Inf
-      private$dtList[["NAcounter"]] <- 0
-      private$dtList[["outsideRangeCounter"]] <- 0
-      private$dtList$scalingMethod <- scalingMethod
+      private$.dtList[["iteration"]] <- 0
+      private$.dtList[["bestValue"]] <- Inf
+      private$.dtList[["NAcounter"]] <- 0
+      private$.dtList[["outsideRangeCounter"]] <- 0
+      private$.dtList$scalingMethod <- scalingMethod
     },
     .handleOptimizationRestart = function() {
       if (!(private$.status %in% c("stopped", "finalized"))) {
@@ -1070,15 +1074,15 @@ BMLMOptimization <- R6::R6Class(
       optimStatus <- readRDS(
         file = file.path(self$outputDir, "bestOptimStatus.RDS")
       )
-      private$dtList <- .setParameterToTables(
-        dtList = private$dtList,
+      private$.dtList <- .setParameterToTables(
+        dtList = private$.dtList,
         params = optimStatus$params,
         scalingMethod = optimStatus$scalingMethod
       )
-      private$dtList$iteration <- optimStatus$iteration
-      private$dtList$NAcounter <- optimStatus$NAcounter
-      private$dtList$outsideRangeCounter <- optimStatus$outsideRangeCounter
-      private$dtList$bestValue <- -1 * sum(optimStatus$loglikelihoods)
+      private$.dtList$iteration <- optimStatus$iteration
+      private$.dtList$NAcounter <- optimStatus$NAcounter
+      private$.dtList$outsideRangeCounter <- optimStatus$outsideRangeCounter
+      private$.dtList$bestValue <- -1 * sum(optimStatus$loglikelihoods)
 
       fwrite(
         as.data.table(as.list(
@@ -1160,7 +1164,7 @@ BMLMOptimization <- R6::R6Class(
     ) {
       c(
         list(
-          dtList = private$dtList,
+          dtList = private$.dtList,
           scenarioList = private$scenarioList,
           simulationRunOptions = simulationRunOptions,
           method = method,
@@ -1322,8 +1326,8 @@ BMLMOptimization <- R6::R6Class(
       bestStatus <- readRDS(file.path(self$outputDir, "bestOptimStatus.RDS"))
       private$.printStatus(bestStatus, "best")
 
-      private$dtList <- .setParameterToTables(
-        dtList = private$dtList,
+      private$.dtList <- .setParameterToTables(
+        dtList = private$.dtList,
         params = bestStatus$params,
         scalingMethod = bestStatus$scalingMethod
       )
@@ -1331,7 +1335,7 @@ BMLMOptimization <- R6::R6Class(
       if (!is.data.frame(dtRes)) {
         dtRes <- rbindlist(dtRes)
       }
-      dtRes <- .updateModelError(dtPrior = private$dtList$prior, dtRes = dtRes)
+      dtRes <- .updateModelError(dtPrior = private$.dtList$prior, dtRes = dtRes)
 
       dtRes[is.na(lloq), lloq := lowerBound]
 

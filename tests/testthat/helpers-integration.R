@@ -365,6 +365,16 @@ createBMLMTestProject <- function(
   return(result)
 }
 
+#' Copy optimization results files
+#'
+#' Copies pre-computed optimization result files (.RDS, .csv, .txt) from the
+#' package extdata to the specified output directory for testing purposes.
+#'
+#' @param outputDir Target directory where result files will be copied
+#'
+#' @return Invisibly copies files to outputDir
+#' @keywords internal
+#' @noRd
 copyOptimizationResults <- function(outputDir) {
   filesToCopy <-
     c(
@@ -373,7 +383,6 @@ copyOptimizationResults <- function(outputDir) {
       "convergence.csv",
       "optimization_log.txt",
       "optimStatus.RDS",
-      "PI_UC1.json",
       "result.RDS",
       "status.RDS"
     )
