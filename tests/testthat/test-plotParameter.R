@@ -74,10 +74,10 @@ test_that("plotParameterLimits works correctly", {
   plotList <- plotParameterLimits(dtList, statusList, "Test Plot", 2, 2)
   expect_length(plotList, n = 2)
   vdiffr::expect_doppelganger("plotParameterLimits_global", plotList$global)
-  vdiffr::expect_doppelganger(
+  suppressWarnings(vdiffr::expect_doppelganger(
     "plotParameterLimits_individual",
     plotList$individual_1
-  )
+  ))
 })
 
 test_that("plotDistributions works correctly", {

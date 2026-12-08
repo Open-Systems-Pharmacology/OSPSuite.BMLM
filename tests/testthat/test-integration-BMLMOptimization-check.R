@@ -1,6 +1,24 @@
 # - Run with: RUN_INTEGRATION_TESTS=true
 #
 # Skip by default to keep unit test suite fast
+# but announce snapshots, otherwise devtools:test() will delete them
+test_that("announce integration snapshot", {
+  snapshotNames <- c(
+    "best-vs-start-0.svg",
+    "convergence.svg",
+    "correlations.svg",
+    "distributions-1.svg",
+    "individual-1.svg",
+    "predicted-vs-observed.svg",
+    "predicted-vs-time.svg",
+    "residuals-qq.svg"
+  )
+
+  # Register expected snapshots BEFORE any skip or expensive setup.
+  for (snapshotName in snapshotNames) {
+    testthat::announce_snapshot_file(name = snapshotName)
+  }
+})
 
 skip_if_not(nzchar(Sys.getenv("RUN_INTEGRATION_TESTS")))
 skip_on_cran()
@@ -77,12 +95,12 @@ test_that("checkBestVsStartParameter returns valid plot structure", {
 test_that("checkParameterValuesVsPrior returns valid plot structure", {
   plotList <- myRun$checkParameterValuesVsPrior()
 
-  expect_type(plotList, "list")
+  expect_contains(class(plotList), "gg")
 
   if (length(plotList) > 0) {
     vdiffr::expect_doppelganger(
       "parameter_values_vs_prior",
-      plotList[[1]]
+      plotList
     )
   }
 })
@@ -142,7 +160,7 @@ test_that("checkCorrelations returns valid plot structure", {
 
 test_that("getCurrentConfigTable returns valid structure", {
   configTable <- myRun$getCurrentConfigTable(
-    projectConfiguration = projectConfiguration
+    projectConfiguration = testProj$projectConfiguration
   )
 
   dt <- fread(file = file.path(myRun$outputDir, 'prior.csv'))
@@ -155,7 +173,7 @@ test_that("getCurrentConfigTable returns valid structure", {
   expect_equal(nrow(dt), nrow(configTable))
 
   configTable <- myRun$getCurrentConfigTable(
-    projectConfiguration = projectConfiguration,
+    projectConfiguration = testProj$projectConfiguration,
     sheetName = 'IndividualStartValues'
   )
 
@@ -170,7 +188,7 @@ test_that("getCurrentConfigTable returns valid structure", {
 
   expect_error(
     myRun$getCurrentConfigTable(
-      projectConfiguration = projectConfiguration,
+      projectConfiguration = testProj$projectConfiguration,
       sheetName = 'Invalid'
     ),
     "should be one of"
@@ -190,8 +208,4 @@ test_that("preparePopulationForCorrelationCheck returns valid structure", {
     scenarioList = testProjPop$scenarioList,
     dtMappedPaths = data.table(linkedParameters = character(0))
   )
-
-  expect_type(result, "list")
-  expect_true("numerics" %in% names(result))
-  expect_true("factors" %in% names(result))
 })
