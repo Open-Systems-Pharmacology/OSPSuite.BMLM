@@ -1032,7 +1032,7 @@ exportPopulationWithVariability <- function(
   overwrite = FALSE
 ) {
   # Validate inputs
-  checkmate::assertClass(projectConfiguration, "ProjectConfiguration")
+  checkmate::assertClass(projectConfiguration, "ProjectConfigurationRF")
   checkmate::assertString(populationName)
   checkmate::assertString(variabilitySheetName)
   checkmate::assertString(newName, null.ok = TRUE)
@@ -1114,7 +1114,11 @@ exportPopulationWithVariability <- function(
     message(messages$messageProcessingParameterGroup(group, nParams))
 
     # Apply variability to this group
-    dtPopulation <- .applyVariabilityToGroup(dtGroup, dtPopulation, nIndividuals)
+    dtPopulation <- .applyVariabilityToGroup(
+      dtGroup,
+      dtPopulation,
+      nIndividuals
+    )
   }
 
   # Save new population
