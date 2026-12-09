@@ -36,8 +36,8 @@
 <polyline points='365.60,538.32 365.60,61.98 ' style='stroke-width: 1.07; stroke: #EBEBEB; stroke-linecap: butt;' />
 <polyline points='682.86,538.32 682.86,61.98 ' style='stroke-width: 1.07; stroke: #EBEBEB; stroke-linecap: butt;' />
 <polyline points='49.73,510.17 201.10,505.23 271.48,497.35 317.85,485.34 352.47,467.88 380.12,443.74 403.14,412.02 422.86,372.50 440.10,326.01 455.43,274.59 469.22,221.61 481.75,171.40 493.24,128.81 503.84,98.40 513.69,83.63 522.88,86.28 531.49,106.01 539.60,140.51 547.26,185.89 554.51,237.42 561.40,290.36 567.96,340.59 574.23,385.15 580.22,422.36 585.96,451.75 591.47,473.77 596.77,489.45 601.88,500.09 606.80,506.97 611.55,511.22 616.14,513.73 620.59,515.15 624.89,515.91 629.07,516.31 633.12,516.50 637.06,516.59 640.89,516.63 644.61,516.65 648.24,516.66 651.77,516.66 655.21,516.66 658.58,516.66 661.86,516.66 665.06,516.66 668.19,516.66 671.25,516.66 674.25,516.66 677.18,516.66 680.05,516.66 682.86,516.66 ' style='stroke-width: 1.07; stroke-linecap: butt;' />
-<line x1='511.24' y1='538.32' x2='511.24' y2='61.98' style='stroke-width: 1.07; stroke: #FFA500; stroke-linecap: butt;' />
-<line x1='512.28' y1='538.32' x2='512.28' y2='61.98' style='stroke-width: 1.07; stroke: #006400; stroke-linecap: butt;' />
+<line x1='511.50' y1='538.32' x2='511.50' y2='61.98' style='stroke-width: 1.07; stroke: #FFA500; stroke-linecap: butt;' />
+<line x1='511.67' y1='538.32' x2='511.67' y2='61.98' style='stroke-width: 1.07; stroke: #006400; stroke-linecap: butt;' />
 <line x1='491.85' y1='538.32' x2='491.85' y2='61.98' style='stroke-width: 1.07; stroke: #ADD8E6; stroke-linecap: butt;' />
 <text transform='translate(371.46,309.09) rotate(-30)' text-anchor='middle' style='font-size: 30.00px; fill: #D3D3D3; fill-opacity: 0.70; font-family: sans;' textLength='263.47px' lengthAdjust='spacingAndGlyphs'>preliminary analysis</text>
 <rect x='18.07' y='61.98' width='696.45' height='476.33' style='stroke-width: 1.07; stroke: #333333;' />
