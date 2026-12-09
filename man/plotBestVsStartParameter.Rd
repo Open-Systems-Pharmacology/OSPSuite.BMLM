@@ -11,7 +11,7 @@ plotBestVsStartParameter(
   nRows = 3,
   xyScale = unlist(SCALING),
   parameterFilter = NULL,
-  titeltxt = NULL,
+  title = NULL,
   ...
 )
 }
@@ -28,13 +28,15 @@ plotBestVsStartParameter(
 
 \item{parameterFilter}{A character vector for filtering parameter names. Default is NULL.}
 
-\item{titeltxt}{A string to include in the plot title.}
+\item{title}{A string to include in the plot title.}
+
+\item{...}{Additional arguments (unused, for compatibility).}
 }
 \value{
-An invisible ggplot object visualizing the best values vs start values.
+An invisible list of ggplot objects visualizing the best values vs start values.
 }
 \description{
-This function generates a plot comparing the best values against the start values.
+This function generates plots comparing the best values against the start values.
 }
 \seealso{
 Other plotting:

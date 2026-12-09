@@ -1,8 +1,54 @@
 #' @title BMLMOptimization
 #' @docType class
-#' @description An object storing configuration used project-wide
-#' This class encapsulates the functionality for performing BMLM optimization.
-#' It manages the configuration, output directories, logging, and optimization processes.
+#' @description Manage Bayesian Mixed-effects population PKPD optimization workflows.
+#' This class encapsulates the complete functionality for performing BMLM (Bayesian
+#' Mixed-effects population) optimization. It manages project configuration, output
+#' directories, logging, and optimization processes from initialization through results
+#' export.
+#'
+#' @details
+#' ## Workflow
+#' Typical usage follows this sequence:
+#' 1. **Initialize**: Create instance with `BMLMOptimization$new()`
+#' 2. **Evaluate**: Call `evaluateInitialValues()` to test initial parameter values
+#' 3. **Optimize**: Call `startOptimization()` to run the optimization
+#' 4. **Check**: Use `check*()` methods to visualize results (e.g., `checkPredictedVsTime()`,
+#'    `checkResidualsAsQQ()`, `checkCorrelations()`)
+#' 5. **Export**: Call `export*()` methods to save results (e.g., `exportResultAsPopulation()`,
+#'    `exportFinalValuesToBMLConfigTable()`)
+#'
+#' ## Outputs
+#' Results are saved to `$outputDir`:
+#' - `.csv` files: data tables (prior, start values, mapped paths)
+#' - `.RDS` files: optimization status and results
+#' - `.txt` files: optimization log
+#' - Plots (via check* methods): printed to console/viewer
+#'
+#' @examples
+#' \dontrun{
+#' # Initialize optimization run
+#' myRun <- BMLMOptimization$new(
+#'   projectConfiguration = config,
+#'   runName = "MyOptimization",
+#'   scenarioList = scenarios,
+#'   dataObserved = observed_data,
+#'   seed = 1234
+#' )
+#'
+#' # Evaluate initial values
+#' myRun$evaluateInitialValues()
+#'
+#' # Run optimization in background
+#' myRun$startOptimization(projectConfiguration = config)
+#'
+#' # Check results with plots
+#' myRun$checkPredictedVsTime()
+#' myRun$checkResidualsAsQQ()
+#' myRun$checkCorrelations()
+#'
+#' # Export optimized population
+#' myRun$exportResultAsPopulation(projectConfiguration = config)
+#' }
 #'
 #' @export
 BMLMOptimization <- R6::R6Class(
@@ -31,16 +77,42 @@ BMLMOptimization <- R6::R6Class(
   public = list(
     #' Initialize BMLMOptimization
     #'
-    #' This method initializes the BMLMOptimization object with the provided project configuration,
-    #' run name, scenario list, observed data, and random seed.
+    #' Creates a new BMLMOptimization object and sets up the optimization environment.
+    #' This validates all inputs and prepares directories and data structures for optimization.
     #'
-    #' @param projectConfiguration A ProjectConfiguration object containing project configuration details.
-    #' @param runName A character string representing the name of the current run.
-    #' @param scenarioList A list of scenarios to be optimized.
-    #' @param dataObserved A data.table containing the observed data to be fitted.
-    #' @param seed A numeric value to set the random seed for start value generation (default is 1234).
+    #' @param projectConfiguration A ProjectConfiguration object from ospsuite.reportingframework
+    #'   containing project paths and configuration file locations. Must have a valid BMLM
+    #'   configuration file.
+    #' @param runName A character string identifying this optimization run (e.g., "Run1", "Opt_v2").
+    #'   Used as folder name in output directory and default name for exported scenarios/populations.
+    #' @param scenarioList A named list of Scenario objects from ospsuite package representing
+    #'   the model scenarios to optimize (e.g., different dose levels, formulations).
+    #' @param dataObserved A data.table containing the observed data to fit. Must have columns:
+    #'   scenario, outputPathId, group, individualId, xValues, yValues, isCensored, etc.
+    #' @param seed A numeric value to initialize the random number generator for reproducibility
+    #'   (default = 1234).
     #'
     #' @return An invisible reference to the BMLMOptimization object.
+    #'
+    #' @details
+    #' The initialize method performs several checks:
+    #' - Validates that project has BMLM configuration
+    #' - Checks scenario list is valid and non-empty
+    #' - Verifies output directory (creates if needed, recovers from previous runs if present)
+    #' - Loads or creates parameter definitions (prior, start values, mapped paths)
+    #'
+    #' On first run, it generates initial parameter values and configuration tables.
+    #' On subsequent runs with same `runName`, it recovers the previous state.
+    #'
+    #' @examples
+    #' \dontrun{
+    #' myRun <- BMLMOptimization$new(
+    #'   projectConfiguration = config,
+    #'   runName = "FirstOptimization",
+    #'   scenarioList = my_scenarios,
+    #'   dataObserved = my_data
+    #' )
+    #' }
     initialize = function(
       projectConfiguration,
       runName,
@@ -61,7 +133,7 @@ BMLMOptimization <- R6::R6Class(
       private$.runName <- runName
 
       # Validate scenario list
-      private$scenarioList <- scenarioList
+      private$.scenarioList <- scenarioList
       private$.validateScenarioList()
 
       # Set output directory path (but don't create yet)
@@ -147,8 +219,8 @@ BMLMOptimization <- R6::R6Class(
       }
 
       # does it run in the background ?
-      if (!is.null(private$jobId)) {
-        jobStatus <- rstudioapi::jobGetState(private$jobId)
+      if (!is.null(private$.jobId)) {
+        jobStatus <- rstudioapi::jobGetState(private$.jobId)
         if (jobStatus %in% c("running", "queued")) {
           message(messages$statusRunning())
           private$.setStatus(RUNSTATUS$running)
@@ -296,20 +368,38 @@ BMLMOptimization <- R6::R6Class(
         scalingMethod = scalingMethod
       )
 
-      exportIndividualResultsToPkml(
+      .exportIndividualResultsToPkml(
         projectConfiguration = projectConfiguration,
-        scenarioList = private$scenarioList,
+        scenarioList = private$.scenarioList,
         dtList = private$.dtList,
+        outputDir = self$outputDir,
         individualId = individualId
       )
 
       return(invisible())
     },
-    #' This function exports optimized population data to CSV files for each scenario in the scenario list.
+    #' Export Result as Population
     #'
-    #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including paths for saving population files.
-    #' @param addAsNewScenarios A boolean indicating whether to add new scenarios to the workbook.
-    #' @param overwrite A boolean indicating whether to overwrite existing files.
+    #' Exports the optimized parameter values as population CSV files for use in subsequent
+    #' simulations. Creates one file per scenario with optimized individual parameters.
+    #'
+    #' @param projectConfiguration A ProjectConfiguration object containing project paths and
+    #'   configuration file locations.
+    #' @param addAsNewScenarios A logical indicating whether to register exported populations
+    #'   as new scenarios in the project configuration (default = TRUE).
+    #' @param overwrite A logical indicating whether to overwrite existing population files
+    #'   with the same name (default = FALSE).
+    #'
+    #' @return Invisibly returns NULL. Files are written to `projectConfiguration$populationsFolder`.
+    #'
+    #' @details
+    #' Export files are named: `{populationId}_{runName}.csv`
+    #'
+    #' When `addAsNewScenarios = TRUE`, the new populations are registered in the project
+    #' configuration, allowing them to be used in subsequent analyses or simulations.
+    #'
+    #' Related methods: `exportFinalValuesToBMLConfigTable()` saves parameter values to configuration,
+    #' `exportIndividualResultsToPkml()` exports individual PKML files.
     exportResultAsPopulation = function(
       projectConfiguration,
       addAsNewScenarios = TRUE,
@@ -326,19 +416,34 @@ BMLMOptimization <- R6::R6Class(
         scalingMethod = statusList$best$scalingMethod
       )
 
-      exportOptimizedPopulation(
+      .exportOptimizedPopulation(
         projectConfiguration = projectConfiguration,
         dtList = private$.dtList,
-        scenarioList = private$scenarioList,
+        scenarioList = private$.scenarioList,
         runName = self$runName,
         addAsNewScenarios = addAsNewScenarios,
         overwrite = overwrite
       )
     },
-    #' This function exports individual values from a given data table to a specified
-    #' configuration table in an Excel workbook.
+    #' Export Individual Values to Configuration Table
     #'
-    #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including the path to the Excel file.
+    #' Exports optimized individual parameter values by creating new individual entries in
+    #' Individuals.xlsx. Each exported individual is named `<IndividualId>_<runName>` and
+    #' contains both biometric data (from IndividualBiometrics) and optimized parameter values.
+    #' This approach preserves original individuals for reproducibility.
+    #'
+    #' @param projectConfiguration A ProjectConfiguration object containing project paths.
+    #'
+    #' @return Invisibly returns NULL. New individual sheets are created in `Individuals.xlsx`.
+    #'
+    #' @details
+    #' New individual sheets are created with names: `<IndividualId>_<runName>`
+    #' Example: "Ind1_OptimizationRun1", "Ind2_OptimizationRun1"
+    #'
+    #' Original individuals remain unchanged, allowing:
+    #' - Reproducibility of previous results
+    #' - Running multiple optimizations on same data
+    #' - Clear traceability of optimization outcomes
     exportIndividualValuesToConfigTable = function(projectConfiguration) {
       statusList <- private$.loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
@@ -351,20 +456,19 @@ BMLMOptimization <- R6::R6Class(
         scalingMethod = statusList$best$scalingMethod
       )
 
-      exportIndividualValuesToConfigTable(
+      .exportIndividualValuesToConfigTable(
         projectConfiguration = projectConfiguration,
-        scenarioList = private$scenarioList,
-        dtList = private$.dtList
+        scenarioList = private$.scenarioList,
+        dtList = private$.dtList,
+        runName = self$runName
       )
     },
     #' This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.
     #'
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.
-    #' @param sheetName A string representing the name of the exported sheets. If NULL the name of the run (myRun$runName) is used.
     #' @param overwrite A boolean indicating whether to overwrite an existing sheet.
     exportModelParametersToConfigTables = function(
       projectConfiguration,
-      sheetName = NULL,
       overwrite = FALSE
     ) {
       statusList <- private$.loadOptimStatusList(statusTypes = "best")
@@ -378,10 +482,10 @@ BMLMOptimization <- R6::R6Class(
         scalingMethod = statusList$best$scalingMethod
       )
 
-      exportModelParametersToConfigTables(
+      .exportModelParametersToConfigTables(
         projectConfiguration = projectConfiguration,
         dtList = private$.dtList,
-        sheetName = ifelse(is.null(sheetName), self$runName, sheetName),
+        sheetName = self$runName,
         overwrite = overwrite
       )
 
@@ -432,15 +536,27 @@ BMLMOptimization <- R6::R6Class(
         scalingMethod = statusList$best$scalingMethod
       )
 
-      saveFinalValuesToTables(
+      .saveFinalValuesToTables(
         projectConfiguration = projectConfiguration,
         dtList = private$.dtList
       )
     },
-    #' This function retrieves the configuration table from the specified sheet in the Excel workbook and add the finalValues
+    #' Get Current Configuration Table
     #'
-    #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including paths to Excel files.
-    #' @param sheetName A character string specifying the name of the sheet to retrieve data from. Options are 'Prior' or 'IndividualStartValues'.
+    #' Retrieves the current parameter configuration from the BMLM configuration Excel file,
+    #' including final optimized values if optimization has completed.
+    #'
+    #' @param projectConfiguration A ProjectConfiguration object containing project paths.
+    #' @param sheetName A character string specifying which sheet to retrieve: "Prior" or "IndividualStartValues"
+    #'   (default = "Prior").
+    #'
+    #' @return A data.table containing the configuration data with columns for parameter name,
+    #'   distribution, value, and other configuration details.
+    #'
+    #' @details
+    #' This method reads configuration from the BMLM configuration file and merges it with
+    #' final optimized values from the most recent optimization run (if available).
+    #' Useful for reviewing parameter estimates after optimization.
     getCurrentConfigTable = function(
       projectConfiguration,
       sheetName = c("Prior", "IndividualStartValues")
@@ -468,15 +584,24 @@ BMLMOptimization <- R6::R6Class(
     },
     #' Check Residuals as QQ Plot
     #'
-    #' This method generates a QQ plot to assess the normality of the residuals.
+    #' Generates Q-Q plots to assess normality of residuals. Points should follow
+    #' the diagonal line if residuals are normally distributed.
+    #' Plots are displayed in the viewer and printed to the console.
     #'
-    #' @param nCols An integer specifying the number of columns for the facet wrap. (Default = 2)
-    #' @param filterOutputPathId vector with outputPathIds to plot, if NULL (default) all are selected
-    #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
-    #' @param excludeCensored A logical value indicating whether to exclude censored data (default is FALSE).
-    #' @param ... Additional arguments passed to the plot function.
+    #' @param nCols An integer specifying the number of columns for the plot grid (default = 2).
+    #' @param filterOutputPathId Optional character vector of output path IDs to include.
+    #'   If NULL (default), all paths are plotted.
+    #' @param filterScenarioName Optional character vector of scenario names to include.
+    #'   If NULL (default), all scenarios are plotted.
+    #' @param excludeCensored A logical indicating whether to exclude censored observations
+    #'   (default = TRUE).
+    #' @param ... Additional arguments passed to underlying plotting functions.
     #'
-    #' @return An invisible reference to the BMLMOptimization object.
+    #' @return Invisibly returns a list of ggplot objects (one per output path).
+    #'
+    #' @details
+    #' Q-Q plots are useful for diagnosing deviations from normality in model residuals.
+    #' Censored data are excluded by default since they cannot have residuals.
     checkResidualsAsQQ = function(
       nCols = 2,
       excludeCensored = TRUE,
@@ -574,18 +699,29 @@ BMLMOptimization <- R6::R6Class(
         ...
       )
     },
-    #' Create and Print Predicted vs Observed of best result
+    #' Check Predicted vs Observed
     #'
-    #' This function generates a plot for each unique outputPathId in the provided dataset.
-    #' Each plot displays predicted vs observed values and includes facets for scenario and group.
+    #' Generates scatter plots of predicted versus observed values with optional regression lines.
+    #' Plots are displayed in the viewer and printed to the console.
     #'
-    #' @param addRegression A logical value indicating whether to add regression lines to the plot.
-    #' @param xyScale A character string specifying the scale type for the x and y axes (default "log").
-    #' @param nCols An integer specifying the number of columns for the facet wrap. (Default = 2)
-    #' @param filterOutputPathId vector with outputPathIds to plot, if NULL (default) all are selected
-    #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
-    #' @param excludeCensored A logical value indicating whether to exclude censored data (default is FALSE).
-    #' @param ... additional arguments passed on to ospsuite.plots::plotPredVsObs
+    #' @param addRegression A logical indicating whether to include regression lines (default = TRUE).
+    #' @param xyScale A character string specifying the scale for x and y axes.
+    #'   Options: "log", "lin" (default is based on SCALING options).
+    #' @param nCols An integer specifying the number of columns for the plot grid (default = 2).
+    #' @param filterOutputPathId Optional character vector of output path IDs to include.
+    #'   If NULL (default), all paths are plotted.
+    #' @param filterScenarioName Optional character vector of scenario names to include.
+    #'   If NULL (default), all scenarios are plotted.
+    #' @param excludeCensored A logical indicating whether to exclude censored observations
+    #'   (default = FALSE).
+    #' @param ... Additional arguments passed to underlying plotting functions.
+    #'
+    #' @return Invisibly returns a list of ggplot objects (one per output path).
+    #'
+    #' @details
+    #' This method automatically loads predicted values and updates them based on the
+    #' optimization results. Use after `startOptimization()` completes to assess model
+    #' fit quality to observed data.
     checkPredictedVsObserved = function(
       addRegression = TRUE,
       xyScale = unlist(SCALING),
@@ -608,16 +744,26 @@ BMLMOptimization <- R6::R6Class(
     },
     #' Check Predicted vs Time
     #'
-    #' This method generates plots to compare predicted values against time.
+    #' Check Predicted vs Time
     #'
-    #' @param dtRes A data frame containing the data to be plotted.
-    #' @param yScale A character string specifying the scale for the y-axis (default is "log").
-    #' @param nCols An integer specifying the number of columns for the facet wrap. (Default = 4)
-    #' @param filterOutputPathId vector with outputPathIds to plot, if NULL (default) all are selected
-    #' @param filterScenarioName vector with scenarios to plot, if NULL (default) all are selected
-    #' @param ... Additional arguments passed to the plot function.
+    #' Generates plots comparing predicted values against time for each output path.
+    #' Plots are displayed in the viewer and printed to the console.
     #'
-    #' @return An invisible reference to the BMLMOptimization object.
+    #' @param yScale A character string specifying the scale for the y-axis.
+    #'   Options: "log", "lin" (default is based on SCALING options).
+    #' @param nCols An integer specifying the number of columns for the plot grid (default = 4).
+    #' @param filterOutputPathId Optional character vector of output path IDs to include.
+    #'   If NULL (default), all paths are plotted.
+    #' @param filterScenarioName Optional character vector of scenario names to include.
+    #'   If NULL (default), all scenarios are plotted.
+    #' @param ... Additional arguments passed to underlying plotting functions.
+    #'
+    #' @return Invisibly returns a list of ggplot objects (one per output path).
+    #'
+    #' @details
+    #' This method automatically loads predicted values and updates them based on the
+    #' optimization results. Use after `startOptimization()` completes to visualize
+    #' how well predictions match the time-course data.
     checkPredictedVsTime = function(
       yScale = unlist(SCALING),
       nCols = 4,
@@ -674,7 +820,7 @@ BMLMOptimization <- R6::R6Class(
         statusList = statusList,
         title = self$runName,
         statusToShow = statusToShow,
-        scenarioList = private$scenarioList,
+        scenarioList = private$.scenarioList,
         corCut = corCut,
         pValueCut = pValueCut
       )
@@ -880,33 +1026,49 @@ BMLMOptimization <- R6::R6Class(
     #' This function evaluates initial values for a given project configuration by running simulations for specified scenarios.
     #' It logs the progress and results to both the console and a designated log file.
     #'
-    #' @param failValue A numeric value to set if evaluation of the objective function fails.
-    #'
     #' @return NULL This function does not return any value but logs information to the console and a log file.
     evaluateInitialValues = function() {
       private$.withLogPath({
         .evaluateInitialValues(
           dtList = private$.dtList,
           outputDir = self$outputDir,
-          scenarioList = private$scenarioList
+          scenarioList = private$.scenarioList
         )
       })
     },
-    #' This method initiates the optimization process using the specified method and control parameters.
-    #' Internally, the function `optim` is used, so please check the help for more details.
+    #' Start Optimization
+    #'
+    #' Initiates the Bayesian optimization process to fit model parameters to observed data.
+    #' The optimization can run in the background (asynchronous) or block the console (synchronous).
     #'
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details.
-    #' @param method A character string specifying the optimization method to be used (default is "BFGS").
-    #' @param control A list of control parameters for the optimization process.
-    #' @param scalingMethod A character string specifying the scaling method.
-    #' @param simulationRunOptions Optional additional simulation run options.
-    #' @param failValue A numeric value to set if evaluation of the objective function fails (default is 1e+10).
-    #' @param lastStatusSavingIntervalInSecs An integer specifying the interval for saving the last status (default is 60 seconds).
-    #' @param startInBackground A logical indicating whether to start the optimization in the background (default is TRUE).
-    #' @param withInternalOptimization A logical indicating whether to perform internal optimization (default is FALSE).
-    #' @param ... Additional arguments to be passed to the optimization function `optim`.
+    #' @param method A character string specifying the optimization algorithm (default = "BFGS").
+    #'   Passed to [stats::optim()].
+    #' @param control A list of control parameters for the optimization.
+    #'   See [stats::optim()] for available options.
+    #' @param simulationRunOptions Optional list of additional simulation run configuration.
+    #' @param failValue A numeric value returned as objective function result when evaluation fails
+    #'   (default = 1e+10, a large penalty).
+    #' @param scalingMethod A character string specifying how to scale parameter values.
+    #'   Options: "linear", "logarithmic", "hardBounds" (default based on SCALINGMETHOD).
+    #' @param lastStatusSavingIntervalInSecs An integer specifying how often to save status (default = 60 seconds).
+    #' @param startInBackground A logical indicating whether to run optimization in background
+    #'   as an RStudio job (default = TRUE). Set to FALSE for synchronous execution.
+    #' @param withInternalOptimization A logical indicating whether to perform internal optimization
+    #'   preprocessing (default = FALSE).
+    #' @param ... Additional arguments passed to [stats::optim()].
     #'
-    #' @return An invisible reference to the BMLMOptimization object.
+    #' @return Invisibly returns the BMLMOptimization object for method chaining.
+    #'
+    #' @details
+    #' When `startInBackground = TRUE`, the optimization runs as an RStudio background job.
+    #' Progress can be monitored via `checkOptimizationStatus()` or by opening the log file
+    #' with `openLogFile()`.
+    #'
+    #' The optimization results are saved to `$outputDir` and can be inspected using
+    #' the `check*()` methods.
+    #'
+    #' Recommended: Call `evaluateInitialValues()` before optimization to test initial parameter values.
     startOptimization = function(
       projectConfiguration,
       method = "BFGS",
@@ -976,12 +1138,12 @@ BMLMOptimization <- R6::R6Class(
   # private-----------------
   private = list(
     .dtList = NULL,
-    scenarioList = NULL,
+    .scenarioList = NULL,
     .status = NULL,
     .runName = NULL,
-    logFile = NULL,
+    .logFile = NULL,
     .outputDir = NULL,
-    jobId = NULL,
+    .jobId = NULL,
     .manageOutputDirectory = function(projectConfiguration) {
       private$.outputDir <- file.path(
         projectConfiguration$outputFolder,
@@ -1165,7 +1327,7 @@ BMLMOptimization <- R6::R6Class(
       c(
         list(
           dtList = private$.dtList,
-          scenarioList = private$scenarioList,
+          scenarioList = private$.scenarioList,
           simulationRunOptions = simulationRunOptions,
           method = method,
           control = control,
@@ -1186,7 +1348,7 @@ BMLMOptimization <- R6::R6Class(
       if (startInBackground && interactive()) {
         assign("argListForJob", argListForJob, envir = .GlobalEnv)
 
-        private$jobId <- rstudioapi::jobRunScript(
+        private$.jobId <- rstudioapi::jobRunScript(
           path = system.file(
             "templates/runAsBackgroundJob.R",
             package = c("ospsuite.bmlm")
@@ -1214,20 +1376,20 @@ BMLMOptimization <- R6::R6Class(
       # Check for Individual scenario types
       if (
         any(
-          lapply(private$scenarioList, "getElement", "scenarioType") ==
+          lapply(private$.scenarioList, "getElement", "scenarioType") ==
             "Individual"
         )
       ) {
-        invalidScenarios <- names(private$scenarioList)[
-          lapply(private$scenarioList, "getElement", "scenarioType") ==
+        invalidScenarios <- names(private$.scenarioList)[
+          lapply(private$.scenarioList, "getElement", "scenarioType") ==
             "Individual"
         ]
         stop(messages$errorOnlyVirtualTwinPopulations(invalidScenarios))
       }
 
       # Validate that all populations have ObservedIndividualId covariate
-      missingCovariate <- names(private$scenarioList)[
-        !sapply(private$scenarioList, function(scenario) {
+      missingCovariate <- names(private$.scenarioList)[
+        !sapply(private$.scenarioList, function(scenario) {
           if (is.null(scenario$population$allCovariateNames)) {
             return(FALSE)
           }

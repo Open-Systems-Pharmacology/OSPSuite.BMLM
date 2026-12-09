@@ -7,7 +7,7 @@
 plotParameterLimits(
   dtList,
   statusList,
-  titeltxt,
+  title,
   nCols,
   nRows,
   colorScalingVector = defaultColorsParameterPlots()
@@ -18,7 +18,7 @@ plotParameterLimits(
 
 \item{statusList}{A list containing the current and best parameter values.}
 
-\item{titeltxt}{A string to include in the plot title.}
+\item{title}{A string to include in the plot title.}
 
 \item{nCols}{An integer specifying the number of columns for the plot layout.}
 

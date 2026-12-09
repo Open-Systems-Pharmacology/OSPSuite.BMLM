@@ -7,7 +7,7 @@
 plotConvergence(
   dtConvergence,
   displayVariablesIndx = NULL,
-  titletxt = NULL,
+  title = NULL,
   nPoints = 200,
   selectionMode = c("last", "random", "first")
 )
@@ -17,7 +17,7 @@ plotConvergence(
 
 \item{displayVariablesIndx}{An integer vector specifying which variables to display.}
 
-\item{titletxt}{A string to include in the plot title.}
+\item{title}{A string to include in the plot title.}
 
 \item{nPoints}{An integer specifying the number of points to select for plotting. Default is 200.}
 
@@ -25,7 +25,7 @@ plotConvergence(
 Options are 'last', 'random', and 'first'. Default is 'last'.}
 }
 \value{
-A ggplot object visualizing the convergence of model parameters.
+A list containing the convergence ggplot object.
 }
 \description{
 This function checks the convergence of model parameters by reading a data.table

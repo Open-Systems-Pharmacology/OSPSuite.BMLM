@@ -8,7 +8,7 @@ plotParameterValuesVsPrior(
   dtList,
   statusList,
   xScale = unlist(SCALING),
-  titeltxt = NULL,
+  title = NULL,
   colorScalingVector = defaultColorsParameterPlots()
 )
 }
@@ -19,7 +19,7 @@ plotParameterValuesVsPrior(
 
 \item{xScale}{A character string specifying the scale of the x-axis. Default is 'log'.}
 
-\item{titeltxt}{A string to include in the plot title.}
+\item{title}{A string to include in the plot title.}
 
 \item{colorScalingVector}{A named vector of colors for different statuses.
 Default is set by \code{defaultColorsParameterPlots()}.}

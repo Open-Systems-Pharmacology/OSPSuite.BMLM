@@ -1,4 +1,4 @@
-' Save Final Values to Tables
+#' Save Final Values to Tables
 #'
 #' This function saves final values from a provided data table to specified sheets in an Excel workbook.
 #'
@@ -8,47 +8,84 @@
 #' @return An updated workbook object.
 #' @keywords internal
 #' @noRd
-saveFinalValuesToTables <- function(projectConfiguration, dtList) {
-  wb <- openxlsx::loadWorkbook(file = projectConfiguration$addOns$bMLMConfigurationFile)
+.saveFinalValuesToTables <- function(projectConfiguration, dtList) {
+  wb <- openxlsx::loadWorkbook(
+    file = projectConfiguration$addOns$bMLMConfigurationFile
+  )
 
-  dtNew <- addFinalValue(wb,
+  dtNew <- .addFinalValue(
+    wb,
     sheetName = "Prior",
     identifier = c("name", "hyperParameter", "categoricCovariate"),
     newTable = dtList$prior
   )
   xlsxWriteData(wb, sheetName = "Prior", dtNew)
 
-  dtNew <- addFinalValue(wb,
+  dtNew <- .addFinalValue(
+    wb,
     sheetName = "IndividualStartValues",
     identifier = c("name", "individualId", "categoricCovariate"),
     newTable = dtList$startValues
   )
   xlsxWriteData(wb, sheetName = "IndividualStartValues", dtNew)
 
-
-  openxlsx::saveWorkbook(wb = wb, file = projectConfiguration$addOns$bMLMConfigurationFile, overwrite = TRUE)
+  openxlsx::saveWorkbook(
+    wb = wb,
+    file = projectConfiguration$addOns$bMLMConfigurationFile,
+    overwrite = TRUE
+  )
 }
 #' Export Individual Values to Configuration Table
 #'
-#' This function exports individual values from a given data table to a specified
-#' configuration table in an Excel workbook.
+#' Exports optimized individual parameter values by creating new individual entries
+#' (copied from IndividualBiometrics) with names `<IndividualId>_<runName>`.
+#' This preserves original individual configurations and isolates each optimization run.
 #'
-#' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including the path to the Excel file.
+#' @param projectConfiguration A ProjectConfiguration object containing project configuration details.
 #' @param scenarioList A list of scenarios, each containing simulation parameters.
 #' @param dtList A data.table containing BMLM configuration tables.
+#' @param runName A character string identifying the optimization run, used to name exported individuals.
 #'
 #' @return NULL
-#' @export
-exportIndividualValuesToConfigTable <- function(projectConfiguration, scenarioList, dtList) {
+#' @keywords internal
+#' @noRd
+.exportIndividualValuesToConfigTable <- function(
+  projectConfiguration,
+  scenarioList,
+  dtList,
+  runName
+) {
   wb <- openxlsx::loadWorkbook(projectConfiguration$individualsFile)
   individualIds <- unique(dtList$startValues$individualId)
 
-  # Use lapply to process each individual
-  results <- lapply(individualIds, function(sheetName) {
-    message(paste("export values for", sheetName))
+  # Check that IndividualBiometrics sheet exists
+  if (!("IndividualBiometrics" %in% wb$sheet_names)) {
+    stop("IndividualBiometrics sheet not found in Individuals.xlsx")
+  }
 
-    dtInd <- dtList$startValues[sheetName == individualId, c("name", "categoricCovariate", "value")]
-    dtAdd <- addContainerAndParameterPath(
+  dtBiometrics <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
+  dtBiometricsNew <- dtBiometrics[individualId %in% individualIds]
+  dtBiometricsNew[, individualId := paste(individualId, runName, sep = '_')]
+  dtBiometrics <- rbind(dtBiometrics, dtBiometricsNew) |>
+    unique()
+
+  xlsxWriteData(wb = wb, sheetName = "IndividualBiometrics", dt = dtBiometrics)
+
+  # Process each individual
+  lapply(individualIds, function(indId) {
+    message(paste(
+      "export values for",
+      indId,
+      "as",
+      paste0(indId, "_", runName)
+    ))
+
+    # Get optimized values for this individual
+    dtInd <- dtList$startValues[
+      individualId == indId,
+      c("name", "categoricCovariate", "value")
+    ]
+    dtAdd <- .addContainerAndParameterPath(
       dtExport = dtInd,
       dtMappedPaths = dtList$mappedPaths
     ) %>%
@@ -57,11 +94,16 @@ exportIndividualValuesToConfigTable <- function(projectConfiguration, scenarioLi
         new = c("units")
       )
 
-    scenarios <- unique(dtList$data[individualId == sheetName]$scenario)
+    scenarios <- unique(
+      dtList$data[individualId == indId]$scenario
+    )
 
-    dtAdd <-
-      dtAdd[, !c("scenarios"), with = FALSE] %>%
-      melt(value.name = "multiplicator", variable.name = "scenario", measure.vars = scenarios)
+    dtAdd <- dtAdd[, !c("scenarios"), with = FALSE] %>%
+      melt(
+        value.name = "multiplicator",
+        variable.name = "scenario",
+        measure.vars = scenarios
+      )
     dtAdd <- unique(dtAdd[, !c("scenario"), with = FALSE])
     if (any(duplicated(dtAdd$linkedParameters))) {
       stop(messages$errorExportAmbiguousValues())
@@ -69,12 +111,18 @@ exportIndividualValuesToConfigTable <- function(projectConfiguration, scenarioLi
     dtAdd[useAsFactor == 1, value := value * multiplicator]
 
     for (iRow in which(dtAdd$useAsFactor == 1)) {
-      p <- getParameter(container = scenarioList[[scenarios[[1]]]]$simulation, path = dtAdd$linkedParameters[iRow])
+      p <- getParameter(
+        container = scenarioList[[scenarios[[1]]]]$simulation,
+        path = dtAdd$linkedParameters[iRow]
+      )
       dtAdd$units[iRow] <- p$unit
     }
 
-    if (sheetName %in% wb$sheet_names) {
-      dt <- xlsxReadData(wb, sheetName = sheetName)
+    # Create new sheet name with run suffix
+    newSheetName <- paste0(indId, "_", runName)
+
+    if (newSheetName %in% wb$sheet_names) {
+      dt <- xlsxReadData(wb, sheetName = newSheetName)
     } else {
       dt <- (data.table(
         "container Path" = character(),
@@ -83,22 +131,28 @@ exportIndividualValuesToConfigTable <- function(projectConfiguration, scenarioLi
         units = character()
       ))
     }
-
     dtAdd <- dtAdd[, names(dt), with = FALSE]
     dt <- rbind(dt, dtAdd)
     # overwrite existing parameter from dt, with the ones added by dtAdd
-    dt <- dt[!duplicated(dt[, c("container Path", "parameter Name")], fromLast = TRUE)]
+    dt <- dt[
+      !duplicated(dt[, c("container Path", "parameter Name")], fromLast = TRUE)
+    ]
 
+    # Create or update sheet with new name
     xlsxAddDataUsingTemplate(
       wb = wb,
       templateSheet = "template_Ind",
-      sheetName = sheetName,
+      sheetName = newSheetName,
       dtNewData = dt,
-      templateXlsx = templateXlsx
+      templateXlsx = "Individuals.xlsx"
     )
   })
 
-  openxlsx::saveWorkbook(wb = wb, file = projectConfiguration$individualsFile, overwrite = TRUE)
+  openxlsx::saveWorkbook(
+    wb = wb,
+    file = projectConfiguration$individualsFile,
+    overwrite = TRUE
+  )
 
   return(invisible())
 }
@@ -113,14 +167,17 @@ exportIndividualValuesToConfigTable <- function(projectConfiguration, scenarioLi
 #' @param individualId A string representing the ID of the individual whose results will be exported.
 #'
 #' @return NULL
-#' @export
-exportIndividualResultsToPkml <- function(projectConfiguration,
-                                          scenarioList,
-                                          dtList,
-                                          outputDir,
-                                          individualId) {
+#' @keywords internal
+#' @noRd
+.exportIndividualResultsToPkml <- function(
+  projectConfiguration,
+  scenarioList,
+  dtList,
+  outputDir,
+  individualId
+) {
   invisible(lapply(names(scenarioList), function(scenarioName) {
-    updateParameterValues(
+    .updateParameterValues(
       scenarioName = scenarioName,
       scenario = scenarioList[[scenarioName]],
       dtPrior = dtList$prior,
@@ -130,14 +187,27 @@ exportIndividualResultsToPkml <- function(projectConfiguration,
   }))
 
   for (scenarioName in names(scenarioList)) {
-    if (individualId %in% scenarioList[[scenarioName]]$population$getCovariateValues("ObservedIndividualId")) {
+    if (
+      individualId %in%
+        scenarioList[[scenarioName]]$population$getCovariateValues(
+          "ObservedIndividualId"
+        )
+    ) {
       population <-
-        ospsuite::populationToDataFrame(scenarioList[[scenarioName]]$population) %>%
+        ospsuite::populationToDataFrame(
+          scenarioList[[scenarioName]]$population
+        ) %>%
         setDT()
       individual <-
-        population[ObservedIndividualId == individualId] %>% dplyr::select(!any_of(
-          c("IndividualId", scenarioList[[scenarioName]]$population$allCovariateNames)
-        ))
+        population[ObservedIndividualId == individualId] %>%
+        dplyr::select(
+          !any_of(
+            c(
+              "IndividualId",
+              scenarioList[[scenarioName]]$population$allCovariateNames
+            )
+          )
+        )
       sourceFile <-
         scenarioList[[scenarioName]]$simulation$sourceFile
       simNew <- ospsuite::loadSimulation(sourceFile)
@@ -151,7 +221,11 @@ exportIndividualResultsToPkml <- function(projectConfiguration,
         simulation = simNew,
         filePath = file.path(
           outputDir,
-          gsub("\\.pkml", paste0("_", individualId, ".pkml"), basename(sourceFile))
+          gsub(
+            "\\.pkml",
+            paste0("_", individualId, ".pkml"),
+            basename(sourceFile)
+          )
         )
       )
     }
@@ -170,20 +244,22 @@ exportIndividualResultsToPkml <- function(projectConfiguration,
 #' @param overwrite A boolean indicating whether to overwrite existing files.
 #'
 #' @return NULL
-#' @export
-#' @family export
-exportOptimizedPopulation <-
-  function(projectConfiguration,
-           dtList,
-           scenarioList,
-           runName,
-           addAsNewScenarios = TRUE,
-           overwrite = FALSE) {
+#' @keywords internal
+#' @noRd
+.exportOptimizedPopulation <-
+  function(
+    projectConfiguration,
+    dtList,
+    scenarioList,
+    runName,
+    addAsNewScenarios = TRUE,
+    overwrite = FALSE
+  ) {
     # initialize variable to avoid linter message
     scenario_name <- populationId <- NULL # nolint camelCase, variable is derived by column name esqlabR
 
     invisible(lapply(names(scenarioList), function(scenarioName) {
-      updateParameterValues(
+      .updateParameterValues(
         scenarioName = scenarioName,
         scenario = scenarioList[[scenarioName]],
         dtPrior = dtList$prior,
@@ -193,9 +269,19 @@ exportOptimizedPopulation <-
     }))
 
     for (scenarioName in names(scenarioList)) {
-      newPopName <- paste0(scenarioList[[scenarioName]]$scenarioConfiguration$populationId, "_", runName, ".csv")
-      if (file.exists(file.path(projectConfiguration$populationsFolder, newPopName)) &
-        !overwrite) {
+      newPopName <- paste0(
+        scenarioList[[scenarioName]]$scenarioConfiguration$populationId,
+        "_",
+        runName,
+        ".csv"
+      )
+      if (
+        file.exists(file.path(
+          projectConfiguration$populationsFolder,
+          newPopName
+        )) &
+          !overwrite
+      ) {
         message(paste("no export of", newPopName, "file already exists."))
       } else {
         message(paste("export", newPopName))
@@ -225,7 +311,11 @@ exportOptimizedPopulation <-
 
       xlsxWriteData(wb, sheetName = "Scenarios", dt = rbind(dt, dtSc))
 
-      openxlsx::saveWorkbook(wb = wb, file = projectConfiguration$scenariosFile, overwrite = TRUE)
+      openxlsx::saveWorkbook(
+        wb = wb,
+        file = projectConfiguration$scenariosFile,
+        overwrite = TRUE
+      )
     }
   }
 #' Export Global and HyperParameter Parameters to Configuration Tables
@@ -238,16 +328,24 @@ exportOptimizedPopulation <-
 #' @param overwrite A boolean indicating whether to overwrite an existing sheet.
 #'
 #' @return NULL
-#' @export
-exportModelParametersToConfigTables <- function(projectConfiguration, dtList, sheetName, overwrite = FALSE) {
+#' @keywords internal
+#' @noRd
+.exportModelParametersToConfigTables <- function(
+  projectConfiguration,
+  dtList,
+  sheetName,
+  overwrite = FALSE
+) {
   tmp <- dtList$prior[useAsFactor == TRUE, c("name")] %>%
     unique()
   if (nrow(tmp) > 0) {
     warning(messages$warningFactorParametersNotExported(tmp$name))
   }
 
-  dtExport <- dtList$prior[valueMode != PARAMETERTYPE$outputError &
-    useAsFactor == FALSE]
+  dtExport <- dtList$prior[
+    valueMode != PARAMETERTYPE$outputError &
+      useAsFactor == FALSE
+  ]
   if (nrow(dtExport) == 0) {
     message("no parameters to export")
     return(invisible())
@@ -255,14 +353,13 @@ exportModelParametersToConfigTables <- function(projectConfiguration, dtList, sh
   wbMP <- openxlsx::loadWorkbook(projectConfiguration$modelParamsFile)
   wbPop <- openxlsx::loadWorkbook(projectConfiguration$populationsFile)
 
-
   for (covariate in unique(dtExport$categoricCovariate)) {
-    exportSheets <- extractParameterValues(
+    exportSheets <- .extractParameterValues(
       dtExport = dtExport[categoricCovariate == covariate],
       dtMappedPaths = dtList$mappedPaths[, c("name", "linkedParameters")]
     )
 
-    wbMP <- addExportSheet(
+    wbMP <- .addExportSheet(
       wb = wbMP,
       dt = exportSheets$global,
       covariate = covariate,
@@ -270,7 +367,7 @@ exportModelParametersToConfigTables <- function(projectConfiguration, dtList, sh
       suffix = "global",
       sheetName = sheetName
     )
-    wbMP <- addExportSheet(
+    wbMP <- .addExportSheet(
       wb = wbMP,
       dt = exportSheets$median,
       covariate = covariate,
@@ -278,7 +375,7 @@ exportModelParametersToConfigTables <- function(projectConfiguration, dtList, sh
       suffix = "median",
       sheetName = sheetName
     )
-    wbPop <- addExportSheet(
+    wbPop <- .addExportSheet(
       wb = wbPop,
       dt = exportSheets$population,
       covariate = covariate,
@@ -288,17 +385,51 @@ exportModelParametersToConfigTables <- function(projectConfiguration, dtList, sh
       toModelParameters = FALSE
     )
   }
-  openxlsx::saveWorkbook(wb = wbMP, file = projectConfiguration$modelParamsFile, overwrite = TRUE)
-  openxlsx::saveWorkbook(wb = wbPop, file = projectConfiguration$populationsFile, overwrite = TRUE)
+  openxlsx::saveWorkbook(
+    wb = wbMP,
+    file = projectConfiguration$modelParamsFile,
+    overwrite = TRUE
+  )
+  openxlsx::saveWorkbook(
+    wb = wbPop,
+    file = projectConfiguration$populationsFile,
+    overwrite = TRUE
+  )
 }
 # auxiliaries ------------
-addExportSheet <- function(wb, dt, sheetName, covariate, overwrite, suffix, toModelParameters = TRUE) {
+#' Add Export Sheet
+#'
+#' Helper function to create or update export sheets in workbook.
+#'
+#' @param wb An openxlsx workbook object.
+#' @param dt A data.table with export data.
+#' @param sheetName A character string for the sheet name.
+#' @param covariate A character string for covariate handling.
+#' @param overwrite A logical indicating whether to overwrite existing sheet.
+#' @param suffix A character string suffix to append to sheet name.
+#' @param toModelParameters A logical indicating target sheet type (default = TRUE).
+#'
+#' @return The updated workbook object (invisibly).
+#' @keywords internal
+#' @noRd
+.addExportSheet <- function(
+  wb,
+  dt,
+  sheetName,
+  covariate,
+  overwrite,
+  suffix,
+  toModelParameters = TRUE
+) {
   if (nrow(dt) == 0) {
     return(wb)
   }
 
   sheetNameParts <- c(sheetName, covariate, suffix)
-  sheetName <- paste(sheetNameParts[trimws(sheetNameParts) != ""], collapse = "_")
+  sheetName <- paste(
+    sheetNameParts[trimws(sheetNameParts) != ""],
+    collapse = "_"
+  )
 
   if (sheetName %in% wb$sheet_names & !overwrite) {
     warning(messages$errorSheetAlreadyExists(sheetName))
@@ -308,15 +439,15 @@ addExportSheet <- function(wb, dt, sheetName, covariate, overwrite, suffix, toMo
   message(paste("export parameters to", sheetName))
 
   if (toModelParameters) {
-    xlsxAddDataUsingTemplate(
+    ospsuite.reportingframework::xlsxAddDataUsingTemplate(
       wb = wb,
-      templateSheet = "Template",
+      templateSheet = wb$sheet_names[1],
       sheetName = sheetName,
       dtNewData = dt,
       templateXlsx = "ModelParameters.xlsx"
     )
   } else {
-    xlsxAddDataUsingTemplate(
+    ospsuite.reportingframework::xlsxAddDataUsingTemplate(
       wb = wb,
       templateSheet = "Template_Variability",
       sheetName = sheetName,
@@ -338,55 +469,129 @@ addExportSheet <- function(wb, dt, sheetName, covariate, overwrite, suffix, toMo
 #' @return A list of data.table containing extracted sheet inputs for export
 #' @keywords internal
 #' @noRd
-extractParameterValues <- function(dtExport, dtMappedPaths) {
-  exportSheets <- list(global = data.table(), median = data.table(), population = data.table(), individuals = data.table())
+.extractParameterValues <- function(dtExport, dtMappedPaths) {
+  exportSheets <- list(
+    global = data.table(),
+    median = data.table(),
+    population = data.table(),
+    individuals = data.table()
+  )
   if (nrow(dtExport) == 0) {
     return(exportSheets)
   }
 
-  dtExport <- addContainerAndParameterPath(dtExport = dtExport, dtMappedPaths = dtMappedPaths)
+  dtExport <- .addContainerAndParameterPath(
+    dtExport = dtExport,
+    dtMappedPaths = dtMappedPaths
+  )
 
   # Rename 'unit' column to 'units' for consistency
   setnames(dtExport, old = c("unit"), new = c("units"))
 
   # filter global values
   exportSheets[["global"]] <-
-    dtExport[valueMode == PARAMETERTYPE$global, c("container Path", "parameter Name", "value", "units")]
+    dtExport[
+      valueMode == PARAMETERTYPE$global,
+      c("container Path", "parameter Name", "value", "units")
+    ]
 
   # evaluate hyperParameters
   dtExport <- dtExport[
     valueMode != PARAMETERTYPE$global,
-    c("container Path", "parameter Name", "name", "units", "hyperDistribution", "hyperParameter", "value")
+    c(
+      "container Path",
+      "parameter Name",
+      "name",
+      "units",
+      "hyperDistribution",
+      "hyperParameter",
+      "value"
+    )
   ]
-  if (nrow(dtExport) > 0){
-    dtExport[, index := seq(1, .N), by = c("container Path", "parameter Name", "name", "units", "hyperDistribution")]
+  if (nrow(dtExport) > 0) {
+    dtExport[,
+      index := seq(1, .N),
+      by = c(
+        "container Path",
+        "parameter Name",
+        "name",
+        "units",
+        "hyperDistribution"
+      )
+    ]
 
-    dtExport <- dcast(dtExport,
-                      `container Path` + `parameter Name` + name + units + hyperDistribution ~ index,
-                      value.var = c("hyperParameter", "value")
+    dtExport <- dcast(
+      dtExport,
+      `container Path` +
+        `parameter Name` +
+        name +
+        units +
+        hyperDistribution ~ index,
+      value.var = c("hyperParameter", "value")
     ) %>%
       setnames(
-        old = c("name", "hyperDistribution", paste("hyperParameter", seq(1, 3), sep = "_"), paste("value", seq(1, 3), sep = "_")),
-        new = c("parameter Group", "distribution", paste0("p", seq(1, 3), "_type"), paste0("p", seq(1, 3), "_value")),
+        old = c(
+          "name",
+          "hyperDistribution",
+          paste("hyperParameter", seq(1, 3), sep = "_"),
+          paste("value", seq(1, 3), sep = "_")
+        ),
+        new = c(
+          "parameter Group",
+          "distribution",
+          paste0("p", seq(1, 3), "_type"),
+          paste0("p", seq(1, 3), "_value")
+        ),
         skip_absent = TRUE
       )
     exportSheets[["population"]] <- copy(dtExport)
 
-    dtExport[, value := apply(.SD, 1, calculateValueOfDistributionRow, value = 0.5, type = "Q", log = FALSE)]
-    exportSheets[["median"]] <- dtExport[c("container Path", "parameter Name", "value", "units")]
+    dtExport[,
+      value := apply(
+        .SD,
+        1,
+        .calculateValueOfDistributionRow,
+        value = 0.5,
+        type = "Q",
+        log = FALSE
+      )
+    ]
+    exportSheets[["median"]] <- dtExport[, c(
+      "container Path",
+      "parameter Name",
+      "value",
+      "units"
+    )]
   }
 
   return(exportSheets)
 }
-addFinalValue <- function(wb, sheetName, identifier, newTable) {
+#' Add Final Value
+#'
+#' Helper function to add final optimized values to configuration sheets.
+#'
+#' @param wb An openxlsx workbook object.
+#' @param sheetName A character string for the sheet name.
+#' @param identifier A character vector of column names to use as identifiers.
+#' @param newTable A data.table with new values to add.
+#'
+#' @return A data.table with merged values.
+#' @keywords internal
+#' @noRd
+.addFinalValue <- function(wb, sheetName, identifier, newTable) {
   dt <- xlsxReadData(wb, sheetName = sheetName)
   headers <- names(dt)
   dtHeaders <- dt[1]
   dt <- dt[-1]
 
-  dt[, (identifier) := lapply(.SD, function(x) ifelse(is.na(x), "", x)), .SDcols = identifier]
-  newTable[, (identifier) := lapply(.SD, function(x) ifelse(is.na(x), "", x)), .SDcols = identifier]
-
+  dt[,
+    (identifier) := lapply(.SD, function(x) ifelse(is.na(x), "", x)),
+    .SDcols = identifier
+  ]
+  newTable[,
+    (identifier) := lapply(.SD, function(x) ifelse(is.na(x), "", x)),
+    .SDcols = identifier
+  ]
 
   dt <- dt %>%
     dplyr::select(-dplyr::any_of(c("startValue", "finalValue"))) %>%
@@ -399,12 +604,15 @@ addFinalValue <- function(wb, sheetName, identifier, newTable) {
     )
 
   dt <- rbind(dtHeaders, dt, fill = TRUE) %>%
-    setcolorder(c(headers[seq(1, which(headers == "startValue"))], "finalValue"))
+    setcolorder(c(
+      headers[seq(1, which(headers == "startValue"))],
+      "finalValue"
+    ))
 
   return(dt)
 }
-" Add Container and Parameter Path
-#"
+#' Add Container and Parameter Path
+#'
 #' This function merges a data.table containing parameter values with mapped paths to extract respective container and parameter names.
 #'
 #' @param dtExport A data.table containing identifier and parameter type of parameters to be merged with mapped paths.
@@ -413,11 +621,19 @@ addFinalValue <- function(wb, sheetName, identifier, newTable) {
 #' @return A data.table that includes the mapped container paths and parameter names.
 #' @keywords internal
 #' @noRd
-addContainerAndParameterPath <- function(dtExport, dtMappedPaths) {
+.addContainerAndParameterPath <- function(dtExport, dtMappedPaths) {
   dtExport <- merge(dtMappedPaths, dtExport, by = "name")
 
-  dtExport[, `container Path` := sapply(strsplit(linkedParameters, "\\|"), function(x) paste(x[-length(x)], collapse = "|"))]
-  dtExport[, `parameter Name` := sapply(strsplit(linkedParameters, "\\|"), function(x) tail(x, n = 1))]
+  dtExport[,
+    `container Path` := sapply(strsplit(linkedParameters, "\\|"), function(x) {
+      paste(x[-length(x)], collapse = "|")
+    })
+  ]
+  dtExport[,
+    `parameter Name` := sapply(strsplit(linkedParameters, "\\|"), function(x) {
+      tail(x, n = 1)
+    })
+  ]
 
   return(dtExport)
 }
@@ -441,11 +657,13 @@ addContainerAndParameterPath <- function(dtExport, dtMappedPaths) {
 #' @return NULL (invisible). The function saves a new population CSV file.
 #' @export
 #' @family export
-exportPopulationWithVariability <- function(projectConfiguration,
-                                            populationName,
-                                            variabilitySheetName,
-                                            newName = NULL,
-                                            overwrite = FALSE) {
+exportPopulationWithVariability <- function(
+  projectConfiguration,
+  populationName,
+  variabilitySheetName,
+  newName = NULL,
+  overwrite = FALSE
+) {
   # Validate inputs
   checkmate::assertClass(projectConfiguration, "ProjectConfiguration")
   checkmate::assertString(populationName)
@@ -459,7 +677,10 @@ exportPopulationWithVariability <- function(projectConfiguration,
   }
 
   # new population
-  newPopulationFile <- file.path(projectConfiguration$populationsFolder, paste0(newName, ".csv"))
+  newPopulationFile <- file.path(
+    projectConfiguration$populationsFolder,
+    paste0(newName, ".csv")
+  )
 
   # Check if file already exists
   if (file.exists(newPopulationFile) && !overwrite) {
@@ -468,7 +689,10 @@ exportPopulationWithVariability <- function(projectConfiguration,
   }
 
   # Load existing population file
-  populationFile <- file.path(projectConfiguration$populationsFolder, paste0(populationName, ".csv"))
+  populationFile <- file.path(
+    projectConfiguration$populationsFolder,
+    paste0(populationName, ".csv")
+  )
   checkmate::assertFileExists(populationFile)
   message(messages$messageLoadingPopulation(populationFile))
 
@@ -478,22 +702,35 @@ exportPopulationWithVariability <- function(projectConfiguration,
   wbPop <- openxlsx::loadWorkbook(projectConfiguration$populationsFile)
 
   if (!(variabilitySheetName %in% wbPop$sheet_names)) {
-    stop(messages$errorVariabilitySheetNotFound(variabilitySheetName, projectConfiguration$populationsFile))
+    stop(messages$errorVariabilitySheetNotFound(
+      variabilitySheetName,
+      projectConfiguration$populationsFile
+    ))
   }
 
-
   message(messages$messageLoadingVariabilitySheet(variabilitySheetName))
-  dtVariability <- xlsxReadData(wb = wbPop, sheetName = variabilitySheetName, skipDescriptionRow = TRUE)
+  dtVariability <- xlsxReadData(
+    wb = wbPop,
+    sheetName = variabilitySheetName,
+    skipDescriptionRow = TRUE
+  )
 
   # Validate variability sheet has required columns
-  requiredCols <- c("container Path", "parameter Name", "parameter Group", "distribution")
+  requiredCols <- c(
+    "container Path",
+    "parameter Name",
+    "parameter Group",
+    "distribution"
+  )
   missingCols <- setdiff(requiredCols, names(dtVariability))
   if (length(missingCols) > 0) {
     stop(messages$errorVariabilitySheetMissingColumns(missingCols))
   }
 
   # Create full parameter paths for matching
-  dtVariability[, parameterPath := paste(`container Path`, `parameter Name`, sep = "|")]
+  dtVariability[,
+    parameterPath := paste(`container Path`, `parameter Name`, sep = "|")
+  ]
 
   # Get number of individuals
   nIndividuals <- nrow(dtPopulation)
@@ -526,10 +763,21 @@ exportPopulationWithVariability <- function(projectConfiguration,
 
       # Generate new values using the quantile function for the distribution
       newValues <- sapply(randomQuantiles, function(q) {
-        calculateValueOfDistributionRow(row = unlist(row[1]), type = "Q", value = q, log = FALSE)
+        .calculateValueOfDistributionRow(
+          row = unlist(row[1]),
+          type = "Q",
+          value = q,
+          log = FALSE
+        )
       })
 
-      if (any(is.na(newValues))) stop(paste("Parameter generation for", paramPath, "failed. Distributed parameter contains NA."))
+      if (any(is.na(newValues))) {
+        stop(paste(
+          "Parameter generation for",
+          paramPath,
+          "failed. Distributed parameter contains NA."
+        ))
+      }
 
       # Update population with new values
       dtPopulation[[paramPath]] <- newValues

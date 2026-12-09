@@ -10,7 +10,7 @@ plotDistributions(
   nCols = 2,
   nRows = 3,
   xScale = unlist(SCALING),
-  titeltxt = NULL,
+  title = NULL,
   parameterFilter = NULL,
   zoomOnData = FALSE,
   colorScalingVector = defaultColorsParameterPlots()
@@ -27,7 +27,7 @@ plotDistributions(
 
 \item{xScale}{A character string specifying the scale of the x-axis. Default is 'log'.}
 
-\item{titeltxt}{A string to include in the plot title.}
+\item{title}{A string to include in the plot title.}
 
 \item{parameterFilter}{A character vector for filtering parameter names. Default is NULL.}
 

@@ -35,8 +35,4 @@ This function loads an existing population CSV file and generates new random par
 according to the distributions defined in a variability sheet. Parameters with the same
 parameter group are strictly correlated.
 }
-\seealso{
-Other export:
-\code{\link[=exportOptimizedPopulation]{exportOptimizedPopulation()}}
-}
 \concept{export}

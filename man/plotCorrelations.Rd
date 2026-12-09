@@ -7,7 +7,7 @@
 plotCorrelations(
   dtList,
   statusList,
-  titeltxt = NULL,
+  title = NULL,
   method = "spearman",
   statusToShow = c("best", "current", "start"),
   scenarioList,
@@ -20,7 +20,7 @@ plotCorrelations(
 
 \item{statusList}{A list containing the current and best parameter values.}
 
-\item{titeltxt}{A string to include in the plot title.}
+\item{title}{A string to include in the plot title.}
 
 \item{method}{A character string specifying the correlation method to use (default is 'spearman').
 Input of function \code{stats::cor()}}

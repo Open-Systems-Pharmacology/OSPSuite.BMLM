@@ -8,7 +8,7 @@ plotPredictedVsTime(
   dtRes,
   yScale = unlist(SCALING),
   nCols = 4,
-  titeltxt = NULL,
+  title = NULL,
   ...
 )
 }
@@ -20,7 +20,7 @@ outputPathId, scenarioName, individualId, predicted, yValues, and yUnit.}
 
 \item{nCols}{An integer specifying the number of columns for the facet wrap (default is 4).}
 
-\item{titeltxt}{A string to include in the plot title.}
+\item{title}{A string to include in the plot title.}
 
 \item{...}{Additional arguments passed on to ospsuite.plots::plotTimeProfile.}
 }

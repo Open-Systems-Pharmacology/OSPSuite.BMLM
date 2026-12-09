@@ -839,7 +839,7 @@ getCurrentConfigTable <- function(
     file = projectConfiguration$addOns$bMLMConfigurationFile
   )
 
-  dtNew <- addFinalValue(
+  dtNew <- .addFinalValue(
     wb,
     sheetName = sheetName,
     identifier = identifier,

@@ -5,9 +5,81 @@
 \alias{BMLMOptimization}
 \title{BMLMOptimization}
 \description{
-An object storing configuration used project-wide
-This class encapsulates the functionality for performing BMLM optimization.
-It manages the configuration, output directories, logging, and optimization processes.
+Manage Bayesian Mixed-effects population PKPD optimization workflows.
+This class encapsulates the complete functionality for performing BMLM (Bayesian
+Mixed-effects population) optimization. It manages project configuration, output
+directories, logging, and optimization processes from initialization through results
+export.
+}
+\details{
+\subsection{Workflow}{
+
+Typical usage follows this sequence:
+\enumerate{
+\item \strong{Initialize}: Create instance with \code{BMLMOptimization$new()}
+\item \strong{Evaluate}: Call \code{evaluateInitialValues()} to test initial parameter values
+\item \strong{Optimize}: Call \code{startOptimization()} to run the optimization
+\item \strong{Check}: Use \verb{check*()} methods to visualize results (e.g., \code{checkPredictedVsTime()},
+\code{checkResidualsAsQQ()}, \code{checkCorrelations()})
+\item \strong{Export}: Call \verb{export*()} methods to save results (e.g., \code{exportResultAsPopulation()},
+\code{exportFinalValuesToBMLConfigTable()})
+}
+}
+
+\subsection{Outputs}{
+
+Results are saved to \verb{$outputDir}:
+\itemize{
+\item \code{.csv} files: data tables (prior, start values, mapped paths)
+\item \code{.RDS} files: optimization status and results
+\item \code{.txt} files: optimization log
+\item Plots (via check* methods): printed to console/viewer
+}
+}
+}
+\examples{
+\dontrun{
+# Initialize optimization run
+myRun <- BMLMOptimization$new(
+  projectConfiguration = config,
+  runName = "MyOptimization",
+  scenarioList = scenarios,
+  dataObserved = observed_data,
+  seed = 1234
+)
+
+# Evaluate initial values
+myRun$evaluateInitialValues()
+
+# Run optimization in background
+myRun$startOptimization(projectConfiguration = config)
+
+# Check results with plots
+myRun$checkPredictedVsTime()
+myRun$checkResidualsAsQQ()
+myRun$checkCorrelations()
+
+# Export optimized population
+myRun$exportResultAsPopulation(projectConfiguration = config)
+}
+
+
+## ------------------------------------------------
+## Method `BMLMOptimization$new()`
+## ------------------------------------------------
+
+\dontrun{
+myRun <- BMLMOptimization$new(
+  projectConfiguration = config,
+  runName = "FirstOptimization",
+  scenarioList = my_scenarios,
+  dataObserved = my_data
+)
+}
+Clean up the status of the optimization run
+
+This method checks the status of the optimization run and updates it accordingly.
+
 }
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
@@ -16,11 +88,13 @@ It manages the configuration, output directories, logging, and optimization proc
 
     \item{\code{outputDir}}{Output directory for optimization results.}
 
-    \item{\code{status}}{Status of the optimization run.
+    \item{\code{status}}{Status of the optimization run.}
+
+    \item{\code{dtList}}{Data list containing prior, start values, and mapped paths.
 Initialize BMLMOptimization
 
-This method initializes the BMLMOptimization object with the provided project configuration,
-run name, scenario list, observed data, and random seed.}
+Creates a new BMLMOptimization object and sets up the optimization environment.
+This validates all inputs and prepares directories and data structures for optimization.}
   }
   \if{html}{\out{</div>}}
 }
@@ -73,19 +147,48 @@ run name, scenario list, observed data, and random seed.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details.}
-      \item{\code{runName}}{A character string representing the name of the current run.}
-      \item{\code{scenarioList}}{A list of scenarios to be optimized.}
-      \item{\code{dataObserved}}{A data.table containing the observed data to be fitted.}
-      \item{\code{seed}}{A numeric value to set the random seed for start value generation (default is 1234).}
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object from ospsuite.reportingframework
+containing project paths and configuration file locations. Must have a valid BMLM
+configuration file.}
+      \item{\code{runName}}{A character string identifying this optimization run (e.g., "Run1", "Opt_v2").
+Used as folder name in output directory and default name for exported scenarios/populations.}
+      \item{\code{scenarioList}}{A named list of Scenario objects from ospsuite package representing
+the model scenarios to optimize (e.g., different dose levels, formulations).}
+      \item{\code{dataObserved}}{A data.table containing the observed data to fit. Must have columns:
+scenario, outputPathId, group, individualId, xValues, yValues, isCensored, etc.}
+      \item{\code{seed}}{A numeric value to initialize the random number generator for reproducibility
+(default = 1234).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Details}{
+    The initialize method performs several checks:
+\itemize{
+\item Validates that project has BMLM configuration
+\item Checks scenario list is valid and non-empty
+\item Verifies output directory (creates if needed, recovers from previous runs if present)
+\item Loads or creates parameter definitions (prior, start values, mapped paths)
+}
+
+On first run, it generates initial parameter values and configuration tables.
+On subsequent runs with same \code{runName}, it recovers the previous state.
+  }
   \subsection{Returns}{
     An invisible reference to the BMLMOptimization object.
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{myRun <- BMLMOptimization$new(
+  projectConfiguration = config,
+  runName = "FirstOptimization",
+  scenarioList = my_scenarios,
+  dataObserved = my_data
+)
 Clean up the status of the optimization run
 
 This method checks the status of the optimization run and updates it accordingly.
+}
+    \if{html}{\out{</div>}}
   }
 }
 
@@ -152,7 +255,10 @@ This function exports individual results to a PKML file for a specified individu
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths for saving PKML files.}
       \item{\code{individualId}}{A string representing the ID of the individual whose results will be exported.
-This function exports optimized population data to CSV files for each scenario in the scenario list.}
+Export Result as Population
+
+Exports the optimized parameter values as population CSV files for use in subsequent
+simulations. Creates one file per scenario with optimized individual parameters.}
     }
     \if{html}{\out{</div>}}
   }
@@ -174,13 +280,32 @@ This function exports optimized population data to CSV files for each scenario i
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths for saving population files.}
-      \item{\code{addAsNewScenarios}}{A boolean indicating whether to add new scenarios to the workbook.}
-      \item{\code{overwrite}}{A boolean indicating whether to overwrite existing files.
-This function exports individual values from a given data table to a specified
-configuration table in an Excel workbook.}
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project paths and
+configuration file locations.}
+      \item{\code{addAsNewScenarios}}{A logical indicating whether to register exported populations
+as new scenarios in the project configuration (default = TRUE).}
+      \item{\code{overwrite}}{A logical indicating whether to overwrite existing population files
+with the same name (default = FALSE).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    Export files are named: \verb{\{populationId\}_\{runName\}.csv}
+
+When \code{addAsNewScenarios = TRUE}, the new populations are registered in the project
+configuration, allowing them to be used in subsequent analyses or simulations.
+
+Related methods: \code{exportFinalValuesToBMLConfigTable()} saves parameter values to configuration,
+\code{exportIndividualResultsToPkml()} exports individual PKML files.
+Export Individual Values to Configuration Table
+
+Exports optimized individual parameter values by creating new individual entries in
+Individuals.xlsx. Each exported individual is named \verb{<IndividualId>_<runName>} and
+contains both biometric data (from IndividualBiometrics) and optimized parameter values.
+This approach preserves original individuals for reproducibility.
+  }
+  \subsection{Returns}{
+    Invisibly returns NULL. Files are written to \code{projectConfiguration$populationsFolder}.
   }
 }
 
@@ -196,10 +321,24 @@ configuration table in an Excel workbook.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the Excel file.
-This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.}
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project paths.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    New individual sheets are created with names: \verb{<IndividualId>_<runName>}
+Example: "Ind1_OptimizationRun1", "Ind2_OptimizationRun1"
+
+Original individuals remain unchanged, allowing:
+\itemize{
+\item Reproducibility of previous results
+\item Running multiple optimizations on same data
+\item Clear traceability of optimization outcomes
+This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.
+}
+  }
+  \subsection{Returns}{
+    Invisibly returns NULL. New individual sheets are created in \code{Individuals.xlsx}.
   }
 }
 
@@ -211,7 +350,6 @@ This function exports global parameters from the provided data table to a new sh
     \if{html}{\out{<div class="r">}}
     \preformatted{BMLMOptimization$exportModelParametersToConfigTables(
   projectConfiguration,
-  sheetName = NULL,
   overwrite = FALSE
 )}
     \if{html}{\out{</div>}}
@@ -220,7 +358,6 @@ This function exports global parameters from the provided data table to a new sh
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.}
-      \item{\code{sheetName}}{A string representing the name of the exported sheets. If NULL the name of the run (myRun$runName) is used.}
       \item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet.
 This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.}
     }
@@ -266,7 +403,10 @@ This function saves final values from a provided data table to specified sheets 
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths to Excel files.
-This function retrieves the configuration table from the specified sheet in the Excel workbook and add the finalValues}
+Get Current Configuration Table
+
+Retrieves the current parameter configuration from the BMLM configuration Excel file,
+including final optimized values if optimization has completed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -287,13 +427,25 @@ This function retrieves the configuration table from the specified sheet in the 
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths to Excel files.}
-      \item{\code{sheetName}}{A character string specifying the name of the sheet to retrieve data from. Options are 'Prior' or 'IndividualStartValues'.
-Check Residuals as QQ Plot
-
-This method generates a QQ plot to assess the normality of the residuals.}
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project paths.}
+      \item{\code{sheetName}}{A character string specifying which sheet to retrieve: "Prior" or "IndividualStartValues"
+(default = "Prior").}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    This method reads configuration from the BMLM configuration file and merges it with
+final optimized values from the most recent optimization run (if available).
+Useful for reviewing parameter estimates after optimization.
+Check Residuals as QQ Plot
+
+Generates Q-Q plots to assess normality of residuals. Points should follow
+the diagonal line if residuals are normally distributed.
+Plots are displayed in the viewer and printed to the console.
+  }
+  \subsection{Returns}{
+    A data.table containing the configuration data with columns for parameter name,
+distribution, value, and other configuration details.
   }
 }
 
@@ -306,7 +458,7 @@ This method generates a QQ plot to assess the normality of the residuals.}
     \preformatted{BMLMOptimization$checkResidualsAsQQ(
   nCols = 2,
   excludeCensored = TRUE,
-  filteroutputPathId = NULL,
+  filterOutputPathId = NULL,
   filterScenarioName = NULL,
   ...
 )}
@@ -315,19 +467,26 @@ This method generates a QQ plot to assess the normality of the residuals.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-      \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
-      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
-      \item{\code{...}}{Additional arguments passed to the plot function.}
+      \item{\code{nCols}}{An integer specifying the number of columns for the plot grid (default = 2).}
+      \item{\code{excludeCensored}}{A logical indicating whether to exclude censored observations
+(default = TRUE).}
+      \item{\code{filterOutputPathId}}{Optional character vector of output path IDs to include.
+If NULL (default), all paths are plotted.}
+      \item{\code{filterScenarioName}}{Optional character vector of scenario names to include.
+If NULL (default), all scenarios are plotted.}
+      \item{\code{...}}{Additional arguments passed to underlying plotting functions.}
     }
     \if{html}{\out{</div>}}
   }
-  \subsection{Returns}{
-    An invisible reference to the BMLMOptimization object.
+  \subsection{Details}{
+    Q-Q plots are useful for diagnosing deviations from normality in model residuals.
+Censored data are excluded by default since they cannot have residuals.
 Check Residuals vs Time
 
 This method generates residuals vs time plots to visualize the residuals over time.
+  }
+  \subsection{Returns}{
+    Invisibly returns a list of ggplot objects (one per output path).
   }
 }
 
@@ -339,9 +498,9 @@ This method generates residuals vs time plots to visualize the residuals over ti
     \if{html}{\out{<div class="r">}}
     \preformatted{BMLMOptimization$checkResidualsVsTime(
   nCols = 2,
-  filteroutputPathId = NULL,
-  filterScenarioName = NULL,
   excludeCensored = TRUE,
+  filterOutputPathId = NULL,
+  filterScenarioName = NULL,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -350,9 +509,9 @@ This method generates residuals vs time plots to visualize the residuals over ti
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
       \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
+      \item{\code{filterOutputPathId}}{vector with outputPathIds to plot, if NULL (default) all are selected}
+      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
       \item{\code{...}}{Additional arguments passed to the plot function.}
     }
     \if{html}{\out{</div>}}
@@ -373,9 +532,9 @@ This method generates histogram plots of the residuals to visualize their distri
     \if{html}{\out{<div class="r">}}
     \preformatted{BMLMOptimization$checkResidualDistribution(
   nCols = 2,
-  filteroutputPathId = NULL,
-  filterScenarioName = NULL,
   excludeCensored = TRUE,
+  filterOutputPathId = NULL,
+  filterScenarioName = NULL,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -384,9 +543,9 @@ This method generates histogram plots of the residuals to visualize their distri
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
       \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
+      \item{\code{filterOutputPathId}}{vector with outputPathIds to plot, if NULL (default) all are selected}
+      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
       \item{\code{...}}{Additional arguments passed to the plot function.}
     }
     \if{html}{\out{</div>}}
@@ -407,9 +566,9 @@ This method generates histogram plots of the residuals to visualize their distri
     \if{html}{\out{<div class="r">}}
     \preformatted{BMLMOptimization$checkResidualsAsHistogram(
   nCols = 2,
-  filteroutputPathId = NULL,
-  filterScenarioName = NULL,
   excludeCensored = TRUE,
+  filterOutputPathId = NULL,
+  filterScenarioName = NULL,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -418,19 +577,19 @@ This method generates histogram plots of the residuals to visualize their distri
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
       \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
+      \item{\code{filterOutputPathId}}{vector with outputPathIds to plot, if NULL (default) all are selected}
+      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
       \item{\code{...}}{Additional arguments passed to the plot function.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
     An invisible reference to the BMLMOptimization object.
-Create and Print Predicted vs Observed of best result
+Check Predicted vs Observed
 
-This function generates a plot for each unique outputPathId in the provided dataset.
-Each plot displays predicted vs observed values and includes facets for scenario and group.
+Generates scatter plots of predicted versus observed values with optional regression lines.
+Plots are displayed in the viewer and printed to the console.
   }
 }
 
@@ -444,9 +603,9 @@ Each plot displays predicted vs observed values and includes facets for scenario
   addRegression = TRUE,
   xyScale = unlist(SCALING),
   nCols = 2,
-  filteroutputPathId = NULL,
-  filterScenarioName = NULL,
   excludeCensored = FALSE,
+  filterOutputPathId = NULL,
+  filterScenarioName = NULL,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -454,18 +613,33 @@ Each plot displays predicted vs observed values and includes facets for scenario
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{addRegression}}{A logical value indicating whether to add regression lines to the plot.}
-      \item{\code{xyScale}}{A character string specifying the scale type for the x and y axes (default "log").}
-      \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 2)}
-      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
-      \item{\code{excludeCensored}}{A logical value indicating whether to exclude censored data (default is FALSE).}
-      \item{\code{...}}{additional arguments passed on to ospsuite.plots::plotPredVsObs
-Check Predicted vs Time
-
-This method generates plots to compare predicted values against time.}
+      \item{\code{addRegression}}{A logical indicating whether to include regression lines (default = TRUE).}
+      \item{\code{xyScale}}{A character string specifying the scale for x and y axes.
+Options: "log", "lin" (default is based on SCALING options).}
+      \item{\code{nCols}}{An integer specifying the number of columns for the plot grid (default = 2).}
+      \item{\code{excludeCensored}}{A logical indicating whether to exclude censored observations
+(default = FALSE).}
+      \item{\code{filterOutputPathId}}{Optional character vector of output path IDs to include.
+If NULL (default), all paths are plotted.}
+      \item{\code{filterScenarioName}}{Optional character vector of scenario names to include.
+If NULL (default), all scenarios are plotted.}
+      \item{\code{...}}{Additional arguments passed to underlying plotting functions.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    This method automatically loads predicted values and updates them based on the
+optimization results. Use after \code{startOptimization()} completes to assess model
+fit quality to observed data.
+Check Predicted vs Time
+
+Check Predicted vs Time
+
+Generates plots comparing predicted values against time for each output path.
+Plots are displayed in the viewer and printed to the console.
+  }
+  \subsection{Returns}{
+    Invisibly returns a list of ggplot objects (one per output path).
   }
 }
 
@@ -478,7 +652,7 @@ This method generates plots to compare predicted values against time.}
     \preformatted{BMLMOptimization$checkPredictedVsTime(
   yScale = unlist(SCALING),
   nCols = 4,
-  filteroutputPathId = NULL,
+  filterOutputPathId = NULL,
   filterScenarioName = NULL,
   ...
 )}
@@ -487,20 +661,27 @@ This method generates plots to compare predicted values against time.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{yScale}}{A character string specifying the scale for the y-axis (default is "log").}
-      \item{\code{nCols}}{An integer specifying the number of columns for the facet wrap. (Default = 4)}
-      \item{\code{filteroutputPathId}}{vector with outputpathsIds to plot, if NULL (default) all are selected}
-      \item{\code{filterScenarioName}}{vector with scenarios to plot, if NULL (default) all are selected}
-      \item{\code{...}}{Additional arguments passed to the plot function.}
-      \item{\code{dtRes}}{A data frame containing the data to be plotted.}
+      \item{\code{yScale}}{A character string specifying the scale for the y-axis.
+Options: "log", "lin" (default is based on SCALING options).}
+      \item{\code{nCols}}{An integer specifying the number of columns for the plot grid (default = 4).}
+      \item{\code{filterOutputPathId}}{Optional character vector of output path IDs to include.
+If NULL (default), all paths are plotted.}
+      \item{\code{filterScenarioName}}{Optional character vector of scenario names to include.
+If NULL (default), all scenarios are plotted.}
+      \item{\code{...}}{Additional arguments passed to underlying plotting functions.}
     }
     \if{html}{\out{</div>}}
   }
-  \subsection{Returns}{
-    An invisible reference to the BMLMOptimization object.
+  \subsection{Details}{
+    This method automatically loads predicted values and updates them based on the
+optimization results. Use after \code{startOptimization()} completes to visualize
+how well predictions match the time-course data.
 Plot Correlations
 This function generates a correlation matrix plot for the specified status and checks
 for relevant columns in the population data.
+  }
+  \subsection{Returns}{
+    Invisibly returns a list of ggplot objects (one per output path).
   }
 }
 
@@ -530,7 +711,7 @@ for relevant columns in the population data.
 This function creates ggplot objects to display the parameter Values vs the prior distributions.}
       \item{\code{dtList}}{A list containing prior and start values data tables.}
       \item{\code{statusList}}{A list containing the current and best parameter values.}
-      \item{\code{titeltxt}}{A string to include in the plot title.}
+      \item{\code{title}}{A string to include in the plot title.}
       \item{\code{scenarioList}}{A list of scenarios to analyze.}
     }
     \if{html}{\out{</div>}}
@@ -550,7 +731,7 @@ This function creates ggplot objects to display the parameter Values vs the prio
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{xScale}}{character 'linear' or 'log', scale of x axis}
-      \item{\code{...}}{additional arguments passed on to plotDistributions
+      \item{\code{...}}{additional arguments passed on to plotParameterValuesVsPrior
 This function creates ggplot objects to display the parameter Values vs the prior distributions.}
     }
     \if{html}{\out{</div>}}
@@ -690,8 +871,10 @@ Options are 'last'  'random', and 'first' (the first nPoints). Default is 'last'
   }
   \subsection{Returns}{
     NULL This function does not return any value but logs information to the console and a log file.
-This method initiates the optimization process using the specified method and control parameters.
-Internally, the function \code{optim} is used, so please check the help for more details.
+Start Optimization
+
+Initiates the Bayesian optimization process to fit model parameters to observed data.
+The optimization can run in the background (asynchronous) or block the console (synchronous).
   }
 }
 
@@ -719,21 +902,37 @@ Internally, the function \code{optim} is used, so please check the help for more
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details.}
-      \item{\code{method}}{A character string specifying the optimization method to be used (default is "BFGS").}
-      \item{\code{control}}{A list of control parameters for the optimization process.}
-      \item{\code{simulationRunOptions}}{Optional additional simulation run options.}
-      \item{\code{failValue}}{A numeric value to set if evaluation of the objective function fails (default is 1e+10).}
-      \item{\code{scalingMethod}}{A character string specifying the scaling method.}
-      \item{\code{lastStatusSavingIntervalInSecs}}{An integer specifying the interval for saving the last status (default is 60 seconds).}
-      \item{\code{withInternalOptimization}}{A logical indicating whether to perform internal optimization (default is FALSE).}
-      \item{\code{startInBackground}}{A logical indicating whether to start the optimization in the background (default is TRUE).}
-      \item{\code{...}}{Additional arguments to be passed to the optimization function \code{optim}.}
+      \item{\code{method}}{A character string specifying the optimization algorithm (default = "BFGS").
+Passed to \code{\link[stats:optim]{stats::optim()}}.}
+      \item{\code{control}}{A list of control parameters for the optimization.
+See \code{\link[stats:optim]{stats::optim()}} for available options.}
+      \item{\code{simulationRunOptions}}{Optional list of additional simulation run configuration.}
+      \item{\code{failValue}}{A numeric value returned as objective function result when evaluation fails
+(default = 1e+10, a large penalty).}
+      \item{\code{scalingMethod}}{A character string specifying how to scale parameter values.
+Options: "linear", "logarithmic", "hardBounds" (default based on SCALINGMETHOD).}
+      \item{\code{lastStatusSavingIntervalInSecs}}{An integer specifying how often to save status (default = 60 seconds).}
+      \item{\code{withInternalOptimization}}{A logical indicating whether to perform internal optimization
+preprocessing (default = FALSE).}
+      \item{\code{startInBackground}}{A logical indicating whether to run optimization in background
+as an RStudio job (default = TRUE). Set to FALSE for synchronous execution.}
+      \item{\code{...}}{Additional arguments passed to \code{\link[stats:optim]{stats::optim()}}.}
     }
     \if{html}{\out{</div>}}
   }
-  \subsection{Returns}{
-    An invisible reference to the BMLMOptimization object.
+  \subsection{Details}{
+    When \code{startInBackground = TRUE}, the optimization runs as an RStudio background job.
+Progress can be monitored via \code{checkOptimizationStatus()} or by opening the log file
+with \code{openLogFile()}.
+
+The optimization results are saved to \verb{$outputDir} and can be inspected using
+the \verb{check*()} methods.
+
+Recommended: Call \code{evaluateInitialValues()} before optimization to test initial parameter values.
 Opens logfile of the BMLMOptimization object
+  }
+  \subsection{Returns}{
+    Invisibly returns the BMLMOptimization object for method chaining.
   }
 }
 
