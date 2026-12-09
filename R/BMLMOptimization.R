@@ -378,53 +378,6 @@ BMLMOptimization <- R6::R6Class(
 
       return(invisible())
     },
-    #' Export Result as Population
-    #'
-    #' Exports the optimized parameter values as population CSV files for use in subsequent
-    #' simulations. Creates one file per scenario with optimized individual parameters.
-    #'
-    #' @param projectConfiguration A ProjectConfiguration object containing project paths and
-    #'   configuration file locations.
-    #' @param addAsNewScenarios A logical indicating whether to register exported populations
-    #'   as new scenarios in the project configuration (default = TRUE).
-    #' @param overwrite A logical indicating whether to overwrite existing population files
-    #'   with the same name (default = FALSE).
-    #'
-    #' @return Invisibly returns NULL. Files are written to `projectConfiguration$populationsFolder`.
-    #'
-    #' @details
-    #' Export files are named: `{populationId}_{runName}.csv`
-    #'
-    #' When `addAsNewScenarios = TRUE`, the new populations are registered in the project
-    #' configuration, allowing them to be used in subsequent analyses or simulations.
-    #'
-    #' Related methods: `exportFinalValuesToBMLConfigTable()` saves parameter values to configuration,
-    #' `exportIndividualResultsToPkml()` exports individual PKML files.
-    exportResultAsPopulation = function(
-      projectConfiguration,
-      addAsNewScenarios = TRUE,
-      overwrite = FALSE
-    ) {
-      statusList <- private$.loadOptimStatusList(statusTypes = "best")
-      if (is.null(statusList)) {
-        return(invisible())
-      }
-
-      private$.dtList <- .setParameterToTables(
-        dtList = private$.dtList,
-        params = statusList$best$params,
-        scalingMethod = statusList$best$scalingMethod
-      )
-
-      .exportOptimizedPopulation(
-        projectConfiguration = projectConfiguration,
-        dtList = private$.dtList,
-        scenarioList = private$.scenarioList,
-        runName = self$runName,
-        addAsNewScenarios = addAsNewScenarios,
-        overwrite = overwrite
-      )
-    },
     #' Export Individual Values to Configuration Table
     #'
     #' Exports optimized individual parameter values by creating new individual entries in
