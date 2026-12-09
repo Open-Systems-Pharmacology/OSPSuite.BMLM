@@ -236,3 +236,82 @@ test_that(".resolveSheetName handles empty parts", {
 
   expect_equal(result$actualName, "MyRun_global")
 })
+
+test_that(".addExportSheet handles empty data table", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "TestSheet")
+
+  dt <- data.table::data.table()
+
+  result <- .addExportSheet(
+    wb = wb,
+    dt = dt,
+    sheetName = "MyRun",
+    covariate = "Cov1",
+    overwrite = FALSE,
+    suffix = "global"
+  )
+
+  expect_equal(result, wb)
+})
+
+test_that(".addExportSheet warns when sheet already exists", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "MyRun_Cov1_global")
+
+  dt <- data.table::data.table(
+    "container Path" = "test",
+    "parameter Name" = "param",
+    value = 1.0,
+    units = "unit"
+  )
+
+  expect_warning(
+    .addExportSheet(
+      wb = wb,
+      dt = dt,
+      sheetName = "MyRun",
+      covariate = "Cov1",
+      overwrite = FALSE,
+      suffix = "global",
+      toModelParameters = FALSE
+    ),
+    "already exists"
+  )
+})
+
+test_that(".addExportSheet creates aliases for long sheet names", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "Template_Variability")
+
+  dt <- data.table::data.table(
+    "container Path" = "test",
+    "parameter Name" = "param",
+    "parameter Group" = "group",
+    distribution = "norm",
+    p1_type = "mean",
+    p1_value = 1.0,
+    units = "unit"
+  )
+
+  skip_if_not_installed("ospsuite.reportingframework")
+
+  longSheetName <- paste(rep("A", 15), collapse = "")
+  longCovariate <- paste(rep("B", 15), collapse = "")
+
+  expect_warning(
+    wb <- .addExportSheet(
+      wb = wb,
+      dt = dt,
+      sheetName = longSheetName,
+      covariate = longCovariate,
+      overwrite = FALSE,
+      suffix = "global",
+      toModelParameters = FALSE
+    ),
+    "exceeds Excel limit"
+  )
+
+  expect_true(".aliases" %in% wb$sheet_names)
+})
+
