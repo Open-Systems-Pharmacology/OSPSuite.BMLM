@@ -9,6 +9,7 @@ test_that("announce integration snapshot", {
     "correlations.svg",
     "distributions-1.svg",
     "individual-1.svg",
+    "parameter-values-vs-prior.svg",
     "predicted-vs-observed.svg",
     "predicted-vs-time.svg",
     "residuals-qq.svg"

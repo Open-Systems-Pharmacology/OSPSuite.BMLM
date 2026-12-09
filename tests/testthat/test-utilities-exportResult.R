@@ -299,31 +299,61 @@ test_that(".addExportSheet creates aliases for long sheet names", {
 })
 
 # Unit tests for individual export helper functions
-test_that(".updateIndividualBiometrics adds new individuals with suffix", {
+test_that(".createIndividualsFileForRun creates new file with filtered individuals", {
+  skip_if_not_installed("ospsuite.reportingframework")
+
+  # Create a temporary individuals file
+  tempDir <- tempdir()
+  sourceFile <- file.path(tempDir, "Individuals_source.xlsx")
+
+  # Create a minimal Individuals.xlsx with required sheets
   wb <- openxlsx::createWorkbook()
   openxlsx::addWorksheet(wb, "IndividualBiometrics")
+  openxlsx::addWorksheet(wb, "VirtualTwinPopulation")
+  openxlsx::addWorksheet(wb, "template_Ind")
 
   dtBiometrics <- data.table::data.table(
-    individualId = c("Ind1", "Ind2"),
-    weight = c(70, 80),
-    height = c(180, 175)
+    individualId = c("Ind1", "Ind2", "Ind3"),
+    weight = c(70, 80, 90),
+    height = c(180, 175, 185)
   )
+
+  dtVirtual <- data.table::data.table(
+    individualId = c("Ind1", "Ind2", "Ind3"),
+    populationName = c("Pop1", "Pop2", "Pop3")
+  )
+
   openxlsx::writeData(wb, sheet = "IndividualBiometrics", x = dtBiometrics)
+  openxlsx::writeData(wb, sheet = "VirtualTwinPopulation", x = dtVirtual)
+  openxlsx::saveWorkbook(wb, sourceFile, overwrite = TRUE)
 
-  dtList <- list(
-    startValues = data.table::data.table(
-      individualId = c("Ind1", "Ind2"),
-      name = c("param1", "param1"),
-      value = c(1.0, 2.0)
-    )
+  # Test creating run-specific file
+  newFile <- .createIndividualsFileForRun(
+    individualsFile = sourceFile,
+    outputDir = tempDir,
+    runName = "Run1",
+    individualIds = c("Ind1", "Ind2")
   )
 
-  wb <- .updateIndividualBiometrics(wb, dtList, "Run1")
-  dtResult <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
+  expect_true(file.exists(newFile))
+  expect_true(grepl("Individuals_Run1", newFile))
 
-  expect_equal(nrow(dtResult), 4)
-  expect_true("Ind1_Run1" %in% dtResult$individualId)
-  expect_true("Ind2_Run1" %in% dtResult$individualId)
+  # Verify filtered content
+  wb <- openxlsx::loadWorkbook(newFile)
+  dtBio <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
+  dtVirt <- xlsxReadData(wb, sheetName = "VirtualTwinPopulation")
+
+  # Should only have Ind1 and Ind2
+  expect_equal(nrow(dtBio), 2)
+  expect_true(all(c("Ind1", "Ind2") %in% dtBio$individualId))
+  expect_false("Ind3" %in% dtBio$individualId)
+
+  # VirtualTwinPopulation should be filtered and have suffix
+  expect_equal(nrow(dtVirt), 2)
+  expect_true(all(grepl("_Run1$", dtVirt$populationName)))
+
+  # Clean up
+  file.remove(c(sourceFile, newFile))
 })
 
 test_that(".prepareIndividualParametersForExport transforms parameters correctly", {

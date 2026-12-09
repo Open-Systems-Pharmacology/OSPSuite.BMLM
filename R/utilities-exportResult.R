@@ -37,18 +37,106 @@
 
   return(invisible())
 }
+#' Create Individuals File for Optimization Run
+#'
+#' Creates a new Individuals.xlsx file for a specific optimization run by:
+#' - Copying the original Individuals.xlsx
+#' - Filtering to keep only individuals used in this optimization
+#' - Updating virtual population names with run suffix
+#'
+#' @param individualsFile Path to the original Individuals.xlsx file.
+#' @param outputDir Output directory for the new file.
+#' @param runName Name of the optimization run.
+#' @param individualIds Character vector of individual IDs in this optimization.
+#'
+#' @return Path to the new Individuals_<runName>.xlsx file.
+#' @keywords internal
+#' @noRd
+.createIndividualsFileForRun <- function(
+  individualsFile,
+  outputDir,
+  runName,
+  individualIds
+) {
+  newFileName <- paste0("Individuals_", runName, ".xlsx")
+  newFilePath <- file.path(outputDir, newFileName)
+
+  # Copy original file
+  file.copy(individualsFile, newFilePath, overwrite = TRUE)
+
+  # Load the new copy
+  wb <- openxlsx::loadWorkbook(newFilePath)
+
+  # Update IndividualBiometrics - keep only individuals from this run
+  if ("IndividualBiometrics" %in% wb$sheet_names) {
+    dtBiometrics <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
+    dtBiometrics <- dtBiometrics[individualId %in% individualIds]
+    xlsxWriteData(
+      wb = wb,
+      sheetName = "IndividualBiometrics",
+      dt = dtBiometrics
+    )
+  }
+
+  # Update VirtualTwinPopulation - filter by individualId and add run suffix to populationName
+  if ("VirtualTwinPopulation" %in% wb$sheet_names) {
+    dtVirtual <- xlsxReadData(wb, sheetName = "VirtualTwinPopulation")
+    dtVirtual <- dtVirtual[individualId %in% individualIds]
+    if (nrow(dtVirtual) > 0 && "populationName" %in% names(dtVirtual)) {
+      dtVirtual[, populationName := paste0(populationName, "_", runName)]
+    }
+    xlsxWriteData(wb = wb, sheetName = "VirtualTwinPopulation", dt = dtVirtual)
+  }
+
+  # Delete individual sheets not in this run
+  sheetsToDelete <- setdiff(
+    wb$sheet_names,
+    c(
+      "IndividualBiometrics",
+      "VirtualTwinPopulation",
+      "template_Ind",
+      "ParameterDefinition"
+    )
+  )
+
+  # Keep only individuals from this run
+  sheetsToDelete <- sheetsToDelete[
+    !(sheetsToDelete %in% paste0(individualIds, "_", runName))
+  ]
+
+  for (sheet in sheetsToDelete) {
+    # Only delete if it looks like an individual sheet (contains underscore and is not template/special)
+    if (grepl("_", sheet) && !grepl("^template|^Parameter", sheet)) {
+      tryCatch(
+        openxlsx::removeWorksheet(wb, sheet),
+        error = function(e) NULL
+      )
+    }
+  }
+
+  # Save the modified workbook
+  openxlsx::saveWorkbook(wb = wb, file = newFilePath, overwrite = TRUE)
+
+  return(newFilePath)
+}
+
 #' Export Individual Values to Configuration Table
 #'
-#' Exports optimized individual parameter values by creating new individual entries
-#' (copied from IndividualBiometrics) with names `<IndividualId>_<runName>`.
-#' This preserves original individual configurations and isolates each optimization run.
+#' Exports optimized individual parameter values by creating a new Individuals.xlsx file
+#' (named `Individuals_<runName>.xlsx`) containing:
+#' - Only individuals used in this optimization
+#' - Updated individual parameter sheets with optimized values
+#' - Filtered VirtualTwinPopulation with updated population names
+#'
+#' This preserves the original Individuals.xlsx and allows easy switching between
+#' different optimization configurations.
 #'
 #' @param projectConfiguration A ProjectConfiguration object containing project configuration details.
 #' @param scenarioList A list of scenarios, each containing simulation parameters.
 #' @param dtList A data.table containing BMLM configuration tables.
-#' @param runName A character string identifying the optimization run, used to name exported individuals.
+#' @param runName A character string identifying the optimization run.
 #'
-#' @return NULL
+#' @return Path to the new Individuals_<runName>.xlsx file (invisibly).
 #' @keywords internal
 #' @noRd
 .exportIndividualValuesToConfigTable <- function(
@@ -57,24 +145,26 @@
   dtList,
   runName
 ) {
-  wb <- openxlsx::loadWorkbook(projectConfiguration$individualsFile)
   individualIds <- unique(dtList$startValues$individualId)
 
-  # Check that IndividualBiometrics sheet exists
-  if (!("IndividualBiometrics" %in% wb$sheet_names)) {
-    stop("IndividualBiometrics sheet not found in Individuals.xlsx")
-  }
+  # Create new Individuals file for this run
+  newIndividualsFile <- .createIndividualsFileForRun(
+    individualsFile = projectConfiguration$individualsFile,
+    outputDir = dirname(projectConfiguration$individualsFile),
+    runName = runName,
+    individualIds = individualIds
+  )
 
-  # Update biometrics with new individuals
-  wb <- .updateIndividualBiometrics(wb, dtList, runName)
+  # Open the new file
+  wb <- openxlsx::loadWorkbook(newIndividualsFile)
 
   # Process each individual
   invisible(lapply(individualIds, function(indId) {
     message(paste(
       "export values for",
       indId,
-      "as",
-      paste0(indId, "_", runName)
+      "to",
+      basename(newIndividualsFile)
     ))
 
     # Prepare parameter data for this individual
@@ -97,18 +187,26 @@
       wb,
       dtAdd,
       indId,
-      runName,
+      "",
       projectConfiguration
     )
   }))
 
   openxlsx::saveWorkbook(
     wb = wb,
-    file = projectConfiguration$individualsFile,
+    file = newIndividualsFile,
     overwrite = TRUE
   )
 
-  return(invisible())
+  message(paste("Individuals exported to:", newIndividualsFile))
+  message(paste(
+    "Switch configuration with: projectConfiguration$individualsFile <- '",
+    basename(newIndividualsFile),
+    "'",
+    sep = ""
+  ))
+
+  return(invisible(newIndividualsFile))
 }
 
 
@@ -278,9 +376,12 @@
 
     return(invisible())
   }
+
+
 #' Export Global and HyperParameter Parameters to Configuration Tables
 #'
 #' This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.
+#' Factor parameters are included in export; only ambiguous factors are excluded.
 #'
 #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.
 #' @param dtList A list of data.tables containing the prior values.
@@ -296,20 +397,27 @@
   sheetName,
   overwrite = FALSE
 ) {
-  tmp <- dtList$prior[useAsFactor == TRUE, c("name")] %>%
-    unique()
-  if (nrow(tmp) > 0) {
-    warning(messages$warningFactorParametersNotExported(tmp$name))
-  }
-
   dtExport <- dtList$prior[
-    valueMode != PARAMETERTYPE$outputError &
-      useAsFactor == FALSE
+    valueMode != PARAMETERTYPE$outputError
   ]
+
   if (nrow(dtExport) == 0) {
     message("no parameters to export")
     return(invisible())
   }
+
+  # Detect and handle ambiguous factor parameters
+  factorResult <- .detectAndHandleAmbiguousFactors(
+    dtExport,
+    dtList$mappedPaths[, c("name", "linkedParameters")]
+  )
+  dtExport <- factorResult$dtExport
+
+  if (nrow(dtExport) == 0) {
+    message("no parameters to export")
+    return(invisible())
+  }
+
   wbMP <- openxlsx::loadWorkbook(projectConfiguration$modelParamsFile)
   wbPop <- openxlsx::loadWorkbook(projectConfiguration$populationsFile)
 
@@ -359,6 +467,71 @@
   return(invisible())
 }
 # auxiliaries ------------
+#' Export Global and HyperParameter Parameters to Configuration Tables
+#'
+#' This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.
+#'
+#' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.
+#' @param dtList A list of data.tables containing the prior values.
+#' @param sheetName A string representing the name of exported sheet.
+#' @param overwrite A boolean indicating whether to overwrite an existing sheet.
+#'
+#' @return NULL
+#' @keywords internal
+#' @noRd
+#' Detect and Handle Ambiguous Factor Parameters
+#'
+#' Checks if factor parameters have conflicting values for the same linkedParameter.
+#' Only truly ambiguous cases (same parameter + linkedParameter with different values) are flagged.
+#'
+#' @param dtExport A data.table with parameters including linkedParameters.
+#' @param dtMappedPaths A data.table with parameter name to linkedParameters mapping.
+#'
+#' @return A list with:
+#'   - dtExport: data.table with ambiguous factors removed
+#'   - ambiguousNames: character vector of removed parameter names (for warning)
+#' @keywords internal
+#' @noRd
+.detectAndHandleAmbiguousFactors <- function(dtExport, dtMappedPaths) {
+  # Get factor parameters with their linked paths
+  dtFactors <- dtExport[useAsFactor == TRUE]
+
+  if (nrow(dtFactors) == 0) {
+    return(list(dtExport = dtExport, ambiguousNames = character()))
+  }
+
+  # Merge to get linkedParameters for each factor
+  dtFactorsWithPaths <- merge(
+    dtFactors[, c("name", "value", "hyperParameter")],
+    dtMappedPaths[, c("name", "linkedParameters")],
+    by = "name",
+    allow.cartesian = TRUE
+  )
+
+  # Check for conflicting values: same parameter + same linkedParameter with different values
+  dtFactorsWithPaths[,
+    .SD[.N > 1 & uniqueN(value) > 1],
+    by = c("name", "linkedParameters")
+  ]
+
+  ambiguous <- dtFactorsWithPaths[,
+    if (.N > 1 && uniqueN(value) > 1) {
+      name
+    } else {
+      character()
+    },
+    by = c("name", "linkedParameters")
+  ]
+
+  ambiguousNames <- unique(ambiguous$V1)
+
+  if (length(ambiguousNames) > 0) {
+    warning(messages$warningFactorParametersNotExported(ambiguousNames))
+    dtExport <- dtExport[!(name %in% ambiguousNames & useAsFactor == TRUE)]
+  }
+
+  return(list(dtExport = dtExport, ambiguousNames = ambiguousNames))
+}
 #' Update Individual Biometrics Sheet
 #'
 #' Copies biometric data for selected individuals and adds them with run suffix.
@@ -370,24 +543,13 @@
 #' @return The updated workbook object.
 #' @keywords internal
 #' @noRd
-.updateIndividualBiometrics <- function(wb, dtList, runName) {
-  individualIds <- unique(dtList$startValues$individualId)
-  dtBiometrics <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
-  dtBiometricsNew <- dtBiometrics[individualId %in% individualIds]
-  dtBiometricsNew[, individualId := paste(individualId, runName, sep = "_")]
-  dtBiometrics <- rbind(dtBiometrics, dtBiometricsNew) |>
-    unique()
-
-  xlsxWriteData(wb = wb, sheetName = "IndividualBiometrics", dt = dtBiometrics)
-  return(wb)
-}
 
 #' Prepare Individual Parameters for Export
 #'
 #' Extracts, transforms, and validates parameter data for a single individual.
 #'
 #' @param dtList A list containing startValues, mappedPaths, and data tables.
-#' @param individualId A character string for the individual ID.
+#' @param indId A character string for the individual ID.
 #' @param scenarioList A list of scenarios.
 #'
 #' @return A data.table with prepared parameters.
@@ -395,12 +557,12 @@
 #' @noRd
 .prepareIndividualParametersForExport <- function(
   dtList,
-  individualId,
+  indId,
   scenarioList
 ) {
   # Get optimized values for this individual
   dtInd <- dtList$startValues[
-    individualId == individualId,
+    individualId == indId,
     c("name", "categoricCovariate", "value")
   ]
 
@@ -411,7 +573,7 @@
     setnames(old = c("unit"), new = c("units"))
 
   # Get scenarios for this individual
-  scenarios <- unique(dtList$data[individualId == individualId]$scenario)
+  scenarios <- unique(dtList$data[individualId == indId]$scenario)
 
   # Melt scenario columns
   dtAdd <- dtAdd[, !c("scenarios"), with = FALSE] %>%
@@ -484,7 +646,12 @@
   runName,
   projectConfiguration
 ) {
-  newSheetName <- paste0(individualId, "_", runName)
+  # Use original ID if runName is empty, otherwise append suffix
+  newSheetName <- if (nchar(runName) > 0) {
+    paste0(individualId, "_", runName)
+  } else {
+    individualId
+  }
 
   # Get existing sheet or create new template
   if (newSheetName %in% wb$sheet_names) {

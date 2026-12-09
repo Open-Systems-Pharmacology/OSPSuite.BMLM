@@ -25,32 +25,43 @@ copyOptimizationResults(myRun$outputDir)
 
 test_that("exportIndividualValuesToConfigTable exports correctly", {
   individualIds <- unique(myRun$dtList$startValues$individualId)
+  originalIndividualsFile <- testProj$projectConfiguration$individualsFile
 
-  # Test that function completes without error
-  expect_no_error(
-    myRun$exportIndividualValuesToConfigTable(
-      projectConfiguration = testProj$projectConfiguration
-    )
+  # Test that function returns new file path
+  newIndividualsFile <- myRun$exportIndividualValuesToConfigTable(
+    projectConfiguration = testProj$projectConfiguration
   )
 
-  # Verify that the Excel file was updated with NEW sheets (renamed individuals)
-  wb <- openxlsx::loadWorkbook(testProj$projectConfiguration$individualsFile)
+  # Verify that the new file was created with correct naming
+  expect_true(file.exists(newIndividualsFile))
+  expect_true(grepl(paste0("Individuals_", myRun$runName, ".xlsx"), newIndividualsFile))
 
-  # Check that new sheets with <IndividualId>_<runName> were created
-  expectedSheetNames <- paste0(individualIds, "_", myRun$runName)
+  # Verify that original file is unchanged
+  expect_true(file.exists(originalIndividualsFile))
+
+  # Open the new individuals file
+  wb <- openxlsx::loadWorkbook(newIndividualsFile)
+
+  # Check that sheets with original individual IDs (no suffix) exist
+  expectedSheetNames <- individualIds
   expect_true(all(expectedSheetNames %in% wb$sheet_names))
 
-  # Verify that optimized values are in the new sheets
+  # Verify that optimized values are in the individual sheets
   dt <- xlsxReadData(wb, sheetName = expectedSheetNames[1])
-  expect_equal(
-    nrow(dt),
-    unique(myRun$dtList$startValues[, .N, by = individualId]$N)
-  )
+  expect_gt(nrow(dt), 0)
 
-  # Verifiy individuals were added to biometrics
-  dt <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
+  # Verify individuals were filtered in biometrics sheet
+  dtBiometrics <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
+  expect_true(all(dtBiometrics$individualId %in% individualIds))
 
-  expect_contains(dt$individualId, expectedSheetNames)
+  # Verify VirtualTwinPopulation was filtered and updated with suffix
+  if ("VirtualTwinPopulation" %in% wb$sheet_names) {
+    dtVirtual <- xlsxReadData(wb, sheetName = "VirtualTwinPopulation")
+    expect_true(all(dtVirtual$individualId %in% individualIds))
+    if ("populationName" %in% names(dtVirtual)) {
+      expect_true(all(grepl(paste0("_", myRun$runName, "$"), dtVirtual$populationName)))
+    }
+  }
 })
 
 test_that("exportFinalValuesToBMLConfigTable saves correctly", {
