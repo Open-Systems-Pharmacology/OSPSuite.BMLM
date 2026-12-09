@@ -63,16 +63,11 @@
     stop("IndividualBiometrics sheet not found in Individuals.xlsx")
   }
 
-  dtBiometrics <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
-  dtBiometricsNew <- dtBiometrics[individualId %in% individualIds]
-  dtBiometricsNew[, individualId := paste(individualId, runName, sep = '_')]
-  dtBiometrics <- rbind(dtBiometrics, dtBiometricsNew) |>
-    unique()
-
-  xlsxWriteData(wb = wb, sheetName = "IndividualBiometrics", dt = dtBiometrics)
+  # Update biometrics with new individuals
+  wb <- .updateIndividualBiometrics(wb, dtList, runName)
 
   # Process each individual
-  lapply(individualIds, function(indId) {
+  invisible(lapply(individualIds, function(indId) {
     message(paste(
       "export values for",
       indId,
@@ -80,73 +75,30 @@
       paste0(indId, "_", runName)
     ))
 
-    # Get optimized values for this individual
-    dtInd <- dtList$startValues[
-      individualId == indId,
-      c("name", "categoricCovariate", "value")
-    ]
-    dtAdd <- .addContainerAndParameterPath(
-      dtExport = dtInd,
-      dtMappedPaths = dtList$mappedPaths
-    ) %>%
-      setnames(
-        old = c("unit"),
-        new = c("units")
-      )
-
-    scenarios <- unique(
-      dtList$data[individualId == indId]$scenario
+    # Prepare parameter data for this individual
+    dtAdd <- .prepareIndividualParametersForExport(
+      dtList,
+      indId,
+      scenarioList
     )
 
-    dtAdd <- dtAdd[, !c("scenarios"), with = FALSE] %>%
-      melt(
-        value.name = "multiplicator",
-        variable.name = "scenario",
-        measure.vars = scenarios
-      )
-    dtAdd <- unique(dtAdd[, !c("scenario"), with = FALSE])
-    if (any(duplicated(dtAdd$linkedParameters))) {
-      stop(messages$errorExportAmbiguousValues())
-    }
-    dtAdd[useAsFactor == 1, value := value * multiplicator]
-
-    for (iRow in which(dtAdd$useAsFactor == 1)) {
-      p <- getParameter(
-        container = scenarioList[[scenarios[[1]]]]$simulation,
-        path = dtAdd$linkedParameters[iRow]
-      )
-      dtAdd$units[iRow] <- p$unit
-    }
-
-    # Create new sheet name with run suffix
-    newSheetName <- paste0(indId, "_", runName)
-
-    if (newSheetName %in% wb$sheet_names) {
-      dt <- xlsxReadData(wb, sheetName = newSheetName)
-    } else {
-      dt <- (data.table(
-        "container Path" = character(),
-        "parameter Name" = character(),
-        value = numeric(),
-        units = character()
-      ))
-    }
-    dtAdd <- dtAdd[, names(dt), with = FALSE]
-    dt <- rbind(dt, dtAdd)
-    # overwrite existing parameter from dt, with the ones added by dtAdd
-    dt <- dt[
-      !duplicated(dt[, c("container Path", "parameter Name")], fromLast = TRUE)
-    ]
-
-    # Create or update sheet with new name
-    xlsxAddDataUsingTemplate(
-      wb = wb,
-      templateSheet = "template_Ind",
-      sheetName = newSheetName,
-      dtNewData = dt,
-      templateXlsx = "Individuals.xlsx"
+    # Update units for factor parameters
+    dtAdd <- .updateParameterUnitsForFactors(
+      dtAdd,
+      scenarioList,
+      dtList$data,
+      indId
     )
-  })
+
+    # Merge with existing sheet and save
+    .mergeAndSaveIndividualSheet(
+      wb,
+      dtAdd,
+      indId,
+      runName,
+      projectConfiguration
+    )
+  }))
 
   openxlsx::saveWorkbook(
     wb = wb,
@@ -156,6 +108,167 @@
 
   return(invisible())
 }
+
+#' Update Individual Biometrics Sheet
+#'
+#' Copies biometric data for selected individuals and adds them with run suffix.
+#'
+#' @param wb An openxlsx workbook object.
+#' @param dtList A list containing startValues data.table.
+#' @param runName A character string for the run name suffix.
+#'
+#' @return The updated workbook object.
+#' @keywords internal
+#' @noRd
+.updateIndividualBiometrics <- function(wb, dtList, runName) {
+  individualIds <- unique(dtList$startValues$individualId)
+  dtBiometrics <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
+  dtBiometricsNew <- dtBiometrics[individualId %in% individualIds]
+  dtBiometricsNew[, individualId := paste(individualId, runName, sep = "_")]
+  dtBiometrics <- rbind(dtBiometrics, dtBiometricsNew) |>
+    unique()
+
+  xlsxWriteData(wb = wb, sheetName = "IndividualBiometrics", dt = dtBiometrics)
+  return(wb)
+}
+
+#' Prepare Individual Parameters for Export
+#'
+#' Extracts, transforms, and validates parameter data for a single individual.
+#'
+#' @param dtList A list containing startValues, mappedPaths, and data tables.
+#' @param individualId A character string for the individual ID.
+#' @param scenarioList A list of scenarios.
+#'
+#' @return A data.table with prepared parameters.
+#' @keywords internal
+#' @noRd
+.prepareIndividualParametersForExport <- function(
+  dtList,
+  individualId,
+  scenarioList
+) {
+  # Get optimized values for this individual
+  dtInd <- dtList$startValues[
+    individualId == individualId,
+    c("name", "categoricCovariate", "value")
+  ]
+
+  dtAdd <- .addContainerAndParameterPath(
+    dtExport = dtInd,
+    dtMappedPaths = dtList$mappedPaths
+  ) %>%
+    setnames(old = c("unit"), new = c("units"))
+
+  # Get scenarios for this individual
+  scenarios <- unique(dtList$data[individualId == individualId]$scenario)
+
+  # Melt scenario columns
+  dtAdd <- dtAdd[, !c("scenarios"), with = FALSE] %>%
+    melt(
+      value.name = "multiplicator",
+      variable.name = "scenario",
+      measure.vars = scenarios
+    )
+
+  # Remove duplicates and validate
+  dtAdd <- unique(dtAdd[, !c("scenario"), with = FALSE])
+  if (any(duplicated(dtAdd$linkedParameters))) {
+    stop(messages$errorExportAmbiguousValues())
+  }
+
+  # Apply multiplicators for factor parameters
+  dtAdd[useAsFactor == 1, value := value * multiplicator]
+
+  return(dtAdd)
+}
+
+#' Update Parameter Units for Factors
+#'
+#' Updates parameter units for factor parameters based on simulation definitions.
+#'
+#' @param dtAdd A data.table with parameters.
+#' @param scenarioList A list of scenarios.
+#' @param dtData A data.table containing scenario information.
+#' @param individualId A character string for the individual ID.
+#'
+#' @return The data.table with updated units.
+#' @keywords internal
+#' @noRd
+.updateParameterUnitsForFactors <- function(
+  dtAdd,
+  scenarioList,
+  dtData,
+  individualId
+) {
+  scenarios <- unique(dtData[individualId == individualId]$scenario)
+
+  for (iRow in which(dtAdd$useAsFactor == 1)) {
+    p <- getParameter(
+      container = scenarioList[[scenarios[[1]]]]$simulation,
+      path = dtAdd$linkedParameters[iRow]
+    )
+    dtAdd$units[iRow] <- p$unit
+  }
+
+  return(dtAdd)
+}
+
+#' Merge and Save Individual Sheet
+#'
+#' Creates or loads individual sheet, merges with new parameters, and saves to workbook.
+#'
+#' @param wb An openxlsx workbook object.
+#' @param dtAdd A data.table with new parameters.
+#' @param individualId A character string for the individual ID.
+#' @param runName A character string for the run name suffix.
+#' @param projectConfiguration A ProjectConfiguration object.
+#'
+#' @return NULL (invisibly). Updates workbook in place.
+#' @keywords internal
+#' @noRd
+.mergeAndSaveIndividualSheet <- function(
+  wb,
+  dtAdd,
+  individualId,
+  runName,
+  projectConfiguration
+) {
+  newSheetName <- paste0(individualId, "_", runName)
+
+  # Get existing sheet or create new template
+  if (newSheetName %in% wb$sheet_names) {
+    dt <- xlsxReadData(wb, sheetName = newSheetName)
+  } else {
+    dt <- data.table(
+      "container Path" = character(),
+      "parameter Name" = character(),
+      value = numeric(),
+      units = character()
+    )
+  }
+
+  # Merge new parameters with existing
+  dtAdd <- dtAdd[, names(dt), with = FALSE]
+  dt <- rbind(dt, dtAdd)
+
+  # Keep latest values for duplicates
+  dt <- dt[
+    !duplicated(dt[, c("container Path", "parameter Name")], fromLast = TRUE)
+  ]
+
+  # Add or update sheet in workbook
+  xlsxAddDataUsingTemplate(
+    wb = wb,
+    templateSheet = "template_Ind",
+    sheetName = newSheetName,
+    dtNewData = dt,
+    templateXlsx = "Individuals.xlsx"
+  )
+
+  return(invisible())
+}
+
 #' Export Individual Results to PKML
 #'
 #' This function exports individual results to a PKML file for a specified individual ID across scenarios.

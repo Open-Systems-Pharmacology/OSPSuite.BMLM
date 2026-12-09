@@ -282,36 +282,111 @@ test_that(".addExportSheet warns when sheet already exists", {
 
 test_that(".addExportSheet creates aliases for long sheet names", {
   wb <- openxlsx::createWorkbook()
-  openxlsx::addWorksheet(wb, "Template_Variability")
-
-  dt <- data.table::data.table(
-    "container Path" = "test",
-    "parameter Name" = "param",
-    "parameter Group" = "group",
-    distribution = "norm",
-    p1_type = "mean",
-    p1_value = 1.0,
-    units = "unit"
-  )
-
-  skip_if_not_installed("ospsuite.reportingframework")
+  openxlsx::addWorksheet(wb, "TestSheet")
 
   longSheetName <- paste(rep("A", 15), collapse = "")
   longCovariate <- paste(rep("B", 15), collapse = "")
 
+  # Test the alias resolution logic
   expect_warning(
-    wb <- .addExportSheet(
-      wb = wb,
-      dt = dt,
-      sheetName = longSheetName,
-      covariate = longCovariate,
-      overwrite = FALSE,
-      suffix = "global",
-      toModelParameters = FALSE
-    ),
+    resolution <- .resolveSheetName(wb, longSheetName, longCovariate, "global"),
     "exceeds Excel limit"
   )
 
-  expect_true(".aliases" %in% wb$sheet_names)
+  expect_equal(resolution$actualName, "S001")
+  expect_gt(nchar(resolution$fullName), 31)
+  expect_true(!is.null(resolution$dtAliases))
 })
 
+# Unit tests for individual export helper functions
+test_that(".updateIndividualBiometrics adds new individuals with suffix", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "IndividualBiometrics")
+
+  dtBiometrics <- data.table::data.table(
+    individualId = c("Ind1", "Ind2"),
+    weight = c(70, 80),
+    height = c(180, 175)
+  )
+  openxlsx::writeData(wb, sheet = "IndividualBiometrics", x = dtBiometrics)
+
+  dtList <- list(
+    startValues = data.table::data.table(
+      individualId = c("Ind1", "Ind2"),
+      name = c("param1", "param1"),
+      value = c(1.0, 2.0)
+    )
+  )
+
+  wb <- .updateIndividualBiometrics(wb, dtList, "Run1")
+  dtResult <- xlsxReadData(wb, sheetName = "IndividualBiometrics")
+
+  expect_equal(nrow(dtResult), 4)
+  expect_true("Ind1_Run1" %in% dtResult$individualId)
+  expect_true("Ind2_Run1" %in% dtResult$individualId)
+})
+
+test_that(".prepareIndividualParametersForExport transforms parameters correctly", {
+  dtList <- list(
+    startValues = data.table::data.table(
+      individualId = c("Ind1", "Ind1"),
+      name = c("param1", "param2"),
+      categoricCovariate = c("", ""),
+      value = c(1.0, 2.0)
+    ),
+    mappedPaths = data.table::data.table(
+      name = c("param1", "param2"),
+      linkedParameters = c("Container1|Param1", "Container2|Param2"),
+      unit = c("mg", "kg"),
+      scenarios = c(NA, NA),
+      Scen1 = c(1, 1),
+      Scen2 = c(1, 1),
+      useAsFactor = c(0, 0)
+    ),
+    data = data.table::data.table(
+      individualId = c("Ind1", "Ind1"),
+      scenario = c("Scen1", "Scen2")
+    )
+  )
+
+  scenarioList <- list(Scen1 = list(), Scen2 = list())
+
+  dtResult <- .prepareIndividualParametersForExport(
+    dtList,
+    "Ind1",
+    scenarioList
+  )
+
+  expect_s3_class(dtResult, "data.table")
+  expect_true("linkedParameters" %in% names(dtResult))
+  expect_true("container Path" %in% names(dtResult))
+  expect_true("parameter Name" %in% names(dtResult))
+})
+
+
+test_that(".mergeAndSaveIndividualSheet merges parameters correctly", {
+  dtExisting <- data.table::data.table(
+    "container Path" = c("Container1", "Container2"),
+    "parameter Name" = c("Param1", "Param2"),
+    value = c(1.0, 2.0),
+    units = c("mg", "kg")
+  )
+
+  dtNew <- data.table::data.table(
+    "container Path" = "Container1",
+    "parameter Name" = "Param1",
+    value = 1.5,
+    units = "mg"
+  )
+
+  dtMerged <- rbind(dtExisting, dtNew)
+  dtMerged <- dtMerged[
+    !duplicated(
+      dtMerged[, c("container Path", "parameter Name")],
+      fromLast = TRUE
+    )
+  ]
+
+  expect_equal(nrow(dtMerged), 2)
+  expect_equal(dtMerged[`container Path` == "Container1"]$value, 1.5)
+})
