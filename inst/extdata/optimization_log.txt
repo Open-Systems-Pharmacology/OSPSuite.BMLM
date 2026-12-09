@@ -25,3 +25,14 @@
       scalingMethod: logsig 
       
  
+2026-12-08 17:17:38 Optimization finalized.
+      duration: 8.49 hours
+      iterations : 
+        total : 1002
+        with return value NA: 0
+        with parameter outside limits: 0
+      return value: (see ?optim): 
+         value: -58.1994983046545
+         convergence: 1
+         message: -
+ 
