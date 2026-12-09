@@ -397,9 +397,194 @@
   )
 }
 # auxiliaries ------------
+#' Load Aliases Sheet
+#'
+#' Loads the .aliases sheet from workbook if it exists.
+#'
+#' @param wb An openxlsx workbook object.
+#'
+#' @return A data.table with columns 'alias' and 'longName', or NULL if .aliases sheet doesn't exist.
+#' @keywords internal
+#' @noRd
+.loadAliasesSheet <- function(wb) {
+  if (!(".aliases" %in% wb$sheet_names)) {
+    return(NULL)
+  }
+
+  dt <- xlsxReadData(wb, sheetName = ".aliases")
+  return(dt)
+}
+
+#' Validate Aliases Sheet
+#'
+#' Validates the .aliases sheet structure and content.
+#'
+#' @param dtAliases A data.table with aliases sheet data.
+#' @param wb An openxlsx workbook object.
+#'
+#' @return NULL (invisibly). Throws error if validation fails.
+#' @keywords internal
+#' @noRd
+.validateAliasesSheet <- function(dtAliases, wb) {
+  if (is.null(dtAliases)) {
+    return(invisible())
+  }
+
+  # Check required columns
+  if (!all(c("alias", "longName") %in% names(dtAliases))) {
+    stop(messages$errorAliasesSheetMissingColumns())
+  }
+
+  # Check for duplicate longNames
+  if (anyDuplicated(dtAliases$longName) > 0) {
+    stop(messages$errorAliasesSheetDuplicateLongNames())
+  }
+
+  # Check that longNames don't match existing sheet names (except .aliases itself)
+  invalidSheets <- intersect(
+    dtAliases$longName,
+    setdiff(wb$sheet_names, ".aliases")
+  )
+  if (length(invalidSheets) > 0) {
+    stop(messages$errorAliasesSheetConflictWithExistingSheets(invalidSheets))
+  }
+
+  invisible()
+}
+
+#' Save Aliases Sheet
+#'
+#' Saves the aliases sheet to workbook.
+#'
+#' @param wb An openxlsx workbook object.
+#' @param dtAliases A data.table with aliases data.
+#'
+#' @return The updated workbook object (invisibly).
+#' @keywords internal
+#' @noRd
+.saveAliasesSheet <- function(wb, dtAliases) {
+  if (".aliases" %in% wb$sheet_names) {
+    openxlsx::removeWorksheet(wb, ".aliases")
+  }
+
+  openxlsx::addWorksheet(wb, ".aliases")
+  openxlsx::writeData(wb, sheet = ".aliases", x = dtAliases)
+
+  invisible(wb)
+}
+
+#' Get Alias for Sheet Name
+#'
+#' Returns the alias for a sheet name, creating one if needed for long names.
+#'
+#' @param fullName The full desired sheet name.
+#' @param dtAliases A data.table with existing aliases, or NULL.
+#'
+#' @return A list with elements: actualName (name to use), dtAliases (updated aliases), isNew (logical).
+#' @keywords internal
+#' @noRd
+.getAliasForSheetName <- function(fullName, dtAliases) {
+  # If name is short enough, no alias needed
+  if (nchar(fullName) <= 31) {
+    # Check if it already has an alias (shouldn't happen, but be safe)
+    if (!is.null(dtAliases) && fullName %in% dtAliases$longName) {
+      return(list(
+        actualName = dtAliases[longName == fullName, alias],
+        dtAliases = dtAliases,
+        isNew = FALSE
+      ))
+    }
+
+    return(list(
+      actualName = fullName,
+      dtAliases = dtAliases,
+      isNew = FALSE
+    ))
+  }
+
+  # Name is too long, need an alias
+  if (!is.null(dtAliases) && fullName %in% dtAliases$longName) {
+    # Alias already exists for this long name
+    return(list(
+      actualName = dtAliases[longName == fullName, alias],
+      dtAliases = dtAliases,
+      isNew = FALSE
+    ))
+  }
+
+  # Need to create a new alias
+  if (is.null(dtAliases)) {
+    dtAliases <- data.table::data.table(
+      alias = character(),
+      longName = character()
+    )
+  }
+
+  # Generate new alias: S001, S002, etc.
+  existingAliases <- dtAliases$alias
+  counter <- 1
+  while (paste0("S", sprintf("%03d", counter)) %in% existingAliases) {
+    counter <- counter + 1
+  }
+  newAlias <- paste0("S", sprintf("%03d", counter))
+
+  # Add new alias
+  dtAliases <- rbind(
+    dtAliases,
+    data.table::data.table(alias = newAlias, longName = fullName)
+  )
+
+  warning(messages$warningSheetNameExceedsExcelLimit(fullName, newAlias))
+
+  return(list(
+    actualName = newAlias,
+    dtAliases = dtAliases,
+    isNew = TRUE
+  ))
+}
+
+#' Resolve Sheet Name with Alias Management
+#'
+#' Constructs sheet name, loads/validates aliases, and returns actual sheet name to use.
+#'
+#' @param wb An openxlsx workbook object.
+#' @param sheetName A character string for the base sheet name.
+#' @param covariate A character string for covariate.
+#' @param suffix A character string suffix.
+#'
+#' @return A list with elements: actualName, fullName, dtAliases.
+#' @keywords internal
+#' @noRd
+.resolveSheetName <- function(wb, sheetName, covariate, suffix) {
+  # Construct the full sheet name
+  sheetNameParts <- c(sheetName, covariate, suffix)
+  fullSheetName <- paste(
+    sheetNameParts[trimws(sheetNameParts) != ""],
+    collapse = "_"
+  )
+
+  # Load and validate aliases sheet
+  dtAliases <- .loadAliasesSheet(wb)
+  if (!is.null(dtAliases)) {
+    .validateAliasesSheet(dtAliases, wb)
+  }
+
+  # Get alias if needed
+  aliasResult <- .getAliasForSheetName(fullSheetName, dtAliases)
+  actualSheetName <- aliasResult$actualName
+  dtAliases <- aliasResult$dtAliases
+
+  return(list(
+    actualName = actualSheetName,
+    fullName = fullSheetName,
+    dtAliases = dtAliases
+  ))
+}
+
 #' Add Export Sheet
 #'
 #' Helper function to create or update export sheets in workbook.
+#' Handles long sheet names by creating aliases when needed.
 #'
 #' @param wb An openxlsx workbook object.
 #' @param dt A data.table with export data.
@@ -425,24 +610,32 @@
     return(wb)
   }
 
-  sheetNameParts <- c(sheetName, covariate, suffix)
-  sheetName <- paste(
-    sheetNameParts[trimws(sheetNameParts) != ""],
-    collapse = "_"
-  )
+  # Resolve sheet name with alias management
+  resolution <- .resolveSheetName(wb, sheetName, covariate, suffix)
+  actualSheetName <- resolution$actualName
+  fullSheetName <- resolution$fullName
+  dtAliases <- resolution$dtAliases
 
-  if (sheetName %in% wb$sheet_names & !overwrite) {
-    warning(messages$errorSheetAlreadyExists(sheetName))
+  # Check if sheet already exists
+  if (actualSheetName %in% wb$sheet_names & !overwrite) {
+    warning(messages$errorSheetAlreadyExists(actualSheetName))
+    # Save updated aliases if needed
+    if (!is.null(dtAliases)) {
+      wb <- .saveAliasesSheet(wb, dtAliases)
+    }
     return(wb)
   }
 
-  message(paste("export parameters to", sheetName))
+  message(paste("export parameters to", actualSheetName))
+  if (actualSheetName != fullSheetName) {
+    message(paste("  (long name: '", fullSheetName, "')", sep = ""))
+  }
 
   if (toModelParameters) {
     ospsuite.reportingframework::xlsxAddDataUsingTemplate(
       wb = wb,
       templateSheet = wb$sheet_names[1],
-      sheetName = sheetName,
+      sheetName = actualSheetName,
       dtNewData = dt,
       templateXlsx = "ModelParameters.xlsx"
     )
@@ -450,10 +643,15 @@
     ospsuite.reportingframework::xlsxAddDataUsingTemplate(
       wb = wb,
       templateSheet = "Template_Variability",
-      sheetName = sheetName,
+      sheetName = actualSheetName,
       dtNewData = dt,
       templateXlsx = "Populations.xlsx"
     )
+  }
+
+  # Save updated aliases if needed
+  if (!is.null(dtAliases)) {
+    wb <- .saveAliasesSheet(wb, dtAliases)
   }
 
   return(wb)

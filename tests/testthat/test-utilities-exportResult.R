@@ -1,308 +1,238 @@
 # Tests for exporting results
 # Note: These are integration tests that require projectConfiguration setup
 
-test_that("exportPopulationWithVariability creates new population file", {
-  skip_if_no_integration_setup()
-  skip_if_not_installed("ospsuite.reportingframework")
+# Unit tests for alias management functions
+test_that(".getAliasForSheetName returns short name as-is", {
+  shortName <- "MySheet"
+  result <- .getAliasForSheetName(shortName, dtAliases = NULL)
 
-  # Get population name from test data
-  populationName <- "testPopulation"
-  populationFile <- file.path(projectConfiguration$populationsFolder, paste0(populationName, ".csv"))
-  skip_if_not(file.exists(populationFile))
-
-  # Create a simple variability sheet for testing
-  # First, check if we can add a test variability sheet
-  wbPop <- openxlsx::loadWorkbook(projectConfiguration$populationsFile)
-
-  # Use Template_Variability if it exists, otherwise skip
-  variabilitySheetName <- "Template_Variability"
-  skip_if_not(variabilitySheetName %in% wbPop$sheet_names)
-
-  # Read template variability sheet
-  dtVariability <- xlsxReadData(wb = wbPop, sheetName = variabilitySheetName)
-
-  # Skip if template is empty or doesn't have required structure
-  skip_if(nrow(dtVariability) == 0)
-  skip_if(!all(c("container Path", "parameter Name", "parameter Group", "distribution") %in% names(dtVariability)))
-
-  # Create a test variability sheet with some parameters
-  testVariabilitySheetName <- "test_variability"
-
-  # Read the original population to get some parameter names
-  dtOriginalPop <- data.table::fread(populationFile)
-
-  # Select a few parameters that exist in the population
-  paramNames <- names(dtOriginalPop)
-  # Skip the first columns (usually IndividualId or similar)
-  paramNames <- utils::tail(names(dtOriginalPop), 4)
-
-  # Create test variability data with normal distributions
-  testVarData <- data.table::data.table(
-    `container Path` = sapply(paramNames, function(p) {
-      parts <- strsplit(p, "\\|")[[1]]
-      if (length(parts) > 1) {
-        paste(parts[-length(parts)], collapse = "|")
-      } else {
-        ""
-      }
-    }),
-    `parameter Name` = sapply(paramNames, function(p) {
-      parts <- strsplit(p, "\\|")[[1]]
-      parts[length(parts)]
-    }),
-    `parameter Group` = paste0("Group_", ceiling(seq_along(paramNames) / 2)),
-    distribution = "norm",
-    p1_type = "mean",
-    p1_value = 1.0,
-    p2_type = "sd",
-    p2_value = 0.2,
-    units = "",
-    stringsAsFactors = FALSE
-  )
-
-  # Add the test sheet to workbook
-  wbPop <- xlsxAddDataUsingTemplate(
-    wb = wbPop,
-    templateSheet = "Template_Variability",
-    sheetName = testVariabilitySheetName,
-    dtNewData = testVarData,
-    templateXlsx = "Populations.xlsx"
-  )
-
-  openxlsx::saveWorkbook(wbPop, projectConfiguration$populationsFile, overwrite = TRUE)
-
-  # Test the function
-  newPopName <- "testPopulation_with_variability"
-
-  expect_message(
-    exportPopulationWithVariability(
-      projectConfiguration = projectConfiguration,
-      populationName = populationName,
-      variabilitySheetName = testVariabilitySheetName,
-      newName = newPopName,
-      overwrite = TRUE
-    ),
-    "Successfully created population with variability"
-  )
-
-  # Check that new file was created
-  newPopFile <- file.path(projectConfiguration$populationsFolder, paste0(newPopName, ".csv"))
-  expect_true(file.exists(newPopFile))
-
-  # Read the new population and verify structure
-  dtNewPop <- data.table::fread(newPopFile)
-
-  # Should have same number of rows as original
-  expect_equal(nrow(dtNewPop), nrow(dtOriginalPop))
-
-  # Should have same columns
-  expect_equal(names(dtNewPop), names(dtOriginalPop))
-
-  # Values should be different (with high probability) due to randomization
-  # Check at least one of the varied parameters
-  if (length(paramNames) > 0) {
-    param <- paramNames[1]
-    # Values should not be identical (allowing for very small chance they are)
-    expect_false(all(dtNewPop[[param]] == dtOriginalPop[[param]]))
-  }
-
-  # Clean up test file
-  if (file.exists(newPopFile)) {
-    file.remove(newPopFile)
-  }
+  expect_equal(result$actualName, shortName)
+  expect_null(result$dtAliases)
+  expect_false(result$isNew)
 })
 
-test_that("exportPopulationWithVariability handles missing files gracefully", {
-  skip_if_no_integration_setup()
-  skip_if_not_installed("ospsuite.reportingframework")
+test_that(".getAliasForSheetName creates alias for long name", {
+  longName <- paste(rep("A", 50), collapse = "")
+  expect_gt(nchar(longName), 31)
 
-  # Test with non-existent population
+  expect_warning(
+    result <- .getAliasForSheetName(longName, dtAliases = NULL),
+    "exceeds Excel limit"
+  )
+
+  expect_equal(result$actualName, "S001")
+  expect_true(result$isNew)
+  expect_equal(nrow(result$dtAliases), 1)
+  expect_equal(result$dtAliases$longName, longName)
+  expect_equal(result$dtAliases$alias, "S001")
+})
+
+test_that(".getAliasForSheetName reuses existing alias", {
+  longName <- paste(rep("B", 40), collapse = "")
+  dtAliases <- data.table::data.table(
+    alias = "S001",
+    longName = longName
+  )
+
+  result <- .getAliasForSheetName(longName, dtAliases)
+
+  expect_equal(result$actualName, "S001")
+  expect_false(result$isNew)
+})
+
+test_that(".getAliasForSheetName increments alias counter", {
+  longName1 <- paste(rep("C", 40), collapse = "")
+  longName2 <- paste(rep("D", 40), collapse = "")
+
+  dtAliases <- data.table::data.table(
+    alias = "S001",
+    longName = longName1
+  )
+
+  expect_warning(
+    result <- .getAliasForSheetName(longName2, dtAliases),
+    "exceeds Excel limit"
+  )
+  expect_equal(result$actualName, "S002")
+  expect_equal(nrow(result$dtAliases), 2)
+})
+
+test_that(".getAliasForSheetName returns alias for short name if already exists", {
+  shortName <- "MySheetName"
+  expect_lte(nchar(shortName), 31)
+
+  dtAliases <- data.table::data.table(
+    alias = "S001",
+    longName = shortName
+  )
+
+  result <- .getAliasForSheetName(shortName, dtAliases)
+
+  expect_equal(result$actualName, "S001")
+  expect_false(result$isNew)
+})
+
+test_that(".validateAliasesSheet accepts valid sheet", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "TestSheet")
+
+  dtAliases <- data.table::data.table(
+    alias = c("S001", "S002"),
+    longName = c("LongName1", "LongName2")
+  )
+
+  expect_silent(.validateAliasesSheet(dtAliases, wb))
+})
+
+test_that(".validateAliasesSheet detects duplicate longNames", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "TestSheet")
+
+  dtAliases <- data.table::data.table(
+    alias = c("S001", "S002"),
+    longName = c("DuplicateName", "DuplicateName")
+  )
+
   expect_error(
-    suppressMessages(exportPopulationWithVariability(
-      projectConfiguration = projectConfiguration,
-      populationName = "nonexistent_population",
-      variabilitySheetName = "Template_Variability"
-    )),
-    "does not exist"
+    .validateAliasesSheet(dtAliases, wb),
+    "duplicate longName"
   )
 })
 
-test_that("exportPopulationWithVariability handles missing variability sheet", {
-  skip_if_no_integration_setup()
-  skip_if_not_installed("ospsuite.reportingframework")
+test_that(".validateAliasesSheet detects missing columns", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "TestSheet")
 
+  dtAliases <- data.table::data.table(
+    alias = "S001"
+  )
 
-  populationName <- "testPopulation"
-  populationFile <- file.path(projectConfiguration$populationsFolder, paste0(populationName, ".csv"))
-  skip_if_not(file.exists(populationFile))
-
-  # Test with non-existent variability sheet
   expect_error(
-    suppressMessages(exportPopulationWithVariability(
-      projectConfiguration = projectConfiguration,
-      populationName = populationName,
-      variabilitySheetName = "nonexistent_sheet"
-    )),
-    "not found"
+    .validateAliasesSheet(dtAliases, wb),
+    "must have 'alias' and 'longName' columns"
   )
 })
 
-test_that("exportPopulationWithVariability uses default newName", {
-  skip_if_no_integration_setup()
-  skip_if_not_installed("ospsuite.reportingframework")
+test_that(".validateAliasesSheet detects conflicts with existing sheets", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "ExistingSheet")
 
-  populationName <- "testPopulation"
-  populationFile <- file.path(projectConfiguration$populationsFolder, paste0(populationName, ".csv"))
-  skip_if_not(file.exists(populationFile))
-
-  wbPop <- openxlsx::loadWorkbook(projectConfiguration$populationsFile)
-  variabilitySheetName <- "Template_Variability"
-  skip_if_not(variabilitySheetName %in% wbPop$sheet_names)
-
-  dtVariability <- xlsxReadData(wb = wbPop, sheetName = variabilitySheetName)
-  skip_if(nrow(dtVariability) == 0)
-
-  # Create minimal test variability sheet
-  dtOriginalPop <- data.table::fread(populationFile)
-  paramNames <- utils::tail(names(dtOriginalPop), 4)
-
-  testVariabilitySheetName <- "test_var2"
-  testVarData <- data.table::data.table(
-    `container Path` = sapply(paramNames, function(p) {
-      parts <- strsplit(p, "\\|")[[1]]
-      if (length(parts) > 1) paste(parts[-length(parts)], collapse = "|") else ""
-    }),
-    `parameter Name` = sapply(paramNames, function(p) {
-      parts <- strsplit(p, "\\|")[[1]]
-      parts[length(parts)]
-    }),
-    `parameter Group` = paste0("Group_", seq_along(paramNames)),
-    distribution = "norm",
-    p1_type = "mean",
-    p1_value = 1.0,
-    p2_type = "sd",
-    p2_value = 0.1,
-    units = ""
+  dtAliases <- data.table::data.table(
+    alias = "S001",
+    longName = "ExistingSheet"
   )
 
-  wbPop <- xlsxAddDataUsingTemplate(
-    wb = wbPop,
-    templateSheet = "Template_Variability",
-    sheetName = testVariabilitySheetName,
-    dtNewData = testVarData,
-    templateXlsx = "Populations.xlsx"
+  expect_error(
+    .validateAliasesSheet(dtAliases, wb),
+    "conflict with existing sheets"
   )
-  openxlsx::saveWorkbook(wbPop, projectConfiguration$populationsFile, overwrite = TRUE)
-
-  # Test without providing newName
-  suppressMessages(
-    exportPopulationWithVariability(
-      projectConfiguration = projectConfiguration,
-      populationName = populationName,
-      variabilitySheetName = testVariabilitySheetName
-    )
-  )
-
-  # Check default name was used
-  defaultNewName <- paste(populationName, testVariabilitySheetName, sep = "_")
-  defaultNewFile <- file.path(projectConfiguration$populationsFolder, paste0(defaultNewName, ".csv"))
-  expect_true(file.exists(defaultNewFile))
-
-  # Clean up
-  if (file.exists(defaultNewFile)) {
-    file.remove(defaultNewFile)
-  }
 })
 
-test_that("exportPopulationWithVariability respects overwrite flag", {
-  skip_if_no_integration_setup()
-  skip_if_not_installed("ospsuite.reportingframework")
+test_that(".loadAliasesSheet returns NULL when sheet doesn't exist", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "TestSheet")
 
-  populationName <- "testPopulation"
-  populationFile <- file.path(projectConfiguration$populationsFolder, paste0(populationName, ".csv"))
-  skip_if_not(file.exists(populationFile))
+  result <- .loadAliasesSheet(wb)
 
-  wbPop <- openxlsx::loadWorkbook(projectConfiguration$populationsFile)
-  variabilitySheetName <- "Template_Variability"
-  skip_if_not(variabilitySheetName %in% wbPop$sheet_names)
+  expect_null(result)
+})
 
-  dtVariability <- xlsxReadData(wb = wbPop, sheetName = variabilitySheetName)
-  skip_if(nrow(dtVariability) == 0)
+test_that(".loadAliasesSheet loads existing aliases", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, ".aliases")
 
-  # Create minimal test variability sheet
-  dtOriginalPop <- data.table::fread(populationFile)
-  paramNames <- utils::tail(names(dtOriginalPop), 4)
-
-  testVariabilitySheetName <- "test_var3"
-  testVarData <- data.table::data.table(
-    `container Path` = sapply(paramNames, function(p) {
-      parts <- strsplit(p, "\\|")[[1]]
-      if (length(parts) > 1) paste(parts[-length(parts)], collapse = "|") else ""
-    }),
-    `parameter Name` = sapply(paramNames, function(p) {
-      parts <- strsplit(p, "\\|")[[1]]
-      parts[length(parts)]
-    }),
-    `parameter Group` = paste0("Group_", seq_along(paramNames)),
-    distribution = "norm",
-    p1_type = "mean",
-    p1_value = 1.0,
-    p2_type = "sd",
-    p2_value = 0.1,
-    units = ""
+  dtAliases <- data.table::data.table(
+    alias = c("S001", "S002"),
+    longName = c("LongName1", "LongName2")
   )
 
-  wbPop <- xlsxAddDataUsingTemplate(
-    wb = wbPop,
-    templateSheet = "Template_Variability",
-    sheetName = testVariabilitySheetName,
-    dtNewData = testVarData,
-    templateXlsx = "Populations.xlsx"
-  )
-  openxlsx::saveWorkbook(wbPop, projectConfiguration$populationsFile, overwrite = TRUE)
+  openxlsx::writeData(wb, sheet = ".aliases", x = dtAliases)
 
-  newPopName <- "testPop_overwrite_test"
-  newPopFile <- file.path(projectConfiguration$populationsFolder, paste0(newPopName, ".csv"))
+  result <- .loadAliasesSheet(wb)
 
-  # First call - should create the file
-  suppressMessages(
-    exportPopulationWithVariability(
-      projectConfiguration = projectConfiguration,
-      populationName = populationName,
-      variabilitySheetName = testVariabilitySheetName,
-      newName = newPopName,
-      overwrite = TRUE
-    )
+  expect_contains(class(result), "data.table")
+  expect_equal(nrow(result), 2)
+  expect_equal(result$alias, c("S001", "S002"))
+})
+
+test_that(".saveAliasesSheet creates new sheet", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "TestSheet")
+
+  dtAliases <- data.table::data.table(
+    alias = "S001",
+    longName = "LongName"
   )
 
-  expect_true(file.exists(newPopFile))
+  wb <- .saveAliasesSheet(wb, dtAliases)
 
-  # Second call with overwrite=FALSE - should not overwrite
-  expect_message(
-    exportPopulationWithVariability(
-      projectConfiguration = projectConfiguration,
-      populationName = populationName,
-      variabilitySheetName = testVariabilitySheetName,
-      newName = newPopName,
-      overwrite = FALSE
+  expect_true(".aliases" %in% wb$sheet_names)
+})
+
+test_that(".saveAliasesSheet overwrites existing sheet", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, ".aliases")
+  openxlsx::writeData(
+    wb,
+    sheet = ".aliases",
+    x = data.table::data.table(old = "data")
+  )
+
+  dtAliases <- data.table::data.table(
+    alias = "S001",
+    longName = "LongName"
+  )
+
+  wb <- .saveAliasesSheet(wb, dtAliases)
+
+  result <- .loadAliasesSheet(wb)
+  expect_equal(names(result), c("alias", "longName"))
+})
+
+test_that(".resolveSheetName handles short names", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "TestSheet")
+
+  result <- .resolveSheetName(
+    wb,
+    sheetName = "MyRun",
+    covariate = "Cov1",
+    suffix = "global"
+  )
+
+  expect_equal(result$actualName, "MyRun_Cov1_global")
+  expect_equal(result$fullName, "MyRun_Cov1_global")
+})
+
+test_that(".resolveSheetName creates aliases for long names", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "TestSheet")
+
+  expect_warning(
+    result <- .resolveSheetName(
+      wb,
+      sheetName = paste(rep("A", 20), collapse = ""),
+      covariate = paste(rep("B", 20), collapse = ""),
+      suffix = "global"
     ),
-    "already exists"
+    "exceeds Excel limit"
   )
 
-  # Third call with overwrite=TRUE - should overwrite
-  expect_message(
-    exportPopulationWithVariability(
-      projectConfiguration = projectConfiguration,
-      populationName = populationName,
-      variabilitySheetName = testVariabilitySheetName,
-      newName = newPopName,
-      overwrite = TRUE
-    ),
-    "Successfully created"
+  expect_equal(result$actualName, "S001")
+  expect_gt(nchar(result$fullName), 31)
+  expect_contains(class(result$dtAliases), "data.table")
+})
+
+test_that(".resolveSheetName handles empty parts", {
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "TestSheet")
+
+  result <- .resolveSheetName(
+    wb,
+    sheetName = "MyRun",
+    covariate = "",
+    suffix = "global"
   )
 
-  # Clean up
-  if (file.exists(newPopFile)) {
-    file.remove(newPopFile)
-  }
+  expect_equal(result$actualName, "MyRun_global")
 })

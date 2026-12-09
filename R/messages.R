@@ -153,6 +153,28 @@ messages$errorVariabilitySheetMissingColumns <- function(missingCols) {
   )
 }
 
+messages$errorAliasesSheetMissingColumns <- function() {
+  "Invalid .aliases sheet: must have 'alias' and 'longName' columns"
+}
+
+messages$errorAliasesSheetDuplicateLongNames <- function() {
+  "Invalid .aliases sheet: duplicate longName entries found"
+}
+
+messages$errorAliasesSheetConflictWithExistingSheets <- function(conflictingSheets) {
+  paste(
+    "Invalid .aliases sheet: longName entries conflict with existing sheets:",
+    paste(conflictingSheets, collapse = ", ")
+  )
+}
+
+messages$warningSheetNameExceedsExcelLimit <- function(fullName, alias) {
+  paste0(
+    "Sheet name '", fullName, "' exceeds Excel limit (31 chars). ",
+    "Using alias '", alias, "' instead. See '.aliases' sheet for mapping."
+  )
+}
+
 messages$warningParameterNotFoundInPopulation <- function(paramPath) {
   paste("Parameter", paramPath, "not found in population CSV, skipping")
 }
