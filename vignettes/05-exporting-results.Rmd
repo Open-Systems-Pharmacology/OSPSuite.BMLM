@@ -1,0 +1,713 @@
+---
+title: "Exporting Optimization Results"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Exporting Optimization Results}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  error = FALSE
+)
+```
+
+```{r setup}
+library(ospsuite.bmlm)
+library(ospsuite.reportingframework)
+library(ggplot2)
+library(data.table)
+
+options(rmarkdown.html_vignette.check_title = FALSE)
+```
+
+## Introduction
+
+After completing a successful BMLM optimization run, you can export the optimized parameters and results back to the reporting framework for further analysis, simulation, and documentation. This vignette covers the complete export workflow, from saving final parameter values to generating new populations with fitted variability.
+
+**Prerequisites:** This vignette assumes you have completed an optimization run as described in the [Running BMLM Optimization vignette](03-optimization.html).
+
+## Overview of Export Functionality
+
+The export system provides four main export operations:
+
+1. **Export Final Values to BMLM Configuration** - Save all optimized parameters back to the original BMLM configuration file
+2. **Export Model Parameters** - Export fitted global parameters, hyperparameter medians, and distributions to configuration files
+3. **Export Individual Values** - Create separate run-specific Individuals files with optimized individual parameters
+4. **Export Populations with Variability** - Generate new population CSV files using the fitted parameter distributions
+
+Each export operation targets specific aspects of the optimization results and integrates with the ospsuite.reportingframework structure.
+
+## 1. Export Final Values to BMLM Configuration
+
+After optimization, save all final values back to the BMLM configuration file. This preserves the optimization results in the original configuration structure for reproducibility and reference.
+
+### Basic Usage
+
+```{r echo=TRUE, eval=FALSE}
+myRun$exportFinalValuesToBMLConfigTable(
+  projectConfiguration = projectConfiguration
+)
+```
+
+### What Gets Exported
+
+This function saves optimized values to two sheets in the olumns finalValue in the BMLM configuration file:
+
+**Prior Sheet:**
+- Global parameters with their fitted values
+- Hyperparameter distribution parameters (mean, sd, etc.)
+- Used for documenting the final fitted model
+
+**IndividualStartValues Sheet:**
+- Individual-specific parameter values
+- Final estimates for each individual in the dataset
+- Provides individual-level documentation of the fit
+
+### Export Locations
+
+The function updates the BMLM configuration file specified in:
+```
+projectConfiguration$addOns$bMLMConfigurationFile
+```
+
+### Example
+
+```{r echo=TRUE, eval=FALSE}
+# After optimization completes
+myRun <- BMLMOptimization$new(
+  projectConfiguration = projectConfiguration,
+  runName = "OptimizationRun1",
+  scenarioList = scenarioList,
+  dataObserved = dataObserved
+)
+
+# Run optimization
+myRun$startOptimization(method = "BFGS")
+
+# Export final values immediately after optimization
+myRun$exportFinalValuesToBMLConfigTable(
+  projectConfiguration = projectConfiguration
+)
+```
+
+---
+
+## 2. Export Model Parameters
+
+Export optimized global parameters, hyperparameter medians, and complete hyperparameter distributions to configuration files. This creates comprehensive documentation of the fitted model and enables population simulations with fitted variability.
+
+### Overview
+
+The `exportModelParametersToConfigTables()` method exports three types of parameter information:
+
+1. **Global Parameters** - Fixed parameters applied to all individuals
+2. **Hyperparameter Medians** - Median (50th percentile) values of fitted distributions
+3. **Population Distribution Parameters** - Complete distributions for recreating population variability
+
+Each type is saved to separate sheets in Excel files for use in subsequent simulations.
+
+### Basic Usage
+
+```{r echo=TRUE, eval=FALSE}
+myRun$exportModelParametersToConfigTables(
+  projectConfiguration = projectConfiguration,
+  overwrite = FALSE
+)
+```
+
+### Parameters
+
+- **projectConfiguration**: Your `ProjectConfiguration` object
+- **overwrite** (default: `FALSE`): If `TRUE`, replaces existing sheets with the same name
+
+### Exported Content
+
+#### 1. Global Parameters (ModelParameters.xlsx)
+
+Saves all global parameters to a sheet named `{runName}_global`:
+
+```{r echo=TRUE, eval=FALSE}
+# Example sheet name: "OptimRun1_global"
+```
+
+**Included:**
+- All properties marked as `ValueMode = "global"`
+ this are typical compound properties (lipophilicity, molecular weight, etc.)
+
+**Sheet Structure:**
+- `container Path`: Full path to parameter in model
+- `parameter Name`: Parameter name
+- `value`: Optimized global parameter value
+- `units`: Parameter units
+
+#### 2. Hyperparameter Medians (ModelParameters.xlsx)
+
+Saves median values of fitted hyperparameter distributions to a sheet named `{runName}_median`:
+
+```{r echo=TRUE, eval=FALSE}
+# Example sheet name: "OptimRun1_median"
+```
+
+**Purpose:**
+- Provides representative ("typical") individual parameter values
+- Useful for creating individual scenarios
+- Calculated as 50th percentile of fitted distribution
+
+**Sheet Structure:**
+- Same structure as global parameters sheet
+- Contains median values across the population
+
+#### 3. Hyperparameter Distributions (Populations.xlsx)
+
+Exports complete hyperparameter distribution specifications to `Populations.xlsx`:
+
+```{r echo=TRUE, eval=FALSE}
+# Example sheet name: "OptimRun1"
+```
+
+**Included for each parameter:**
+- Distribution type (lnorm_geomean, norm, etc.)
+- All distribution parameters:
+  - For lnorm_geomean: `geomean`, `geosd`
+  - For norm: `mean`, `sd`
+  - For other distributions: appropriate parameters
+
+**Purpose:**
+- Enables recreation of population variability in new simulations
+- Captures fitted inter-individual variability
+- Forms the basis for population sampling
+
+### Complete Example
+
+```{r echo=TRUE, eval=FALSE}
+# Export with default sheet name (uses runName)
+myRun$exportModelParametersToConfigTables(
+  projectConfiguration = projectConfiguration
+)
+# Creates sheets: "myRun_global", "myRun_median", "myRun"
+
+# Export with custom sheet name
+myRun$exportModelParametersToConfigTables(
+  projectConfiguration = projectConfiguration,
+  sheetName = "OptimRun_20231103",
+  overwrite = FALSE
+)
+# Creates sheets: "OptimRun_20231103_global", "OptimRun_20231103_median", "OptimRun_20231103"
+
+# Overwrite existing sheets
+myRun$exportModelParametersToConfigTables(
+  projectConfiguration = projectConfiguration,
+  sheetName = "FinalFit",
+  overwrite = TRUE
+)
+```
+
+
+### Important Notes
+
+**Factor Parameters:**
+- Parameters defined with `useAsFactor = TRUE` are included in export unless ambiguous
+- A factor parameter is "ambiguous" if the same parameter+linkedParameter combination has conflicting values across individuals
+- Only ambiguous factors are excluded, with a warning issued for each
+- Non-ambiguous factors are exported normally as they can be reliably assigned to parameters
+
+**Error Parameters:**
+- Parameters with `ValueMode = "outputError"` are excluded
+- These parameters represent measurement or model error, not population variability
+
+**Categorical Covariates:**
+- For models with categorical covariates, one sheet is created per covariate level
+- Sheet names reflect the covariate: `{runName}_{covariate}_global`, etc.
+
+---
+
+## 3. Export Individual Values to Configuration
+
+Create a new run-specific Individuals file containing optimized individual parameter values. This preserves a complete record of fitted individual-level parameters while maintaining compatibility with the original Individuals configuration.
+
+### Overview
+
+The individual export creates a separate `Individuals_{runName}.xlsx` file that:
+- Preserves original individual IDs (maintaining links to observed data)
+- Filters to include only individuals from the optimization
+- Updates individual parameter sheets with optimized values
+- Maintains individual biometrics and virtual population information
+
+### Basic Usage
+
+```{r echo=TRUE, eval=FALSE}
+myRun$exportIndividualValuesToConfigTable(
+  projectConfiguration = projectConfiguration
+)
+```
+
+### What Gets Created
+
+#### New File Structure
+
+Creates `Individuals_{runName}.xlsx` in the same directory as the original Individuals.xlsx:
+
+```
+# Example paths:
+Individuals.xlsx                    # Original (unchanged)
+Individuals_OptimizationRun1.xlsx   # New run-specific file
+```
+
+#### File Contents
+
+**Run-Specific Individual Sheets:**
+- One sheet per individual in the optimization
+- Original individual ID preserved (e.g., "Ind1", "Ind2")
+- Contains optimized parameter values for that individual
+
+**IndividualBiometrics Sheet:**
+- Filtered to include only individuals from optimization
+- Preserves biometric data (weight, age, etc.) from original
+
+**VirtualTwinPopulation Sheet (if present):**
+- Filtered to individuals from optimization
+- Population names updated with run suffix (e.g., "PopA" → "PopA_OptimizationRun1")
+- Maintains virtual population definitions
+
+**Removed Sheets:**
+- Individual template sheets not used in optimization
+- Other non-essential sheets from original file
+
+### File Relationships
+
+You can now switch between the original and optimized individuals:
+
+```
+Original Analysis:
+  - Use: Individuals.xlsx
+  - Contains: All individuals from study
+
+Optimized Analysis:
+  - Use: Individuals_OptimizationRun1.xlsx
+  - Contains: Only optimized individuals with fitted parameters
+```
+
+### Example Usage
+
+```{r echo=TRUE, eval=FALSE}
+# Create the run-specific Individuals file
+newIndividualsFile <- myRun$exportIndividualValuesToConfigTable(
+  projectConfiguration = projectConfiguration
+)
+
+```
+
+### Preserving Data Integrity
+
+**Original Individual IDs Maintained:**
+- Individual parameter sheets use original IDs 
+- Preserves links to observed data for reproducibility
+- Allows traceability back to source data
+
+**Original File Unchanged:**
+- Original Individuals.xlsx is never modified
+- Run-specific file is completely independent
+- Allows side-by-side comparison of original vs. optimized
+
+### Sheet Name Aliasing
+
+For individuals with long names, the system uses an alias mechanism:
+- Names longer than 31 characters are assigned aliases (S001, S002, etc.)
+- Aliases are stored in a hidden `.aliases` sheet
+- Transparent to end users - full names are preserved internally
+
+### Archiving and Snapshots
+
+When creating project snapshots with `snapshotProjectConfigurationRF()`, only the currently configured Individuals.xlsx file is automatically included. 
+
+To preserve run-specific Individuals files in a project snapshot:
+
+1. **Manual addition**: Add the run-specific Individuals file to the projectConfigurationAddons sheet in ProjectConfiguration.xlsx as a new addon entry
+2. **Separate archival**: Store run-specific Individuals files outside the snapshot as optimization outputs
+3. **Future enhancement**: The ReportingFramework snapshot function may be extended to automatically detect and include related xlsx files
+
+For reproducibility, we recommend:
+- Keep the original Individuals.xlsx in the main configuration
+- Archive run-specific Individuals files alongside optimization results
+- Document which Individuals file was used for each analysis phase
+
+---
+
+## 4. Export Populations with Variability
+
+Generate new population CSV files using the fitted hyperparameter distributions from the optimization. This creates populations that reflect the estimated inter-individual variability and can be used for population simulations and uncertainty analysis.
+
+### Prerequisites
+
+Before using this function, you must have:
+
+1. Run `exportModelParametersToConfigTables()` to generate the distribution sheet
+2. Have a base population CSV file available
+
+### Basic Usage
+
+```{r echo=TRUE, eval=FALSE}
+ospsuite.reportingframework::exportRandomPopulations(
+  projectConfiguration = projectConfiguration,
+  populationNames = "basePopulation",
+  overwrite = FALSE
+)
+```
+
+### Parameters
+
+- **projectConfiguration**: Your project configuration object
+- **populationName**: Name of base population (without .csv extension)
+- **variabilitySheetName**: Sheet name from `exportModelParametersToConfigTables()` output (e.g., "OptimRun1")
+- **newName** (optional): Name for new population with variability (default: `{populationName}_{variabilitySheetName}`)
+- **overwrite** (default: `FALSE`): If `TRUE`, overwrites existing file with same name
+
+### How It Works
+
+The function creates a new population by:
+
+1. **Loading Base Population:** Reads the specified base population CSV
+2. **Sampling Variability:** For each parameter in the variability sheet:
+   - Samples new values from the fitted distribution
+   - Respects parameter correlation structure within groups
+   - Maintains independence between parameter groups
+3. **Parameter Substitution:** Updates population CSV with sampled values
+
+### Output
+
+Creates a new population CSV file:
+
+```
+# Example paths:
+populationsFolder/basePopulation.csv                    # Original base population
+populationsFolder/basePopulation_OptimRun1.csv          # New with fitted variability
+```
+
+### Complete Example
+
+```{r echo=TRUE, eval=FALSE}
+# 1. Export model parameters after optimization
+myRun$exportModelParametersToConfigTables(
+  projectConfiguration = projectConfiguration,
+  sheetName = "FinalRun"
+)
+# Creates distributions in sheet "FinalRun"
+
+# 2. Generate new population with fitted variability
+ospsuite.reportingframework::exportPopulationWithVariability(
+  projectConfiguration = projectConfiguration,
+  populationName = "basePopulation",
+  variabilitySheetName = "FinalRun",
+  newName = "basePopulation_fitted",
+  overwrite = FALSE
+)
+# Creates: populationsFolder/basePopulation_fitted.csv
+
+# 3. Use new population in simulations
+# Now you can simulate using the new population with fitted variability
+```
+
+### Understanding Population Variability
+
+**Parameter Correlation Structure:**
+
+The correlation structure used during population sampling is **defined in the configuration** (via the `parameter Group` column), not derived from the optimization fit:
+
+- **Same Parameter Group**: Parameters with identical `parameter Group` values are **perfectly correlated** (rank correlation = 1)
+  - Example: If `CYP3A4_Km` and `CYP3A4_Vmax` are both in group "CYP3A4", an individual in the 90th percentile for Km will also be in the 90th percentile for Vmax
+  - This coupling is enforced at sampling time using identical quantiles
+
+- **Different Parameter Groups**: Parameters in different groups vary **independently**
+  - Example: Parameters in "CYP3A4" group and "CYP2D6" group are sampled independently
+  - No correlation structure between groups
+
+**How It Works:**
+1. Each parameter group gets assigned a random quantile (e.g., 0.75)
+2. All parameters in that group are sampled at that quantile from their respective distributions
+3. Different groups use different random quantiles, ensuring independence
+
+**Configuration-Driven Design:**
+This is a **design feature** of the BMLM model hierarchy, specified during configuration setup. The optimization fits the distributions for each parameter, but respects the correlation structure you've defined through parameter grouping.
+
+**Reproducibility with Seed:**
+- By default, uses `seed = 1` for deterministic populations
+- Same seed always produces identical populations
+- Change seed value to generate different populations with same variability sheet
+
+---
+
+## 5. Export Virtual Twin Populations
+
+Virtual Twin Populations defined in the `VirtualTwinPopulation` sheet of Individuals.xlsx are the foundation for BMLM optimization. After optimization, you can export new populations based on the optimized individual parameters.
+
+### Workflow
+
+After exporting run-specific Individuals files, use `exportVirtualTwinPopulations()` to generate population CSV files:
+
+```{r echo=TRUE, eval=FALSE}
+# 1. Export individual values (creates Individuals_OptimRun1.xlsx)
+newIndividualsFile <- myRun$exportIndividualValuesToConfigTable(
+  projectConfiguration = projectConfiguration
+)
+
+# 2. Update projectConfiguration to use run-specific Individuals file
+projectConfiguration$individualsFile <- newIndividualsFile
+
+# 3. Export virtual populations based on optimized individuals
+ospsuite.reportingframework::exportVirtualTwinPopulations(
+  projectConfiguration = projectConfiguration,
+  modelFile = "myModel.pkml",
+  overwrite = TRUE
+)
+# Creates: basePopulation_OptimRun1.csv, otherPopulation_OptimRun1.csv, etc.
+
+# 4. Restore original Individuals file for other analyses
+projectConfiguration$individualsFile <- originalIndividualsFile
+```
+
+### Result
+
+The VirtualTwinPopulation sheet is automatically:
+- Filtered to include only individuals used in the optimization run
+- Population names updated with run suffix (e.g., "BasePopulation" → "BasePopulation_OptimRun1")
+- Exported as CSV files ready for Scenarios with optimized parameters
+
+---
+
+## Complete Export Workflow
+
+Here's a complete example showing all export operations in sequence:
+
+```{r echo=TRUE, eval=FALSE}
+# Setup
+myRun <- BMLMOptimization$new(
+  projectConfiguration = projectConfiguration,
+  runName = "OptimizationRun1",
+  scenarioList = scenarioList,
+  dataObserved = dataObserved
+)
+
+# 1. Run optimization
+myRun$startOptimization(
+  method = "BFGS",
+  control = list(maxit = 1000)
+)
+
+# 2. Export final values to BMLM configuration
+myRun$exportFinalValuesToBMLConfigTable(
+  projectConfiguration = projectConfiguration
+)
+
+# 3. Export model parameters
+myRun$exportModelParametersToConfigTables(
+  projectConfiguration = projectConfiguration,
+  overwrite = FALSE
+)
+
+# 4. Export individual values
+newIndividualsFile <- myRun$exportIndividualValuesToConfigTable(
+  projectConfiguration = projectConfiguration
+)
+
+# 5. Generate population with fitted variability
+ospsuite.reportingframework::exportPopulationWithVariability(
+  projectConfiguration = projectConfiguration,
+  populationName = "basePopulation",
+  variabilitySheetName = "OptimizationRun1",
+  overwrite = FALSE
+)
+
+# 6. Verification
+message("Export complete!")
+message("- BMLM Config: ", projectConfiguration$addOns$bMLMConfigurationFile)
+message("- Model Parameters: ", projectConfiguration$modelParamsFile)
+message("- Individual File: ", newIndividualsFile)
+message("- Population File: ", file.path(
+  projectConfiguration$populationsFolder,
+  "basePopulation_OptimizationRun1.csv"
+))
+```
+
+---
+
+## 6. Creating Scenarios with Optimization Results
+
+After exporting optimization results, you can create new scenarios that use the optimized parameters. The reporting framework supports multiple scenario configurations:
+
+### 6.1. Representative Individual Scenario (New Individual)
+
+Create a new representative individual using fitted median parameter values.
+
+**Export steps:**
+1. `exportModelParametersToConfigTables()` - Export global and median parameters
+
+**Setup:**
+1. Create new individual entry in original **Individuals.xlsx**
+2. Assign new IndividualId (e.g., "OptimRun1_Representative")
+
+**Configure scenario in Scenarios.xlsx:**
+
+| Scenario_name | IndividualId | PopulationId | ReadPopulationFromCSV | ModelParameterSheets |
+|---|---|---|---|---|
+| OptimRun1_Representative | OptimRun1_Representative | | | OptimRun1_global, OptimRun1_median |
+
+**Result:** Simulates a representative individual with optimized global parameters and median hyperparameter values.
+
+---
+
+### 6.2. Optimized Individual Scenario (From Run-Specific File)
+
+Use individuals from the run-specific Individuals file with their optimized distributed variables.
+
+**Export steps:**
+1. `exportIndividualValuesToConfigTable()` - Create run-specific Individuals_OptimRun1.xlsx
+2. `exportModelParametersToConfigTables()` - Export global parameters only
+
+**Setup:**
+- Use individuals directly from **Individuals_OptimRun1.xlsx**
+- Individuals already contain optimized distributed parameter values
+
+**Configure scenario in Scenarios.xlsx:**
+
+| Scenario_name | IndividualId | PopulationId | ReadPopulationFromCSV | ModelParameterSheets |
+|---|---|---|---|---|
+| OptimRun1_Ind1 | Ind1 | | | OptimRun1_global |
+
+**Note:** `OptimRun1_median` is NOT needed here because the individual already has optimized distributed variables in the run-specific Individuals file.
+
+**Result:** Simulates optimized individual with their specific parameter values and global parameters.
+
+---
+
+### 6.3. Random Population Scenarios (Stochastic)
+
+Use fitted distributions to generate random populations with fitted variability.
+
+**Export steps:**
+1. `exportModelParametersToConfigTables()` - Export distributions
+2. `exportPopulationWithVariability()` - Create population CSV with random samples
+
+**Register population in Populations.xlsx** (if not auto-registered)
+
+**Configure scenario in Scenarios.xlsx:**
+
+| Scenario_name | IndividualId | PopulationId | ReadPopulationFromCSV | ModelParameterSheets |
+|---|---|---|---|---|
+| OptimRun1_RandomPopulation | | randomPopulation_OptimRun1 | 1 | OptimRun1_global |
+
+**Result:** Simulates a population with fitted parameter variability, allowing uncertainty analysis.
+
+---
+
+### 6.4. Virtual Twin Population Scenarios
+
+Use virtual population definitions from optimized individuals.
+
+**Export steps:**
+1. `exportIndividualValuesToConfigTable()` - Create run-specific Individuals file with VirtualTwinPopulation
+2. `exportModelParametersToConfigTables()` - Export global parameters
+3. `exportVirtualTwinPopulations()` - Generate population CSV from virtual definitions
+
+**Configure scenario in Scenarios.xlsx:**
+
+| Scenario_name | IndividualId | PopulationId | ReadPopulationFromCSV | ModelParameterSheets |
+|---|---|---|---|---|
+| OptimRun1_VirtualPopulation | | virtualPopulation_OptimRun1 | 1 | OptimRun1_global |
+
+**Result:** Simulates virtual twin populations defined in the run-specific Individuals file with optimized global parameters.
+
+---
+
+## 7. Export Individual Results to PKML
+
+Export optimized parameters for a specific individual as a PKML file for detailed analysis in PK-Sim/MoBi.
+
+**Export steps:**
+1. `exportIndividualResultsToPkml()` - Export optimized individual to PKML format
+
+**Basic Usage:**
+
+```{r echo=TRUE, eval=FALSE}
+myRun$exportIndividualResultsToPkml(
+  projectConfiguration = projectConfiguration,
+  individualId = "Ind1"  # Individual ID from optimization
+)
+```
+
+**Result:**
+- Creates a PKML file containing the specified individual with all optimized parameter values
+- File name format: `{individualId}.pkml`
+- Saved to `myRun$outputDir`
+- Can be loaded into PK-Sim/MoBi for further analysis or simulation
+
+**Use Cases:**
+- Detailed analysis of individual fit
+- Running PK-Sim simulations with optimized parameters
+- Sharing individual models with collaborators
+- Sensitivity or uncertainty analysis on individual level
+
+---
+
+## Export Best Practices
+
+**1. Export Immediately After Optimization**
+- Save results while optimization context is fresh
+- Prevents loss of intermediate results
+- Ensures consistency between different export types
+
+**2. Use Consistent Sheet Names**
+- Use the `runName` for consistency
+- Makes it easy to identify related export products
+- Simplifies tracking of multiple optimization runs
+
+**3. Verify Exported Files**
+- Always check that files were created correctly
+- Spot-check values to ensure accuracy
+- Review warnings for excluded parameters
+
+**4. Document Your Workflow**
+- Record the optimization date and parameters
+- Note any excluded or problematic parameters
+- Keep export settings consistent across runs
+
+**5. Consider Multiple Export Runs**
+- It's safe to run exports multiple times
+- Use `overwrite = TRUE` only when intentional
+- Allows incremental refinement of results
+
+**6. Manage File Storage**
+- Keep original Individuals.xlsx as reference
+- Run-specific Individuals files are independent (can be archived)
+- Population files can grow large - plan storage accordingly
+
+## Troubleshooting
+
+**Missing Parameters in Export:**
+- Check if parameters are marked with `useAsFactor = TRUE` (these are excluded intentionally)
+- Verify parameters are present in both model and configuration
+- Check data quality in optimization results
+
+**Sheet Name Conflicts:**
+- Use `overwrite = TRUE` only if you intend to replace sheets
+- Consider using different run names for different analyses
+- Excel sheet name limit (31 chars) triggers automatic aliasing
+
+**Population Variability Issues:**
+- Ensure variability sheet name matches exactly
+- Verify base population CSV exists in populationsFolder
+- Check that population CSV contains expected parameter columns
+
+---
+
+## See Also
+
+- [Running BMLM Optimization](03-optimization.html) - For optimization workflow
+- [Likelihood Components](04-likelihood-components.html) - For mathematical details
+- ospsuite.reportingframework documentation - For reporting framework functions

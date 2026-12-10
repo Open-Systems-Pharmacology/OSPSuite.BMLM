@@ -380,26 +380,33 @@ BMLMOptimization <- R6::R6Class(
     },
     #' Export Individual Values to Configuration Table
     #'
-    #' Exports optimized individual parameter values by creating new individual entries in
-    #' Individuals.xlsx. Each exported individual is named `<IndividualId>_<runName>` and
-    #' contains both biometric data (from IndividualBiometrics) and optimized parameter values.
-    #' This approach preserves original individuals for reproducibility.
+    #' Creates a run-specific Individuals.xlsx file containing optimized individual parameter values.
+    #' Preserves original individual IDs while maintaining links to observed data, and filters
+    #' to include only individuals used in this optimization run.
     #'
     #' @param projectConfiguration A ProjectConfiguration object containing project paths.
     #'
-    #' @return Invisibly returns NULL. New individual sheets are created in `Individuals.xlsx`.
+    #' @return Path to the new `Individuals_<runName>.xlsx` file (invisibly).
     #'
     #' @details
-    #' New individual sheets are created with names: `<IndividualId>_<runName>`
-    #' Example: "Ind1_OptimizationRun1", "Ind2_OptimizationRun1"
+    #' This function creates a separate file named `Individuals_<runName>.xlsx` in the same
+    #' directory as the original Individuals.xlsx. The new file contains:
+    #' - Individual parameter sheets with original IDs (e.g., "Ind1", "Ind2") preserving observedData links
+    #' - Filtered IndividualBiometrics sheet with only optimized individuals
+    #' - Updated VirtualTwinPopulation sheet with run-specific population names
     #'
-    #' Original individuals remain unchanged, allowing:
-    #' - Reproducibility of previous results
-    #' - Running multiple optimizations on same data
-    #' - Clear traceability of optimization outcomes
+    #' Original individuals and files remain unchanged.
+    #'
+    #' For complete export workflow and scenario configuration examples, see the
+    #' "Exporting Optimization Results" vignette: `vignette("05-exporting-results")`
     exportIndividualValuesToConfigTable = function(projectConfiguration) {
+      private$.logToOutputDirectory(
+        message = "Starting: Export Individual Values to Individuals File"
+      )
+
       statusList <- private$.loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
+        private$.logToOutputDirectory(message = "  No optimization results found, skipping export")
         return(invisible())
       }
 
@@ -409,23 +416,50 @@ BMLMOptimization <- R6::R6Class(
         scalingMethod = statusList$best$scalingMethod
       )
 
-      .exportIndividualValuesToConfigTable(
+      newFile <- .exportIndividualValuesToConfigTable(
         projectConfiguration = projectConfiguration,
         scenarioList = private$.scenarioList,
         dtList = private$.dtList,
         runName = self$runName
       )
+
+      private$.logToOutputDirectory(
+        message = sprintf(
+          "Completed: Individual file created at %s",
+          newFile
+        )
+      )
+
+      return(invisible(newFile))
     },
-    #' This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.
+    #' Export Model Parameters to Configuration Tables
+    #'
+    #' Exports optimized global parameters, hyperparameter medians, and hyperparameter distributions
+    #' to ModelParameters.xlsx and Populations.xlsx. These exports support multiple use cases including
+    #' creating representative individuals and populations with fitted variability.
     #'
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.
-    #' @param overwrite A boolean indicating whether to overwrite an existing sheet.
+    #' @param overwrite A boolean indicating whether to overwrite an existing sheet (default: FALSE).
+    #'
+    #' @details
+    #' This function creates three types of sheets in the configuration files:
+    #' - Global parameters sheet: Fixed parameters applied to all individuals
+    #' - Median parameters sheet: Typical (50th percentile) values for creating representative individuals
+    #' - Distribution sheet: Complete hyperparameter distributions for population sampling
+    #'
+    #' For complete export workflow and scenario configuration examples, see the
+    #' "Exporting Optimization Results" vignette: `vignette("05-exporting-results")`
     exportModelParametersToConfigTables = function(
       projectConfiguration,
       overwrite = FALSE
     ) {
+      private$.logToOutputDirectory(
+        message = "Starting: Export Model Parameters (Global, Medians, Distributions)"
+      )
+
       statusList <- private$.loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
+        private$.logToOutputDirectory(message = "  No optimization results found, skipping export")
         return(invisible())
       }
 
@@ -440,6 +474,10 @@ BMLMOptimization <- R6::R6Class(
         dtList = private$.dtList,
         sheetName = self$runName,
         overwrite = overwrite
+      )
+
+      private$.logToOutputDirectory(
+        message = "Completed: Model parameters exported to ModelParameters.xlsx and Populations.xlsx"
       )
 
       return(invisible(NULL))
@@ -476,10 +514,30 @@ BMLMOptimization <- R6::R6Class(
     },
     #' This function saves final values from a provided data table to specified sheets in an Excel workbook.
     #'
+    #' Export Final Values to BMLM Configuration
+    #'
+    #' Saves all optimized parameter values back to the BMLM configuration file.
+    #' Updates the Prior and IndividualStartValues sheets with final optimized values.
+    #'
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including paths to Excel files.
+    #'
+    #' @details
+    #' This function updates:
+    #' - Prior sheet: Global and hyperparameter final values
+    #' - IndividualStartValues sheet: Individual-specific optimized parameter values
+    #'
+    #' Preserves optimization results for reproducibility and documentation.
+    #'
+    #' For complete export workflow information, see the
+    #' "Exporting Optimization Results" vignette: `vignette("05-exporting-results")`
     exportFinalValuesToBMLConfigTable = function(projectConfiguration) {
+      private$.logToOutputDirectory(
+        message = "Starting: Export Final Values to BMLM Configuration"
+      )
+
       statusList <- private$.loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
+        private$.logToOutputDirectory(message = "  No optimization results found, skipping export")
         return(invisible())
       }
 
@@ -492,6 +550,10 @@ BMLMOptimization <- R6::R6Class(
       .saveFinalValuesToTables(
         projectConfiguration = projectConfiguration,
         dtList = private$.dtList
+      )
+
+      private$.logToOutputDirectory(
+        message = "Completed: Export Final Values to BMLM Configuration"
       )
     },
     #' Get Current Configuration Table

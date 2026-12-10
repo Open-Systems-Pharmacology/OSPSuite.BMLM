@@ -62,6 +62,12 @@ test_that("exportIndividualValuesToConfigTable exports correctly", {
       expect_true(all(grepl(paste0("_", myRun$runName, "$"), dtVirtual$populationName)))
     }
   }
+
+  # Verify export is logged
+  logFile <- file.path(myRun$outputDir, "log.txt")
+  expect_true(file.exists(logFile))
+  logContent <- readLines(logFile)
+  expect_true(any(grepl("Export Individual Values to Individuals File", logContent)))
 })
 
 test_that("exportFinalValuesToBMLConfigTable saves correctly", {
@@ -87,6 +93,12 @@ test_that("exportFinalValuesToBMLConfigTable saves correctly", {
   expect_true(all(!is.na(dtPrior$finalValue)))
   expect_true(nrow(dtStartValues) > 0)
   expect_true(all(!is.na(dtStartValues$finalValue)))
+
+  # Verify export is logged
+  logFile <- file.path(myRun$outputDir, "log.txt")
+  expect_true(file.exists(logFile))
+  logContent <- readLines(logFile)
+  expect_true(any(grepl("Export Final Values to BMLM Configuration", logContent)))
 })
 
 test_that("exportModelParametersToConfigTables exports correctly", {
@@ -136,6 +148,12 @@ test_that("exportModelParametersToConfigTables exports correctly", {
   expect_true(
     all(c("container Path", "parameter Name") %in% names(dtExported))
   )
+
+  # Verify export is logged
+  logFile <- file.path(myRun$outputDir, "log.txt")
+  expect_true(file.exists(logFile))
+  logContent <- readLines(logFile)
+  expect_true(any(grepl("Export Model Parameters", logContent)))
 })
 
 

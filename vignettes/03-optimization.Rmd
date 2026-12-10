@@ -763,260 +763,41 @@ dtStartValues <- myRun$getCurrentConfigTable(
 
 ## Exporting Results
 
-After completing optimization, export results back to the reporting framework for further analysis and simulation.
+After completing optimization, you can export the results for further analysis, simulation, and documentation. The export functionality includes:
 
-### 1. Export to Population Files
+- Saving final values to the BMLM configuration
+- Exporting fitted global parameters and hyperparameter distributions
+- Creating run-specific Individuals files with optimized individual parameters
+- Generating populations with fitted variability
+- Exporting individual simulations to PKML format
 
-Export optimized population data for each scenario:
+**For complete documentation on all export operations**, see the [Exporting Optimization Results](05-exporting-results.html) vignette.
+
+**Quick Reference:**
 
 ```{r echo=TRUE, eval=FALSE}
-myRun$exportResultAsPopulation(
+# Export final values to BMLM configuration
+myRun$exportFinalValuesToBMLConfigTable(projectConfiguration)
+
+# Export parameters to ModelParameters.xlsx and Populations.xlsx
+myRun$exportModelParametersToConfigTables(projectConfiguration)
+
+# Export individual values to run-specific Individuals file
+myRun$exportIndividualValuesToConfigTable(projectConfiguration)
+
+# Generate population with fitted variability
+ospsuite.reportingframework::exportPopulationWithVariability(
   projectConfiguration = projectConfiguration,
-  addAsNewScenarios = TRUE, # Create new scenarios with optimized populations
-  overwrite = FALSE
+  populationName = "basePopulation",
+  variabilitySheetName = myRun$runName
 )
-```
 
-**What It Does:**
-- Creates new population CSV files with optimized parameter values
-- Appends run name to population names
-- Optionally creates new scenarios in the configuration
-- Allows comparison of original vs. optimized populations
-
-**Use Case:**
-- Run simulations with optimized parameters
-- Generate plots comparing pre/post optimization
-- Perform sensitivity analysis with fitted parameters
-
-### 2. Export Individual Results to PKML
-
-Export optimized parameters for a specific individual to PKML format:
-
-```{r echo=TRUE, eval=FALSE}
+# Optional: Export specific individual to PKML
 myRun$exportIndividualResultsToPkml(
   projectConfiguration = projectConfiguration,
-  scenarioList = scenarioList,
   individualId = "Individual_01"
 )
 ```
-
-**Use Case:**
-- Load individual-specific parameters into PK-Sim/MoBi
-- Perform detailed analysis of individual fit
-- Share individual models with collaborators
-
-### 3. Export Individual Values to Configuration
-
-Save individual parameter values back to the Individuals table:
-
-```{r echo=TRUE, eval=FALSE}
-myRun$exportIndividualValuesToConfigTable(
-  projectConfiguration = projectConfiguration
-)
-```
-
-**Use Case:**
-- Update individual parameter values in the reporting framework
-- Use optimized values for subsequent analyses
-- Document fitted individual parameters
-
-### 4. Export Model Parameters
-
-Save fitted model parameters (global and hyperparameters) to configuration files:
-
-```{r echo=TRUE, eval=FALSE}
-myRun$exportModelParametersToConfigTables(
-  projectConfiguration = projectConfiguration,
-  sheetName = NULL, # Uses runName if NULL
-  overwrite = FALSE
-)
-```
-
-**What It Does:**
-
-This function exports optimized model parameters to both ModelParameters.xlsx and Populations.xlsx files, creating comprehensive documentation of fitted values.
-
-**Exported Content:**
-
-1. **Global Parameters** (to ModelParameters.xlsx):
-   - Exports all parameters with `ValueMode = "global"`
-   - Creates sheet(s) named `<sheetName>_<covariate>_global`
-   - Includes:
-     - Compound properties (e.g., lipophilicity, molecular weight)
-     - System parameters constant across individuals
-     - Container path, parameter name, optimized value, and units
-
-2. **Hyperparameter Medians** (to ModelParameters.xlsx):
-   - Exports median values of individual parameter distributions
-   - Creates sheet(s) named `<sheetName>_<covariate>_median`
-   - Calculated as the 50th percentile of the fitted distribution
-   - Useful for creating representative individuals or typical simulations
-
-3. **Population Distribution Parameters** (to Populations.xlsx):
-   - Exports complete hyperparameter distributions
-   - Creates sheet(s) named `<sheetName>_<covariate>`
-   - Includes distribution type and all distribution parameters (e.g., mean, sd, geomean, geosd)
-   - Enables recreation of population variability in new simulations
-
-**Parameters:**
-
-- `projectConfiguration`: Your project configuration object
-- `sheetName`: Name for exported sheets (default: uses `runName`)
-- `overwrite`: Set to `TRUE` to replace existing sheets with same name (default: `FALSE`)
-
-**Categorical Covariates:**
-
-When parameters have categorical covariates (e.g., SEX), separate sheets are created for each covariate level:
-- `<sheetName>_Male_global`, `<sheetName>_Female_global`
-- `<sheetName>_Male_median`, `<sheetName>_Female_median`
-- `<sheetName>_Male`, `<sheetName>_Female` (in Populations.xlsx)
-
-**Important Notes:**
-
-- Parameters defined with `useAsFactor = TRUE` are **not exported** and will generate a warning
-- Parameters with `ValueMode = "outputError"` are excluded (error parameters)
-- All non-error parameters (global and individual) are processed
-
-**Use Cases:**
-
-- **Global parameters**: Apply optimized compound properties across all scenarios
-- **Median parameters**: Create simulations with typical individual values
-- **Population distributions**: Generate new populations with fitted variability
-- **Documentation**: Preserve complete parameter estimates for regulatory submissions
-- **Comparison**: Evaluate changes in parameter estimates across different optimization runs
-
-**Example Output Structure:**
-
-For a model with clearance (CL) varying by sex and lipophilicity as global:
-
-*ModelParameters.xlsx sheets:*
-- `myRun_global`: Contains lipophilicity value
-- `myRun_Male_median`: Contains median CL for males
-- `myRun_Female_median`: Contains median CL for females
-
-*Populations.xlsx sheets:*
-- `myRun_Male`: Distribution parameters for CL in males (e.g., geomean, geosd)
-- `myRun_Female`: Distribution parameters for CL in females
-
-**Complete Export Example:**
-
-```{r echo=TRUE, eval=FALSE}
-# Export with default sheet name (uses runName)
-myRun$exportModelParametersToConfigTables(
-  projectConfiguration = projectConfiguration
-)
-
-# Export with custom sheet name
-myRun$exportModelParametersToConfigTables(
-  projectConfiguration = projectConfiguration,
-  sheetName = "OptimRun_20231103",
-  overwrite = FALSE
-)
-
-# Overwrite existing sheets
-myRun$exportModelParametersToConfigTables(
-  projectConfiguration = projectConfiguration,
-  sheetName = "FinalFit",
-  overwrite = TRUE
-)
-```
-
-### 5. Generate Populations with Variability
-
-After exporting model parameters with `exportModelParametersToConfigTables`, you can generate new populations that incorporate the fitted parameter variability. This is useful for uncertainty analysis and creating virtual populations that reflect the estimated inter-individual variability.
-
-```{r echo=TRUE, eval=FALSE}
-exportPopulationWithVariability(
-  projectConfiguration = projectConfiguration,
-  populationName = "myPopulation",
-  variabilitySheetName = "myRun",  # Sheet created by exportModelParametersToConfigTables
-  newName = NULL,  # Defaults to "myPopulation_myRun"
-  overwrite = FALSE
-)
-```
-
-**What It Does:**
-
-This function creates a new population CSV file by sampling parameter values from the distributions exported in the variability sheet. It maintains the correlation structure of parameters within groups while allowing independent variation between groups.
-
-**Key Features:**
-
-1. **Loads Base Population**: Reads existing population CSV from `populationsFolder`
-2. **Reads Variability**: Loads distribution parameters from specified sheet in Populations.xlsx
-3. **Strict Correlation**: Parameters in the same `parameter Group` are perfectly correlated
-4. **Distribution Sampling**: Generates values according to fitted distributions (normal, log-normal, etc.)
-5. **Saves New Population**: Creates new CSV file with sampled parameter values
-
-**Parameters:**
-
-- `projectConfiguration`: Your project configuration object
-- `populationName`: Name of base population CSV file (without .csv extension)
-- `variabilitySheetName`: Name of sheet in Populations.xlsx with distribution parameters
-- `newName`: Optional custom name for output population (default: `paste(populationName, variabilitySheetName, '_')`)
-- `overwrite`: Set to `TRUE` to replace existing file with same name (default: `FALSE`)
-
-**How Correlation Works:**
-
-Parameters with the same `parameter Group` value use identical random quantiles, ensuring perfect rank correlation:
-
-- **Same Group**: If CL and Vd are in group "PK_params", an individual in the 90th percentile for CL will also be in the 90th percentile for Vd
-- **Different Groups**: Parameters in different groups vary independently
-
-**Example Workflow:**
-
-```{r echo=TRUE, eval=FALSE}
-# 1. Export model parameters after optimization
-myRun$exportModelParametersToConfigTables(
-  projectConfiguration = projectConfiguration,
-  sheetName = "FinalRun"
-)
-
-# 2. Generate new population with fitted variability
-exportPopulationWithVariability(
-  projectConfiguration = projectConfiguration,
-  populationName = "basePopulation",
-  variabilitySheetName = "FinalRun",  # Uses sheet from step 1
-  newName = "basePopulation_withVariability",
-  overwrite = TRUE
-)
-
-# 3. The new population can now be used in simulations
-# Update scenario to use new population in Scenarios.xlsx
-```
-
-**Use Cases:**
-
-- **Uncertainty Analysis**: Generate multiple populations to assess prediction uncertainty
-- **Virtual Trials**: Create diverse populations for clinical trial simulations
-- **Sensitivity Analysis**: Evaluate impact of inter-individual variability on outcomes
-- **Population Comparison**: Generate populations for different subgroups or conditions
-
-**Important Notes:**
-
-- Requires variability sheet created by `exportModelParametersToConfigTables`
-- Base population must exist in `populationsFolder`
-- Parameters not in variability sheet remain unchanged
-- Warning issued for parameters in variability sheet but not in population CSV
-
-### 6. Export Final Values to BMLM Configuration
-
-Save all final values back to the BMLM configuration file:
-
-```{r echo=TRUE, eval=FALSE}
-myRun$exportFinalValuesToBMLConfigTable(
-  projectConfiguration = projectConfiguration
-)
-```
-
-**What It Does:**
-- Updates Prior sheet with fitted values
-- Updates IndividualStartValues with fitted individual parameters
-- Preserves optimization results for future use
-
-**Use Case:**
-- Use fitted values as starting points for future optimizations
-- Document final parameter estimates
-- Share complete configuration with collaborators
 
 ## Complete Workflow Example
 
@@ -1057,7 +838,6 @@ myRun$checkCorrelations()
 
 # 5. Export results
 myRun$exportFinalValuesToBMLConfigTable(projectConfiguration)
-myRun$exportResultAsPopulation(projectConfiguration, addAsNewScenarios = TRUE)
 myRun$exportIndividualValuesToConfigTable(projectConfiguration)
 myRun$exportModelParametersToConfigTables(projectConfiguration)
 

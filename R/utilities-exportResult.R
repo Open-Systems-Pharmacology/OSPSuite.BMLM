@@ -1047,8 +1047,15 @@
 #' @return The updated dtPopulation.
 #' @keywords internal
 #' @noRd
-.applyVariabilityToGroup <- function(dtGroup, dtPopulation, nIndividuals) {
+.applyVariabilityToGroup <- function(dtGroup, dtPopulation, nIndividuals, seed, groupName) {
   nParams <- nrow(dtGroup)
+
+  # Generate group-specific seed from group name for reproducibility
+  # This ensures that if a group is deleted, others still generate same values
+  groupNumeric <- as.integer(charToRaw(groupName)[1]) +
+    as.integer(charToRaw(groupName)[length(charToRaw(groupName))])
+
+  set.seed(seed + groupNumeric)
   randomQuantiles <- runif(nIndividuals)
 
   for (i in seq_len(nParams)) {
@@ -1099,6 +1106,8 @@
 #'   paste(populationName, variabilitySheetName, sep = '_').
 #' @param overwrite A logical indicating whether to overwrite an existing population file with the same name.
 #'   Default is FALSE.
+#' @param seed An integer for reproducible random number generation (default: 1).
+#'   Set to different values to generate different populations with the same variability sheet.
 #'
 #' @return NULL (invisible). The function saves a new population CSV file.
 #' @export
@@ -1108,7 +1117,8 @@ exportPopulationWithVariability <- function(
   populationName,
   variabilitySheetName,
   newName = NULL,
-  overwrite = FALSE
+  overwrite = FALSE,
+  seed = 1
 ) {
   # Validate inputs
   checkmate::assertClass(projectConfiguration, "ProjectConfigurationRF")
@@ -1116,6 +1126,7 @@ exportPopulationWithVariability <- function(
   checkmate::assertString(variabilitySheetName)
   checkmate::assertString(newName, null.ok = TRUE)
   checkmate::assertFlag(overwrite)
+  checkmate::assertIntegerish(seed, len = 1)
 
   # Set default newName if not provided
   if (is.null(newName)) {
@@ -1196,7 +1207,9 @@ exportPopulationWithVariability <- function(
     dtPopulation <- .applyVariabilityToGroup(
       dtGroup,
       dtPopulation,
-      nIndividuals
+      nIndividuals,
+      seed,
+      group
     )
   }
 
