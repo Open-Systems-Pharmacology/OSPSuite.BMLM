@@ -1,57 +1,4 @@
-## auxiliaries for version stamping -------
-
-#' BMLM version description
-#' @return Description text for the stored BMLM version.
-#' @keywords internal
-#' @noRd
-.bmlmVersionDescription <- function() {
-  return(
-    "Version of the ospsuite.bmlm package used to create this configuration"
-  )
-}
-
-#' Current BMLM version
-#' @return Installed ospsuite.bmlm package version as a character string.
-#' @keywords internal
-#' @noRd
-.currentBMLMVersion <- function() {
-  return(as.character(utils::packageVersion("ospsuite.bmlm")))
-}
-
-#' Stamp BMLM version into configuration file
-#' @param path Path to configuration Excel file
-#' @return Invisible `NULL`.
-#' @keywords internal
-#' @noRd
-.stampBMLMVersion <- function(path) {
-  if (!file.exists(path)) {
-    return(invisible(NULL))
-  }
-
-  wb <- openxlsx::loadWorkbook(path)
-  targetSheet <- if ("addons" %in% wb$sheet_names) {
-    "addons"
-  } else {
-    wb$sheet_names[1]
-  }
-  dtConfiguration <- xlsxReadData(wb = wb, sheetName = targetSheet)
-  if (BMLM_VERSION_PROPERTY %in% dtConfiguration$property) {
-    return(invisible(NULL))
-  }
-
-  dtConfiguration <- rbind(
-    dtConfiguration,
-    data.table(
-      property = BMLM_VERSION_PROPERTY,
-      value = .currentBMLMVersion(),
-      description = .bmlmVersionDescription()
-    )
-  )
-  xlsxWriteData(wb = wb, sheetName = targetSheet, dt = dtConfiguration)
-  openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
-  return(invisible(NULL))
-}
-
+## public functions -----------------
 #' Create BMLM Project Configuration
 #'
 #' This function creates and initializes a BMLM (Bayesian Multilevel Model) configuration file
@@ -139,6 +86,234 @@ addBMLMPConfiguration <- function(
   # Return the filename for user reference
   return(filename)
 }
+#' Copy Variability Template Sheet
+#'
+#' Copies the Template_Variability sheet from the Populations.xlsx template
+#' to a target Excel file. This sheet defines the structure for population
+#' parameter distributions.
+#'
+#' @param projectConfiguration A ProjectConfiguration object containing project paths.
+#' @param targetSheetName Character string for the target sheet name (default: "Template_Variability").
+#'
+#' @return Invisible NULL. Modifies the Populations.xlsx file by adding/updating the template sheet.
+#'
+#' @details
+#' The Template_Variability sheet from the package's Populations.xlsx template
+#' is copied to the projectConfiguration's Populations.xlsx file. This sheet
+#' is used as a template for creating population distribution parameter sheets
+#' during export operations.
+#'
+#' This function can be called independently to add variability structure to
+#' populations without running a full optimization.
+#'
+#' @export
+copyVariabilitySheet <- function(
+  projectConfiguration,
+  targetSheetName = "Template_Variability"
+) {
+  checkmate::assertClass(
+    projectConfiguration,
+    classes = "ProjectConfigurationRF"
+  )
+  checkmate::assertString(targetSheetName)
+
+  wb <- openxlsx::loadWorkbook(projectConfiguration$populationsFile)
+  if (targetSheetName %in% wb$sheet_names) {
+    stop(
+      "Sheet '",
+      targetSheetName,
+      "' already exists in ",
+      basename(projectConfiguration$populationsFile),
+      ". Remove it first or use a different sheet name."
+    )
+  }
+
+  ospsuite.reportingframework::copyConfigSheet(
+    sourceFile = system.file(
+      "templates",
+      "Populations.xlsx",
+      package = "ospsuite.bmlm"
+    ),
+    sourceSheetName = "Template_Variability",
+    targetFile = projectConfiguration$populationsFile,
+    targetSheetName = targetSheetName,
+    overwrite = FALSE
+  )
+
+  return(invisible(NULL))
+}
+#' Reset Output Directory
+#'
+#' Reset BMLM Optimization Output Directory
+#'
+#' Clears an existing BMLM optimization output directory by archiving previous results
+#' and removing all state files. This allows reinitializing a run from the same directory.
+#'
+#' @param projectConfiguration A ProjectConfiguration object containing project paths.
+#' @param runName Character string specifying the run name. Output directory is reconstructed
+#'   as `projectConfiguration$outputFolder/BMLM/runName`.
+#' @param skipDialogue Logical. If TRUE, skip interactive confirmation dialogue.
+#'   **WARNING: This parameter is for testing only. Use with extreme caution as it bypasses
+#'   the safety confirmation and can result in permanent data loss.** Default: FALSE.
+#'
+#' @return Invisible NULL. Archives results and clears state files.
+#'
+#' @details
+#' This function:
+#' 1. Reconstructs the outputDir from projectConfiguration and runName
+#' 2. Prompts for interactive confirmation (prevents accidental deletion)
+#' 3. Archives optimization results (result.RDS, bestOptimStatus.RDS, convergence.csv)
+#' 4. Removes all state files (status.RDS, optimStatus.RDS, convergence.csv, etc.)
+#' 5. Preserves data files (data.csv, prior.csv, etc.) for reuse
+#'
+#' Use this when you want to restart an optimization in an existing directory
+#' without losing the previous results.
+#'
+#' @export
+resetOutputDirectory <- function(
+  projectConfiguration,
+  runName,
+  skipDialogue = FALSE
+) {
+  checkmate::assertClass(
+    projectConfiguration,
+    classes = "ProjectConfigurationRF"
+  )
+  checkmate::assertString(runName)
+  checkmate::assertLogical(skipDialogue, len = 1)
+
+  # Reconstruct output directory path
+  outputDir <- file.path(
+    projectConfiguration$outputFolder,
+    "BMLM",
+    runName
+  )
+
+  if (!dir.exists(outputDir)) {
+    stop(
+      "Output directory does not exist: ",
+      outputDir
+    )
+  }
+
+  filesToRemove <- setdiff(
+    list.files(outputDir, include.dirs = FALSE),
+    c(list.files(outputDir, "^archive"), 'log.txt')
+  )
+  filesToArchive <- c(
+    list.files(outputDir, '*.RDS'),
+    list.files(outputDir, '*.csv'),
+    list.files(outputDir, '^BMLM_VERSION.yaml$')
+  )
+
+  # Interactive confirmation to prevent accidental deletion
+  if (!skipDialogue) {
+    filesDeletedAndNotArchived <- setdiff(filesToRemove, filesToArchive)
+
+    cat("\n")
+    cat(
+      "WARNING: You are about to reset the output directory for run '",
+      runName,
+      "'\n",
+      sep = ""
+    )
+    cat("Location: ", outputDir, "\n", sep = "")
+    cat("\nThis will:\n")
+    cat("  - Archive the following files:\n")
+    for (f in filesToArchive) {
+      cat("    * ", f, "\n", sep = "")
+    }
+    cat("  - Delete (without archiving) the following files:\n")
+    for (f in filesDeletedAndNotArchived) {
+      cat("    * ", f, "\n", sep = "")
+    }
+    cat(
+      "\nYou can reinitialize a new optimization in this directory after reset.\n\n"
+    )
+
+    response <- readline("Do you want to proceed? (yes/no): ")
+
+    if (!tolower(trimws(response)) %in% c("yes", "y")) {
+      cat("Reset cancelled.\n")
+      return(invisible(NULL))
+    }
+  }
+
+  # Archive previous results with reset mode (archives all files)
+  .archivePreviousResults(
+    outputDir,
+    mode = "reset",
+    filesToArchive = filesToArchive
+  )
+
+  for (file in filesToRemove) {
+    filePath <- file.path(outputDir, file)
+    if (file.exists(filePath)) {
+      file.remove(filePath)
+    }
+  }
+
+  if (!skipDialogue) {
+    cat("Reset complete. Output directory is ready for new optimization.\n")
+  }
+
+  return(invisible(NULL))
+}
+
+## auxiliaries for version stamping -------
+
+#' BMLM version description
+#' @return Description text for the stored BMLM version.
+#' @keywords internal
+#' @noRd
+.bmlmVersionDescription <- function() {
+  return(
+    "Version of the ospsuite.bmlm package used to create this configuration"
+  )
+}
+
+#' Current BMLM version
+#' @return Installed ospsuite.bmlm package version as a character string.
+#' @keywords internal
+#' @noRd
+.currentBMLMVersion <- function() {
+  return(as.character(utils::packageVersion("ospsuite.bmlm")))
+}
+
+#' Stamp BMLM version into configuration file
+#' @param path Path to configuration Excel file
+#' @return Invisible `NULL`.
+#' @keywords internal
+#' @noRd
+.stampBMLMVersion <- function(path) {
+  if (!file.exists(path)) {
+    return(invisible(NULL))
+  }
+
+  wb <- openxlsx::loadWorkbook(path)
+  targetSheet <- if ("addons" %in% wb$sheet_names) {
+    "addons"
+  } else {
+    wb$sheet_names[1]
+  }
+  dtConfiguration <- xlsxReadData(wb = wb, sheetName = targetSheet)
+  if (BMLM_VERSION_PROPERTY %in% dtConfiguration$property) {
+    return(invisible(NULL))
+  }
+
+  dtConfiguration <- rbind(
+    dtConfiguration,
+    data.table(
+      property = BMLM_VERSION_PROPERTY,
+      value = .currentBMLMVersion(),
+      description = .bmlmVersionDescription()
+    )
+  )
+  xlsxWriteData(wb = wb, sheetName = targetSheet, dt = dtConfiguration)
+  openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
+  return(invisible(NULL))
+}
+
 
 ## read snapshot -------------------
 
@@ -560,7 +735,7 @@ configurePriors <- function(
   # Look for BMLMConfiguration.xlsx in configurations folder
   bMLMConfigFileTotalPath <- file.path(
     projectConfiguration$configurationsFolder,
-    bMLMConfigFile
+    basename(bMLMConfigFile)
   )
 
   if (!file.exists(bMLMConfigFileTotalPath)) {
@@ -1005,7 +1180,11 @@ configurePriors <- function(
 #'
 #' @keywords internal
 #' @noRd
-.archivePreviousResults <- function(outputDir, mode = "optimization") {
+.archivePreviousResults <- function(
+  outputDir,
+  mode = "optimization",
+  filesToArchive = NULL
+) {
   checkmate::assertDirectoryExists(outputDir)
   checkmate::assertChoice(mode, c("optimization", "reset"))
 
@@ -1016,11 +1195,18 @@ configurePriors <- function(
     paste0("archive_", archiveSuffix, format(Sys.time(), "%Y-%m-%d_%H-%M-%S"))
   )
 
-  # Determine files to archive based on mode
-  if (mode == "optimization") {
-    filesToCopy <- c("result.RDS", "bestOptimStatus.RDS", "convergence.csv", "BMLM_VERSION.yaml")
+  # Determine files to archive based on mode and provided parameter
+  if (!is.null(filesToArchive)) {
+    filesToCopy <- filesToArchive
+  } else if (mode == "optimization") {
+    filesToCopy <- c(
+      "result.RDS",
+      "bestOptimStatus.RDS",
+      "convergence.csv",
+      "BMLM_VERSION.yaml"
+    )
   } else {
-    # Reset mode: archive all .RDS and .csv files plus version file
+    # Reset mode without explicit file list: archive all .RDS and .csv files
     rdsFiles <- list.files(outputDir, pattern = "\\.RDS$", full.names = FALSE)
     csvFiles <- list.files(outputDir, pattern = "\\.csv$", full.names = FALSE)
     filesToCopy <- c(rdsFiles, csvFiles, "BMLM_VERSION.yaml")
@@ -1041,98 +1227,6 @@ configurePriors <- function(
       )
     }
   }
-
-  return(invisible(NULL))
-}
-
-#' Reset Output Directory
-#'
-#' Clears an existing BMLM optimization output directory by archiving previous results
-#' and removing all state files. This allows reinitializing a run from the same directory.
-#'
-#' @param outputDir Character string specifying the output directory to reset.
-#'
-#' @return Invisible NULL. Archives results and clears state files.
-#'
-#' @details
-#' This function:
-#' 1. Archives optimization results (result.RDS, bestOptimStatus.RDS, convergence.csv)
-#' 2. Removes all state files (status.RDS, optimStatus.RDS, convergence.csv, etc.)
-#' 3. Preserves data files (data.csv, prior.csv, etc.) for reuse
-#'
-#' Use this when you want to restart an optimization in an existing directory
-#' without losing the previous results.
-#'
-#' @export
-resetOutputDirectory <- function(outputDir) {
-  checkmate::assertDirectoryExists(outputDir)
-
-  # Archive previous results with reset mode (archives all files)
-  .archivePreviousResults(outputDir, mode = "reset")
-
-  # Remove state files
-  stateFiles <- c(
-    "status.RDS",
-    "optimStatus.RDS",
-    "bestOptimStatus.RDS",
-    "bestPrediction.RDS",
-    "convergence.csv",
-    "result.RDS",
-    "log.txt"
-  )
-
-  for (file in stateFiles) {
-    filePath <- file.path(outputDir, file)
-    if (file.exists(filePath)) {
-      file.remove(filePath)
-    }
-  }
-
-  return(invisible(NULL))
-}
-
-#' Copy Variability Template Sheet
-#'
-#' Copies the Template_Variability sheet from the Populations.xlsx template
-#' to a target Excel file. This sheet defines the structure for population
-#' parameter distributions.
-#'
-#' @param projectConfiguration A ProjectConfiguration object containing project paths.
-#' @param targetSheetName Character string for the target sheet name (default: "Template_Variability").
-#'
-#' @return Invisible NULL. Modifies the Populations.xlsx file by adding/updating the template sheet.
-#'
-#' @details
-#' The Template_Variability sheet from the package's Populations.xlsx template
-#' is copied to the projectConfiguration's Populations.xlsx file. This sheet
-#' is used as a template for creating population distribution parameter sheets
-#' during export operations.
-#'
-#' This function can be called independently to add variability structure to
-#' populations without running a full optimization.
-#'
-#' @export
-copyVariabilitySheet <- function(
-  projectConfiguration,
-  targetSheetName = "Template_Variability"
-) {
-  checkmate::assertClass(
-    projectConfiguration,
-    classes = "ProjectConfigurationRF"
-  )
-  checkmate::assertString(targetSheetName)
-
-  ospsuite.reportingframework::copyConfigSheet(
-    sourceFile = system.file(
-      "templates",
-      "Populations.xlsx",
-      package = "ospsuite.bmlm"
-    ),
-    sourceSheetName = "Template_Variability",
-    targetFile = projectConfiguration$populationsFile,
-    targetSheetName = targetSheetName,
-    overwrite = TRUE
-  )
 
   return(invisible(NULL))
 }

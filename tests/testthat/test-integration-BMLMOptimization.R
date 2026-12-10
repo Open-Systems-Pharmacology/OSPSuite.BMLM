@@ -97,8 +97,17 @@ test_that("initialisation create a valid object with a valid ouputfolder", {
 
   expect_no_error(myRun$openLogFile())
 
-  # Note: resetOutputDirectory() is interactive (requires user confirmation)
-  # and is tested in a separate interactive test suite
+  #creates BMLM_VERSION.yaml on initialization
+  versionFile <- file.path(myRun$outputDir, "BMLM_VERSION.yaml")
+  expect_true(file.exists(versionFile))
+
+  # Verify version file has correct structure
+  content <- readLines(versionFile)
+  expect_true(any(grepl("version:", content)))
+  expect_true(any(grepl("package: ospsuite.bmlm", content)))
+  expect_true(any(grepl("release:", content)))
+  expect_true(any(grepl("timestamp:", content)))
+  expect_true(any(grepl("branch:", content)))
 })
 
 test_that("initialize validates required configuration", {
@@ -195,7 +204,7 @@ test_that("initialize rejects Individual and random population scenario types", 
   )
 })
 
-test_that("detects invalid outputfolder", {
+test_that("detects invalid outputfolder and crashes with recovery instructions", {
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC4d",
     loadData = TRUE,
@@ -215,14 +224,16 @@ test_that("detects invalid outputfolder", {
 
   # Delete all files to make directory corrupt (some files exist but not all mandatory ones)
   allFiles <- list.files(myRun$outputDir, full.names = TRUE)
-  unlink(allFiles[!grepl("status.RDS$", allFiles)])  # Keep status.RDS, delete everything else
+  unlink(allFiles[!grepl("status.RDS$", allFiles)]) # Keep status.RDS, delete everything else
 
-  expect_warning(
+  # Should now error (not warn)
+  expect_error(
     myRun <- BMLMOptimization$new(
       projectConfiguration = projectConfiguration,
       runName = 'myRun',
       scenarioList = scenarioList,
       dataObserved = dataObserved
-    )
+    ),
+    "Output directory is corrupt"
   )
 })

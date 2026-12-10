@@ -293,66 +293,6 @@ BMLMOptimization <- R6::R6Class(
       ))
       invisible(self)
     },
-    #' Reset output directory with confirmation
-    #'
-    #' Interactively prompts user to confirm reset of output directory.
-    #' Preserves the optimization log file for audit trail.
-    #'
-    #' @return invisible(NULL)
-    resetOutputDirectory = function() {
-      if (!dir.exists(self$outputDir)) {
-        message(messages$errorOutputDirectoryNotExist(self$outputDir))
-        return(invisible(NULL))
-      }
-
-      # List all files except log
-      allFiles <- list.files(self$outputDir, full.names = TRUE)
-      logFile <- file.path(self$outputDir, "log.txt")
-      filesToDelete <- allFiles[allFiles != logFile]
-
-      if (length(filesToDelete) == 0) {
-        message(messages$messageNoFilesToDelete())
-        return(invisible(NULL))
-      }
-
-      # Interactive confirmation
-      response <- readline(
-        prompt = paste(
-          "Delete all files in directory (preserving log)?",
-          "\nDirectory: ",
-          self$outputDir,
-          "\nFiles to delete: ",
-          length(filesToDelete),
-          "\n(Yes/No): ",
-          sep = ""
-        )
-      )
-
-      if (tolower(response) != "yes") {
-        message(messages$messageDeletionCancelled())
-        return(invisible(NULL))
-      }
-
-      # Delete files
-      unlink(filesToDelete)
-      deletedCount <- length(filesToDelete)
-      message(
-        "Deleted ",
-        deletedCount,
-        " files. Log file preserved."
-      )
-
-      # Log the deletion
-      private$.logToOutputDirectory(
-        paste(
-          "Reset of output directory. Deleted",
-          deletedCount,
-          "files from output directory."
-        )
-      )
-
-      return(invisible(NULL))
-    },
     #' This function exports individual results to a PKML file for a specified individual ID across scenarios.
     #'
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including paths for saving PKML files.
@@ -1261,12 +1201,6 @@ BMLMOptimization <- R6::R6Class(
       # Valid: has ALL mandatory files
       if (all(filesExist)) {
         private$.loadStatus()
-        message(
-          "Alert: The output folder for ",
-          self$runName,
-          " already exists! Status: ",
-          private$.status
-        )
         if (private$.status == RUNSTATUS$running) {
           message(
             "Please check if a background job is still running, otherwise reset status with 'cleanUpStatus()'"
@@ -1660,7 +1594,10 @@ BMLMOptimization <- R6::R6Class(
             previousBranch <- grep("branch:", previousContent, value = TRUE)
             previousBranch <- trimws(gsub("branch:", "", previousBranch))
 
-            if (previousVersion == currentVersion && previousBranch == currentBranch) {
+            if (
+              previousVersion == currentVersion &&
+                previousBranch == currentBranch
+            ) {
               versionChanged <- FALSE
             }
           },
@@ -1675,9 +1612,14 @@ BMLMOptimization <- R6::R6Class(
       versionContent <- paste0(
         "version:\n",
         "  package: ospsuite.bmlm\n",
-        "  release: ", currentVersion, "\n",
-        "  timestamp: ", format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ"), "\n",
-        "  branch: ", currentBranch
+        "  release: ",
+        currentVersion,
+        "\n",
+        "  timestamp: ",
+        format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ"),
+        "\n",
+        "  branch: ",
+        currentBranch
       )
 
       writeLines(versionContent, versionFile)
@@ -1686,8 +1628,11 @@ BMLMOptimization <- R6::R6Class(
       if (versionChanged) {
         private$.logToOutputDirectory(
           message = paste0(
-            "BMLM version: ", currentVersion,
-            " (branch: ", currentBranch, ")"
+            "BMLM version: ",
+            currentVersion,
+            " (branch: ",
+            currentBranch,
+            ")"
           )
         )
       }

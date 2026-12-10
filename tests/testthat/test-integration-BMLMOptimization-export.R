@@ -70,18 +70,22 @@ test_that("exportIndividualValuesToConfigTable exports correctly", {
   expect_true(any(grepl("Export Individual Values to Individuals File", logContent)))
 })
 
-test_that("exportFinalValuesToBMLConfigTable saves correctly", {
+test_that("reconstructBMLMConfiguration saves correctly", {
   # Test that function completes without error
   expect_no_error(
-    myRun$exportFinalValuesToBMLConfigTable(
+    myRun$reconstructBMLMConfiguration(
       projectConfiguration = testProj$projectConfiguration
     )
   )
 
   # Read the saved data and verify structure
-  wb <- openxlsx::loadWorkbook(
-    testProj$projectConfiguration$addOns$bMLMConfigurationFile
+  bmlmConfigFile <- file.path(
+    testProj$projectConfiguration$configurationsFolder,
+    "BMLMConfiguration.xlsx"
   )
+  expect_true(file.exists(bmlmConfigFile))
+
+  wb <- openxlsx::loadWorkbook(bmlmConfigFile)
   dtPrior <- xlsxReadData(wb, sheetName = "Prior", skipDescriptionRow = TRUE)
   dtStartValues <- xlsxReadData(
     wb,
@@ -98,7 +102,7 @@ test_that("exportFinalValuesToBMLConfigTable saves correctly", {
   logFile <- file.path(myRun$outputDir, "log.txt")
   expect_true(file.exists(logFile))
   logContent <- readLines(logFile)
-  expect_true(any(grepl("Export Final Values to BMLM Configuration", logContent)))
+  expect_true(any(grepl("BMLM Configuration reconstructed", logContent)))
 })
 
 test_that("exportModelParametersToConfigTables exports correctly", {

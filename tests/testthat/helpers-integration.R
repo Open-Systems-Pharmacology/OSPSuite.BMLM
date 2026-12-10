@@ -301,14 +301,17 @@ createBMLMTestProject <- function(
   if (configStatus > 0) {
     snapshotFile <- file.path(projectConfiguration$modelFolder, "PI_UC1.json")
 
-    projectConfiguration <- addBMLMPConfiguration(
+    configFilename <- addBMLMPConfiguration(
       projectConfiguration,
       snapshotFile = snapshotFile,
       nameOfParameterIdentification = "UC1",
       overwrite = FALSE
     )
 
-    bmlmConfigFile <- projectConfiguration$addOns$bMLMConfigurationFile
+    bmlmConfigFile <- file.path(
+      projectConfiguration$configurationsFolder,
+      configFilename
+    )
     wb <- openxlsx::loadWorkbook(bmlmConfigFile)
 
     dt <- xlsxReadData(
@@ -334,6 +337,7 @@ createBMLMTestProject <- function(
     configurePriors(
       projectConfiguration = projectConfiguration,
       dataObserved = result$dataObserved,
+      bMLMConfigFile = bmlmConfigFile,
       overwrite = FALSE
     )
 
