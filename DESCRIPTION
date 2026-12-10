@@ -42,7 +42,8 @@ VignetteBuilder: knitr
 Config/testthat/edition: 3
 LazyData: true
 Config/roxygen2/version: 8.1.1
-Remotes: 
+Remotes:
     ospsuite.utils=Open-Systems-Pharmacology/OSPSuite.RUtils,
     ospsuite.plots=Open-Systems-Pharmacology/OSPSuite.Plots,
+    ospsuite.reportingframework=Open-Systems-Pharmacology/OSPSuite.ReportingFramework,
     ospsuite=Open-Systems-Pharmacology/OSPSuite-R

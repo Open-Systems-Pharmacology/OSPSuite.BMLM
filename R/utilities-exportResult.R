@@ -379,18 +379,6 @@
   return(invisible())
 }
 # auxiliaries ------------
-#' Export Global and HyperParameter Parameters to Configuration Tables
-#'
-#' This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.
-#'
-#' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.
-#' @param dtList A list of data.tables containing the prior values.
-#' @param sheetName A string representing the name of exported sheet.
-#' @param overwrite A boolean indicating whether to overwrite an existing sheet.
-#'
-#' @return NULL
-#' @keywords internal
-#' @noRd
 #' Detect and Handle Ambiguous Factor Parameters
 #'
 #' Checks if factor parameters have conflicting values for the same linkedParameter.
@@ -444,18 +432,6 @@
 
   return(list(dtExport = dtExport, ambiguousNames = ambiguousNames))
 }
-#' Update Individual Biometrics Sheet
-#'
-#' Copies biometric data for selected individuals and adds them with run suffix.
-#'
-#' @param wb An openxlsx workbook object.
-#' @param dtList A list containing startValues data.table.
-#' @param runName A character string for the run name suffix.
-#'
-#' @return The updated workbook object.
-#' @keywords internal
-#' @noRd
-
 #' Prepare Individual Parameters for Export
 #'
 #' Extracts, transforms, and validates parameter data for a single individual.

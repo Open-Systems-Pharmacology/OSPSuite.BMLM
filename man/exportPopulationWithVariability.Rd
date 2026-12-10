@@ -9,7 +9,8 @@ exportPopulationWithVariability(
   populationName,
   variabilitySheetName,
   newName = NULL,
-  overwrite = FALSE
+  overwrite = FALSE,
+  seed = 1
 )
 }
 \arguments{
@@ -26,6 +27,9 @@ paste(populationName, variabilitySheetName, sep = '_').}
 
 \item{overwrite}{A logical indicating whether to overwrite an existing population file with the same name.
 Default is FALSE.}
+
+\item{seed}{An integer for reproducible random number generation (default: 1).
+Set to different values to generate different populations with the same variability sheet.}
 }
 \value{
 NULL (invisible). The function saves a new population CSV file.

@@ -106,7 +106,6 @@ This validates all inputs and prepares directories and data structures for optim
     \item \href{#method-BMLMOptimization-print}{\code{BMLMOptimization$print()}}
     \item \href{#method-BMLMOptimization-resetOutputDirectory}{\code{BMLMOptimization$resetOutputDirectory()}}
     \item \href{#method-BMLMOptimization-exportIndividualResultsToPkml}{\code{BMLMOptimization$exportIndividualResultsToPkml()}}
-    \item \href{#method-BMLMOptimization-exportResultAsPopulation}{\code{BMLMOptimization$exportResultAsPopulation()}}
     \item \href{#method-BMLMOptimization-exportIndividualValuesToConfigTable}{\code{BMLMOptimization$exportIndividualValuesToConfigTable()}}
     \item \href{#method-BMLMOptimization-exportModelParametersToConfigTables}{\code{BMLMOptimization$exportModelParametersToConfigTables()}}
     \item \href{#method-BMLMOptimization-exportHyperParametersToConfigTables}{\code{BMLMOptimization$exportHyperParametersToConfigTables()}}
@@ -255,57 +254,13 @@ This function exports individual results to a PKML file for a specified individu
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths for saving PKML files.}
       \item{\code{individualId}}{A string representing the ID of the individual whose results will be exported.
-Export Result as Population
-
-Exports the optimized parameter values as population CSV files for use in subsequent
-simulations. Creates one file per scenario with optimized individual parameters.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-BMLMOptimization-exportResultAsPopulation"></a>}}
-\if{latex}{\out{\hypertarget{method-BMLMOptimization-exportResultAsPopulation}{}}}
-\subsection{\code{BMLMOptimization$exportResultAsPopulation()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{BMLMOptimization$exportResultAsPopulation(
-  projectConfiguration,
-  addAsNewScenarios = TRUE,
-  overwrite = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project paths and
-configuration file locations.}
-      \item{\code{addAsNewScenarios}}{A logical indicating whether to register exported populations
-as new scenarios in the project configuration (default = TRUE).}
-      \item{\code{overwrite}}{A logical indicating whether to overwrite existing population files
-with the same name (default = FALSE).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Details}{
-    Export files are named: \verb{\{populationId\}_\{runName\}.csv}
-
-When \code{addAsNewScenarios = TRUE}, the new populations are registered in the project
-configuration, allowing them to be used in subsequent analyses or simulations.
-
-Related methods: \code{exportFinalValuesToBMLConfigTable()} saves parameter values to configuration,
-\code{exportIndividualResultsToPkml()} exports individual PKML files.
 Export Individual Values to Configuration Table
 
-Exports optimized individual parameter values by creating new individual entries in
-Individuals.xlsx. Each exported individual is named \verb{<IndividualId>_<runName>} and
-contains both biometric data (from IndividualBiometrics) and optimized parameter values.
-This approach preserves original individuals for reproducibility.
-  }
-  \subsection{Returns}{
-    Invisibly returns NULL. Files are written to \code{projectConfiguration$populationsFolder}.
+Creates a run-specific Individuals.xlsx file containing optimized individual parameter values.
+Preserves original individual IDs while maintaining links to observed data, and filters
+to include only individuals used in this optimization run.}
+    }
+    \if{html}{\out{</div>}}
   }
 }
 
@@ -326,19 +281,26 @@ This approach preserves original individuals for reproducibility.
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    New individual sheets are created with names: \verb{<IndividualId>_<runName>}
-Example: "Ind1_OptimizationRun1", "Ind2_OptimizationRun1"
-
-Original individuals remain unchanged, allowing:
+    This function creates a separate file named \verb{Individuals_<runName>.xlsx} in the same
+directory as the original Individuals.xlsx. The new file contains:
 \itemize{
-\item Reproducibility of previous results
-\item Running multiple optimizations on same data
-\item Clear traceability of optimization outcomes
-This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.
+\item Individual parameter sheets with original IDs (e.g., "Ind1", "Ind2") preserving observedData links
+\item Filtered IndividualBiometrics sheet with only optimized individuals
+\item Updated VirtualTwinPopulation sheet with run-specific population names
 }
+
+Original individuals and files remain unchanged.
+
+For complete export workflow and scenario configuration examples, see the
+"Exporting Optimization Results" vignette: \code{vignette("05-exporting-results")}
+Export Model Parameters to Configuration Tables
+
+Exports optimized global parameters, hyperparameter medians, and hyperparameter distributions
+to ModelParameters.xlsx and Populations.xlsx. These exports support multiple use cases including
+creating representative individuals and populations with fitted variability.
   }
   \subsection{Returns}{
-    Invisibly returns NULL. New individual sheets are created in \code{Individuals.xlsx}.
+    Path to the new \verb{Individuals_<runName>.xlsx} file (invisibly).
   }
 }
 
@@ -358,10 +320,21 @@ This function exports global parameters from the provided data table to a new sh
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.}
-      \item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet.
-This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.}
+      \item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet (default: FALSE).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    This function creates three types of sheets in the configuration files:
+\itemize{
+\item Global parameters sheet: Fixed parameters applied to all individuals
+\item Median parameters sheet: Typical (50th percentile) values for creating representative individuals
+\item Distribution sheet: Complete hyperparameter distributions for population sampling
+}
+
+For complete export workflow and scenario configuration examples, see the
+"Exporting Optimization Results" vignette: \code{vignette("05-exporting-results")}
+This function exports global parameters from the provided data table to a new sheet in the model parameters Excel file.
   }
 }
 
@@ -382,7 +355,12 @@ This function exports global parameters from the provided data table to a new sh
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.}
       \item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet.
-This function saves final values from a provided data table to specified sheets in an Excel workbook.}
+This function saves final values from a provided data table to specified sheets in an Excel workbook.
+
+Export Final Values to BMLM Configuration
+
+Saves all optimized parameter values back to the BMLM configuration file.
+Updates the Prior and IndividualStartValues sheets with final optimized values.}
       \item{\code{dtList}}{A list of data.tables containing the prior values.}
       \item{\code{runName}}{A string representing the name of the run.}
     }
@@ -402,13 +380,25 @@ This function saves final values from a provided data table to specified sheets 
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths to Excel files.
+      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths to Excel files.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    This function updates:
+\itemize{
+\item Prior sheet: Global and hyperparameter final values
+\item IndividualStartValues sheet: Individual-specific optimized parameter values
+}
+
+Preserves optimization results for reproducibility and documentation.
+
+For complete export workflow information, see the
+"Exporting Optimization Results" vignette: \code{vignette("05-exporting-results")}
 Get Current Configuration Table
 
 Retrieves the current parameter configuration from the BMLM configuration Excel file,
-including final optimized values if optimization has completed.}
-    }
-    \if{html}{\out{</div>}}
+including final optimized values if optimization has completed.
   }
 }
 
