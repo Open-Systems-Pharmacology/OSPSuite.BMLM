@@ -14,8 +14,8 @@
 #' 3. **Optimize**: Call `startOptimization()` to run the optimization
 #' 4. **Check**: Use `check*()` methods to visualize results (e.g., `checkPredictedVsTime()`,
 #'    `checkResidualsAsQQ()`, `checkCorrelations()`)
-#' 5. **Export**: Call `export*()` methods to save results (e.g., `exportResultAsPopulation()`,
-#'    `exportFinalValuesToBMLConfigTable()`)
+#' 5. **Export**: Call `export*()` or `reconstruct*()` methods to save results (e.g., `exportModelParametersToConfigTables()`,
+#'    `exportIndividualValuesToConfigTable()`, `reconstructBMLMConfiguration()`)
 #'
 #' ## Outputs
 #' Results are saved to `$outputDir`:
@@ -118,40 +118,40 @@ BMLMOptimization <- R6::R6Class(
       runName,
       scenarioList,
       dataObserved,
+      filename = "BMLMConfiguration.xlsx",
       seed = 1234
     ) {
-      # Check BMLM Configuration
-      if (is.null(projectConfiguration$addOns$bMLMConfigurationFile)) {
-        stop(messages$errorNoBMLMConfiguration())
-      }
-      checkmate::assertFileExists(
-        projectConfiguration$addOns$bMLMConfigurationFile
-      )
-
-      # Validate and set Properties
-      checkmate::assertString(runName)
+      # Check output directory status to determine if we need configuration file
       private$.runName <- runName
-
-      # Validate scenario list
       private$.scenarioList <- scenarioList
       private$.validateScenarioList()
-
-      # Set output directory path (but don't create yet)
       private$.manageOutputDirectory(projectConfiguration)
 
-      # Check if we should load from existing directory or create fresh
       dirStatus <- private$.checkOutputDirectory()
 
-      # Prepare dtList BEFORE creating directory (fail-fast)
-      if (dirStatus == "valid") {
-        # Reload from existing directory
-        dtList <- loadListsForRun(self$outputDir, self$runName)
-      } else if (dirStatus == "new" || dirStatus == "empty") {
-        # Creating fresh - prepare all data first
+      # Only use filename if directory is new or empty
+      if (dirStatus %in% c("new", "empty")) {
+        # Validate that configuration file exists in configurations folder
+        configPath <- file.path(
+          projectConfiguration$configurationsFolder,
+          filename
+        )
+        if (!file.exists(configPath)) {
+          stop(
+            messages$errorNoBMLMConfiguration(),
+            "\n",
+            "Expected configuration file at: ",
+            configPath,
+            "\n",
+            "Please create it using addBMLMPConfiguration()."
+          )
+        }
+
+        # Prepare dtList BEFORE creating directory (fail-fast)
         callDetails <- paste(
           "Configuration Call:\n",
           "      BMLM Configuration file: ",
-          basename(projectConfiguration$addOns$bMLMConfigurationFile),
+          filename,
           "\n",
           "      scenarios: ",
           paste(names(scenarioList), collapse = ", "),
@@ -166,14 +166,31 @@ BMLMOptimization <- R6::R6Class(
         )
 
         dtList <- .createDtList(
-          projectConfiguration,
-          scenarioList,
-          dataObserved,
-          seed
+          projectConfiguration = projectConfiguration,
+          bMLMConfigurationFile = configPath,
+          scenarioList = scenarioList,
+          dataObserved = dataObserved,
+          seed = seed
         )
+      } else if (dirStatus == "valid") {
+        # Warn if filename provided but using existing directory
+        if (!is.null(filename)) {
+          warning(
+            "BMLMConfiguration file ignored; using existing configuration from ",
+            self$outputDir
+          )
+        }
+        # Reload from existing directory
+        dtList <- loadListsForRun(self$outputDir, self$runName)
       } else if (dirStatus == "corrupt") {
-        warning(messages$warningCorruptOutputDirectory(self$outputDir))
-        return(self)
+        # Crash on corrupt directory
+        stop(
+          "Output directory is corrupt (missing required files): ",
+          self$outputDir,
+          "\n",
+          "Use resetOutputDirectory() to reset and restart optimization, or ",
+          "choose a different output directory."
+        )
       }
 
       # NOW create output directory (after dtList preparation)
@@ -186,6 +203,9 @@ BMLMOptimization <- R6::R6Class(
         )
         .saveDataTablesAsCSV(dtList = dtList, outputDir = self$outputDir)
         private$.setStatus(RUNSTATUS$initialized)
+
+        # Create version file in output directory
+        private$.stampBMLMVersionToOutputDir()
       }
 
       # Process dtList
@@ -406,7 +426,9 @@ BMLMOptimization <- R6::R6Class(
 
       statusList <- private$.loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
-        private$.logToOutputDirectory(message = "  No optimization results found, skipping export")
+        private$.logToOutputDirectory(
+          message = "  No optimization results found, skipping export"
+        )
         return(invisible())
       }
 
@@ -459,7 +481,9 @@ BMLMOptimization <- R6::R6Class(
 
       statusList <- private$.loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
-        private$.logToOutputDirectory(message = "  No optimization results found, skipping export")
+        private$.logToOutputDirectory(
+          message = "  No optimization results found, skipping export"
+        )
         return(invisible())
       }
 
@@ -512,49 +536,89 @@ BMLMOptimization <- R6::R6Class(
 
       return(invisible(NULL))
     },
-    #' This function saves final values from a provided data table to specified sheets in an Excel workbook.
+    #' Reconstruct BMLM Configuration from Optimization Results
     #'
-    #' Export Final Values to BMLM Configuration
-    #'
-    #' Saves all optimized parameter values back to the BMLM configuration file.
-    #' Updates the Prior and IndividualStartValues sheets with final optimized values.
+    #' Reconstructs a BMLMConfiguration.xlsx file from optimization results stored in the output directory.
+    #' This creates a new configuration file with final optimized parameter values that can be used
+    #' as a template for subsequent optimizations.
     #'
     #' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including paths to Excel files.
+    #' @param filename Character string specifying the name of the BMLMConfiguration.xlsx file to create (default: "BMLMConfiguration.xlsx").
+    #' @param overwrite Logical indicating whether to overwrite an existing BMLMConfiguration.xlsx file (default: FALSE).
     #'
     #' @details
-    #' This function updates:
-    #' - Prior sheet: Global and hyperparameter final values
-    #' - IndividualStartValues sheet: Individual-specific optimized parameter values
+    #' This function:
+    #' 1. Creates/refreshes BMLMConfiguration.xlsx in the configurations folder via addBMLMPConfiguration()
+    #' 2. Loads configuration from optimization output directory (CSV files)
+    #' 3. Retrieves best optimization results
+    #' 4. Updates the configuration file with final optimized parameter values
+    #' 5. Saves Prior and IndividualStartValues sheets with final values
     #'
-    #' Preserves optimization results for reproducibility and documentation.
+    #' The outputDir is the source of truth for run state; the configuration file is derived from it.
     #'
     #' For complete export workflow information, see the
     #' "Exporting Optimization Results" vignette: `vignette("05-exporting-results")`
-    exportFinalValuesToBMLConfigTable = function(projectConfiguration) {
+    #'
+    #' @return Invisible NULL. Creates/updates BMLMConfiguration.xlsx in projectConfiguration$configurationsFolder.
+    #'
+    #' @examples
+    #' \dontrun{
+    #' # After optimization completes
+    #' myRun$reconstructBMLMConfiguration(projectConfiguration)
+    #' # Now BMLMConfiguration.xlsx has final optimized values
+    #' # and can be used as template for next optimization
+    #' }
+    reconstructBMLMConfiguration = function(
+      projectConfiguration,
+      filename = "BMLMConfiguration.xlsx",
+      overwrite = FALSE
+    ) {
       private$.logToOutputDirectory(
-        message = "Starting: Export Final Values to BMLM Configuration"
+        message = "Starting: Reconstruct BMLM Configuration from Results"
       )
 
+      # Create configuration file from template (or use existing)
+      addBMLMPConfiguration(
+        projectConfiguration,
+        filename = filename,
+        overwrite = overwrite
+      )
+
+      # Load configuration from outputDir CSVs
+      dtList <- loadListsForRun(self$outputDir, self$runName)
+
+      # Get best optimization results
       statusList <- private$.loadOptimStatusList(statusTypes = "best")
       if (is.null(statusList)) {
-        private$.logToOutputDirectory(message = "  No optimization results found, skipping export")
+        private$.logToOutputDirectory(
+          message = "  No optimization results found, skipping export"
+        )
         return(invisible())
       }
 
-      private$.dtList <- .setParameterToTables(
-        dtList = private$.dtList,
+      # Update dtList with best parameters
+      dtList <- .setParameterToTables(
+        dtList = dtList,
         params = statusList$best$params,
         scalingMethod = statusList$best$scalingMethod
       )
 
+      # Write final values to configuration file
+      configPath <- file.path(
+        projectConfiguration$configurationsFolder,
+        filename
+      )
       .saveFinalValuesToTables(
         projectConfiguration = projectConfiguration,
-        dtList = private$.dtList
+        dtList = dtList,
+        bMLMConfigurationFile = configPath
       )
 
       private$.logToOutputDirectory(
-        message = "Completed: Export Final Values to BMLM Configuration"
+        message = "Completed: BMLM Configuration reconstructed with optimized values"
       )
+
+      return(invisible(NULL))
     },
     #' Get Current Configuration Table
     #'
@@ -1247,7 +1311,7 @@ BMLMOptimization <- R6::R6Class(
         return()
       }
 
-      private$.archivePreviousResults()
+      .archivePreviousResults(self$outputDir)
       optimStatus <- readRDS(
         file = file.path(self$outputDir, "bestOptimStatus.RDS")
       )
@@ -1443,26 +1507,6 @@ BMLMOptimization <- R6::R6Class(
       print(plotList)
       return(invisible(plotList))
     },
-    .archivePreviousResults = function() {
-      archiveDir <- file.path(
-        self$outputDir,
-        paste0("archive_", format(Sys.time(), "%Y-%m-%d_%H-%M-%S"))
-      )
-
-      filesToCopy <- c("result.RDS", "bestOptimStatus.RDS", "convergence.csv")
-      if (any(file.exists(file.path(self$outputDir, filesToCopy)))) {
-        dir.create(archiveDir)
-      }
-
-      for (fileToCopy in filesToCopy) {
-        if (file.exists(file.path(self$outputDir, fileToCopy))) {
-          file.copy(
-            from = file.path(self$outputDir, fileToCopy),
-            to = file.path(archiveDir, fileToCopy)
-          )
-        }
-      }
-    },
     .loadOptimStatusList = function(statusTypes = c("best", "current")) {
       cat("load results for ", self$runName, "\n")
 
@@ -1585,6 +1629,70 @@ BMLMOptimization <- R6::R6Class(
           ospsuite.reportingframework::setLogPath(oldLogFolder)
         }
       )
+    },
+    .stampBMLMVersionToOutputDir = function() {
+      if (!dir.exists(self$outputDir)) {
+        return(invisible(NULL))
+      }
+
+      versionFile <- file.path(self$outputDir, "BMLM_VERSION.yaml")
+
+      # Get current git branch
+      currentBranch <- tryCatch(
+        {
+          system("git rev-parse --abbrev-ref HEAD", intern = TRUE)
+        },
+        error = function(e) {
+          "unknown"
+        }
+      )
+
+      currentVersion <- as.character(utils::packageVersion("ospsuite.bmlm"))
+      versionChanged <- TRUE
+
+      # Check if version file exists and read previous version
+      if (file.exists(versionFile)) {
+        tryCatch(
+          {
+            previousContent <- readLines(versionFile)
+            previousVersion <- grep("release:", previousContent, value = TRUE)
+            previousVersion <- trimws(gsub("release:", "", previousVersion))
+            previousBranch <- grep("branch:", previousContent, value = TRUE)
+            previousBranch <- trimws(gsub("branch:", "", previousBranch))
+
+            if (previousVersion == currentVersion && previousBranch == currentBranch) {
+              versionChanged <- FALSE
+            }
+          },
+          error = function(e) {
+            # If we can't read the file, treat it as a version change
+            versionChanged <<- TRUE
+          }
+        )
+      }
+
+      # Create YAML content
+      versionContent <- paste0(
+        "version:\n",
+        "  package: ospsuite.bmlm\n",
+        "  release: ", currentVersion, "\n",
+        "  timestamp: ", format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ"), "\n",
+        "  branch: ", currentBranch
+      )
+
+      writeLines(versionContent, versionFile)
+
+      # Log version update only if version changed
+      if (versionChanged) {
+        private$.logToOutputDirectory(
+          message = paste0(
+            "BMLM version: ", currentVersion,
+            " (branch: ", currentBranch, ")"
+          )
+        )
+      }
+
+      return(invisible(NULL))
     },
     .logToOutputDirectory = function(message) {
       private$.withLogPath({

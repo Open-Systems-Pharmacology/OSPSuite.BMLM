@@ -12,10 +12,12 @@
 #' @noRd
 .createDtList <- function(
   projectConfiguration,
+  bMLMConfigurationFile,
   scenarioList,
   dataObserved,
   seed
 ) {
+  checkmate::assertFileExists(bMLMConfigurationFile)
   dtList <- list()
 
   set.seed(seed)
@@ -31,13 +33,13 @@
 
   dtList$prior <- .validatePriorDefinition(
     dtPrior = xlsxReadData(
-      projectConfiguration$addOns$bMLMConfigurationFile,
+      bMLMConfigurationFile,
       sheetName = "Prior",
       skipDescriptionRow = TRUE,
       alwaysCharacter = c("P1_type", "P2_type", "P3_type")
     ),
     dtDefinition = xlsxReadData(
-      projectConfiguration$addOns$bMLMConfigurationFile,
+      bMLMConfigurationFile,
       sheetName = "ParameterDefinition",
       skipDescriptionRow = TRUE
     )
@@ -45,12 +47,12 @@
 
   dtList$startValues <- .validateIndividualStartValues(
     dtStartValues = xlsxReadData(
-      projectConfiguration$addOns$bMLMConfigurationFile,
+      bMLMConfigurationFile,
       sheetName = "IndividualStartValues",
       skipDescriptionRow = TRUE
     ),
     dtDefinition = xlsxReadData(
-      projectConfiguration$addOns$bMLMConfigurationFile,
+      bMLMConfigurationFile,
       sheetName = "ParameterDefinition",
       skipDescriptionRow = TRUE
     ),
@@ -66,7 +68,7 @@
   dtList$mappedPaths <-
     .validateMappedPaths(
       dtMappedPaths = xlsxReadData(
-        projectConfiguration$addOns$bMLMConfigurationFile,
+        bMLMConfigurationFile,
         sheetName = "ParameterMappedPaths",
         skipDescriptionRow = TRUE
       ),
@@ -76,7 +78,7 @@
     )
 
   dtErrorModel <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
+    bMLMConfigurationFile,
     sheetName = "ModelError",
     skipDescriptionRow = TRUE
   )
@@ -814,6 +816,7 @@
 getCurrentConfigTable <- function(
   projectConfiguration,
   dtList,
+  bMLMConfigFile = "BMLMConfiguration.xlsx",
   sheetName = c("Prior", "IndividualStartValues")
 ) {
   sheetName <- match.arg(sheetName)
@@ -835,8 +838,23 @@ getCurrentConfigTable <- function(
     IndividualStartValues = dtList$startValues
   )
 
+  bMLMConfigFileTotalPath <- file.path(
+    projectConfiguration$configurationsFolder,
+    bMLMConfigFile
+  )
+
+  if (!file.exists(bMLMConfigFileTotalPath)) {
+    stop(
+      bMLMConfigFile,
+      " not found in configurations folder: ",
+      projectConfiguration$configurationsFolder,
+      "\n",
+      "Please create it using addBMLMPConfiguration() first."
+    )
+  }
+
   wb <- openxlsx::loadWorkbook(
-    file = projectConfiguration$addOns$bMLMConfigurationFile
+    file = bMLMConfigFileTotalPath
   )
 
   dtNew <- .addFinalValue(

@@ -8,9 +8,15 @@
 #' @return An updated workbook object.
 #' @keywords internal
 #' @noRd
-.saveFinalValuesToTables <- function(projectConfiguration, dtList) {
+.saveFinalValuesToTables <- function(
+  projectConfiguration,
+  dtList,
+  bMLMConfigurationFile
+) {
+  checkmate::assertFileExists(bMLMConfigurationFile)
+
   wb <- openxlsx::loadWorkbook(
-    file = projectConfiguration$addOns$bMLMConfigurationFile
+    file = bMLMConfigurationFile
   )
 
   dtNew <- .addFinalValue(
@@ -31,7 +37,7 @@
 
   openxlsx::saveWorkbook(
     wb = wb,
-    file = projectConfiguration$addOns$bMLMConfigurationFile,
+    file = bMLMConfigurationFile,
     overwrite = TRUE
   )
 
@@ -821,7 +827,11 @@
       templateSheet = "Template_Variability",
       sheetName = actualSheetName,
       dtNewData = dt,
-      templateXlsx = "Populations.xlsx"
+      templateXlsx = system.file(
+        "templates",
+        "Populations.xlsx",
+        package = "ospsuite.bmlm"
+      )
     )
   }
 
@@ -1023,7 +1033,13 @@
 #' @return The updated dtPopulation.
 #' @keywords internal
 #' @noRd
-.applyVariabilityToGroup <- function(dtGroup, dtPopulation, nIndividuals, seed, groupName) {
+.applyVariabilityToGroup <- function(
+  dtGroup,
+  dtPopulation,
+  nIndividuals,
+  seed,
+  groupName
+) {
   nParams <- nrow(dtGroup)
 
   # Generate group-specific seed from group name for reproducibility

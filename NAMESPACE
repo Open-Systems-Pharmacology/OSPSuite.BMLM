@@ -12,6 +12,7 @@ export(calculateProbability)
 export(computeStatFunction)
 export(configurePriors)
 export(convertVersionBMLM)
+export(copyVariabilitySheet)
 export(defaultColorsParameterPlots)
 export(dlnorm_geomean)
 export(exportPopulationWithVariability)
@@ -35,18 +36,17 @@ export(plotResidualsDistribution)
 export(plotResidualsVsTime)
 export(preparePopulationForCorrelationCheck)
 export(qlnorm_geomean)
+export(resetOutputDirectory)
 export(rlnorm_geomean)
 import(data.table)
 import(ospsuite.reportingframework)
 import(ospsuite.utils)
-importFrom(data.table,
-  ":=",
-  .BY,
-  .EACHI,
-  .GRP,
-  .I,
-  .N,
-  .NGRP,
-  .SD
-)
+importFrom(data.table,":=")
+importFrom(data.table,.BY)
+importFrom(data.table,.EACHI)
+importFrom(data.table,.GRP)
+importFrom(data.table,.I)
+importFrom(data.table,.N)
+importFrom(data.table,.NGRP)
+importFrom(data.table,.SD)
 importFrom(tidyr,"%>%")

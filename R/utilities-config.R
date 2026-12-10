@@ -52,12 +52,11 @@
   return(invisible(NULL))
 }
 
-## projectConfiguration ------------------
-
 #' Create BMLM Project Configuration
 #'
-#' This function creates and initializes a project configuration for BMLM (Biologically-Based Modeling and Learning Model).
-#' It sets up the necessary configuration table and updates parameters based on a provided snapshot file.
+#' This function creates and initializes a BMLM (Bayesian Multilevel Model) configuration file
+#' in the project's configurations folder. It sets up the configuration table and optionally
+#' reads parameters from a snapshot file.
 #'
 #' @param projectConfiguration An object of class `ProjectConfiguration`, which contains configuration details for the project.
 #' This object should include paths to necessary folders and files for the BMLM project.
@@ -68,10 +67,24 @@
 #' @param snapshotFile A string representing the path to the snapshot file. This file contains parameter identifications
 #' that will be read and potentially used to update the project configuration. If NULL, no updates from a snapshot will occur.
 #'
+#' @param filename Character string specifying the name of the BMLMConfiguration.xlsx file to create (default: "BMLMConfiguration.xlsx").
+#' If nameOfParameterIdentification is provided, it will be used to create a filename like "BMLMConfiguration_nameOfParameterIdentification.xlsx"
+#' unless filename is explicitly provided.
+#'
 #' @param overwrite A logical indicating whether to overwrite existing data in the configuration file if it already exists.
 #' Default is FALSE, meaning existing data will not be overwritten unless specified.
 #'
-#' @return An object of class `ProjectConfiguration`, which includes the updated configuration details after processing.
+#' @return Character string containing the basename of the created BMLMConfiguration.xlsx file.
+#' The file is created in projectConfiguration$configurationsFolder.
+#'
+#' @details
+#' This function:
+#' 1. Creates BMLMConfiguration.xlsx in the configurations folder (not added to project addons)
+#' 2. Optionally reads parameter identification from snapshot file
+#' 3. Returns the filename for user reference
+#'
+#' The configuration file is temporary (input-only) and not part of the project state.
+#' For state management, the optimization output directory is the source of truth.
 #'
 #' @export
 #' @family configuration
@@ -80,58 +93,51 @@ addBMLMPConfiguration <- function(
   projectConfiguration,
   nameOfParameterIdentification = NULL,
   snapshotFile = NULL,
+  filename = "BMLMConfiguration.xlsx",
   overwrite = FALSE
 ) {
   checkmate::assertClass(
     projectConfiguration,
     classes = "ProjectConfigurationRF"
   )
-  checkmate::assertString(nameOfParameterIdentification)
+  if (!is.null(nameOfParameterIdentification)) {
+    checkmate::assertString(nameOfParameterIdentification)
+  }
   if (!is.null(snapshotFile)) {
     checkmate::assertFileExists(snapshotFile)
   }
+  checkmate::assertString(filename)
   checkmate::assertFlag(overwrite)
-  bMLMConfigurationFile <- paste0(
-    "BMLMConfiguration_",
-    nameOfParameterIdentification,
-    ".xlsx"
-  )
 
-  projectConfiguration$addAddOnFileToConfiguration(
-    property = "bMLMConfigurationFile",
-    value = bMLMConfigurationFile,
-    description = "Configuration file for Baysian Multi Level Parameteridentification",
-    templatePath = system.file(
-      "templates",
-      "BMLMConfiguration.xlsx",
-      package = "ospsuite.bmlm"
-    )
+  # Create configuration file from template in configurations folder
+  templatePath <- system.file(
+    "templates",
+    "BMLMConfiguration.xlsx",
+    package = "ospsuite.bmlm"
   )
+  targetPath <- file.path(projectConfiguration$configurationsFolder, filename)
 
+  # Copy template to configurations folder if it doesn't exist or overwrite is TRUE
+  if (!file.exists(targetPath) || overwrite) {
+    file.copy(from = templatePath, to = targetPath, overwrite = TRUE)
+  }
+
+  # Read identification parameters from snapshot if provided
   if (!is.null(snapshotFile) && !is.null(nameOfParameterIdentification)) {
     .readIdentificationParameterFromSnapshot(
       snapshotFile = snapshotFile,
       nameOfParameterIdentification = nameOfParameterIdentification,
       projectConfiguration = projectConfiguration,
+      bMLMConfigurationFile = targetPath,
       overwrite = overwrite
     )
   }
 
-  copyConfigSheet(
-    targetFile = projectConfiguration$populationsFile,
-    targetSheetName = "Template_Variability",
-    sourceSheetName = "Template_Variability",
-    sourceFile = system.file(
-      "templates",
-      "Populations.xlsx",
-      package = "ospsuite.bmlm"
-    ),
-    overwrite = overwrite
-  )
-
+  # Stamp BMLM version to the project configuration file
   .stampBMLMVersion(projectConfiguration$projectConfigurationFilePath)
 
-  return(projectConfiguration)
+  # Return the filename for user reference
+  return(filename)
 }
 
 ## read snapshot -------------------
@@ -154,9 +160,11 @@ addBMLMPConfiguration <- function(
   snapshotFile,
   nameOfParameterIdentification,
   definitionDTHeader,
-  projectConfiguration
+  projectConfiguration,
+  bMLMConfigurationFile
 ) {
   checkmate::assertFileExists(fs::path_abs(snapshotFile))
+  checkmate::assertFileExists(bMLMConfigurationFile)
   snp <- jsonlite::fromJSON(fs::path_abs(snapshotFile))
   checkmate::assertChoice(
     nameOfParameterIdentification,
@@ -169,8 +177,6 @@ addBMLMPConfiguration <- function(
     selectedPI
   ]]
   linkedParameterDT <- .extractIdentificationParameter(linkedParameter)
-  bMLMConfigurationFile <-
-    projectConfiguration$addOns$bMLMConfigurationFile
 
   mappedPathsHeader <- xlsxReadData(
     wb = bMLMConfigurationFile,
@@ -347,11 +353,9 @@ addBMLMPConfiguration <- function(
   snapshotFile,
   nameOfParameterIdentification,
   projectConfiguration,
+  bMLMConfigurationFile,
   overwrite = FALSE
 ) {
-  bMLMConfigurationFile <-
-    projectConfiguration$addOns$bMLMConfigurationFile
-
   checkmate::assertFileExists(fs::path_abs(bMLMConfigurationFile))
   definitionDTHeader <- xlsxReadData(
     wb = bMLMConfigurationFile,
@@ -362,7 +366,8 @@ addBMLMPConfiguration <- function(
       snapshotFile = snapshotFile,
       nameOfParameterIdentification = nameOfParameterIdentification,
       definitionDTHeader = definitionDTHeader,
-      projectConfiguration = projectConfiguration
+      projectConfiguration = projectConfiguration,
+      bMLMConfigurationFile = bMLMConfigurationFile
     )
     wb <- openxlsx::loadWorkbook(bMLMConfigurationFile)
     xlsxWriteData(
@@ -385,7 +390,8 @@ addBMLMPConfiguration <- function(
       .updateFixedParameters(
         linkedParameterDT = preparedData$linkedParameterDT,
         projectConfiguration = projectConfiguration,
-        nameOfParameterIdentification = nameOfParameterIdentification
+        nameOfParameterIdentification = nameOfParameterIdentification,
+        bMLMConfigurationFile = bMLMConfigurationFile
       )
     }
     addMessageToLog(paste0(
@@ -400,13 +406,14 @@ addBMLMPConfiguration <- function(
 .updateFixedParameters <- function(
   linkedParameterDT,
   projectConfiguration,
-  nameOfParameterIdentification
+  nameOfParameterIdentification,
+  bMLMConfigurationFile
 ) {
   # Initialize variables to NULL to avoid linter messages
   linkedParameters <- isFixed <- NULL
 
   dtMappedPaths <- xlsxReadData(
-    wb = projectConfiguration$addOns$bMLMConfigurationFile,
+    wb = bMLMConfigurationFile,
     sheetName = "ParameterMappedPaths"
   )
 
@@ -539,6 +546,7 @@ addBMLMPConfiguration <- function(
 #' @family configuration
 configurePriors <- function(
   projectConfiguration,
+  bMLMConfigFile = "BMLMConfiguration.xlsx",
   dataObserved,
   overwrite = FALSE
 ) {
@@ -549,17 +557,28 @@ configurePriors <- function(
   checkmate::assertDataTable(dataObserved)
   checkmate::assertFlag(overwrite)
 
-  if (is.null(projectConfiguration$addOns$bMLMConfigurationFile)) {
-    stop(messages$errorBMLMConfigurationFileNotSet())
+  # Look for BMLMConfiguration.xlsx in configurations folder
+  bMLMConfigFileTotalPath <- file.path(
+    projectConfiguration$configurationsFolder,
+    bMLMConfigFile
+  )
+
+  if (!file.exists(bMLMConfigFileTotalPath)) {
+    stop(
+      bMLMConfigFile,
+      " not found in configurations folder: ",
+      projectConfiguration$configurationsFolder,
+      "\n",
+      "Please create it using addBMLMPConfiguration() first."
+    )
   }
 
-  bMLMConfigFile <- projectConfiguration$addOns$bMLMConfigurationFile
   checkmate::assertFileExists(
-    fs::path_abs(bMLMConfigFile),
+    fs::path_abs(bMLMConfigFileTotalPath),
     access = "r"
   )
   wb <- openxlsx::loadWorkbook(
-    bMLMConfigFile
+    bMLMConfigFileTotalPath
   )
   dtPrior <- .loadPriorData(wb, overwrite)
   dtDefinition <- xlsxReadData(
@@ -608,7 +627,7 @@ configurePriors <- function(
   if (isEdited) {
     openxlsx::saveWorkbook(
       wb = wb,
-      projectConfiguration$addOns$bMLMConfigurationFile,
+      bMLMConfigFileTotalPath,
       overwrite = TRUE
     )
     .stampBMLMVersion(projectConfiguration$projectConfigurationFilePath)
@@ -967,4 +986,153 @@ configurePriors <- function(
   }
 
   return(paste(x[seq(2, length(x))], collapse = "|"))
+}
+
+#' Archive Previous Results
+#'
+#' Archives optimization results to a timestamped subdirectory within the output directory.
+#' Supports two modes: optimization (archives specific optimization files) and reset
+#' (archives all RDS and CSV files for complete directory reset).
+#'
+#' @param outputDir Character string specifying the output directory path.
+#' @param mode Character string specifying archive mode: "optimization" (default) or "reset".
+#'   - "optimization": Archives result.RDS, bestOptimStatus.RDS, convergence.csv, and BMLM_VERSION.txt
+#'   - "reset": Archives all .RDS files, all .csv files, and BMLM_VERSION.txt with "reset" suffix
+#'
+#' @return Invisible NULL. Archives files to subdirectory named:
+#'   - "archive_YYYY-MM-DD_HH-MM-SS" for optimization mode
+#'   - "archive_reset_YYYY-MM-DD_HH-MM-SS" for reset mode
+#'
+#' @keywords internal
+#' @noRd
+.archivePreviousResults <- function(outputDir, mode = "optimization") {
+  checkmate::assertDirectoryExists(outputDir)
+  checkmate::assertChoice(mode, c("optimization", "reset"))
+
+  # Build archive directory name
+  archiveSuffix <- if (mode == "reset") "reset_" else ""
+  archiveDir <- file.path(
+    outputDir,
+    paste0("archive_", archiveSuffix, format(Sys.time(), "%Y-%m-%d_%H-%M-%S"))
+  )
+
+  # Determine files to archive based on mode
+  if (mode == "optimization") {
+    filesToCopy <- c("result.RDS", "bestOptimStatus.RDS", "convergence.csv", "BMLM_VERSION.yaml")
+  } else {
+    # Reset mode: archive all .RDS and .csv files plus version file
+    rdsFiles <- list.files(outputDir, pattern = "\\.RDS$", full.names = FALSE)
+    csvFiles <- list.files(outputDir, pattern = "\\.csv$", full.names = FALSE)
+    filesToCopy <- c(rdsFiles, csvFiles, "BMLM_VERSION.yaml")
+  }
+
+  # Create archive directory if any files exist
+  if (any(file.exists(file.path(outputDir, filesToCopy)))) {
+    dir.create(archiveDir)
+  }
+
+  # Copy files to archive
+  for (fileToCopy in filesToCopy) {
+    sourceFile <- file.path(outputDir, fileToCopy)
+    if (file.exists(sourceFile)) {
+      file.copy(
+        from = sourceFile,
+        to = file.path(archiveDir, fileToCopy)
+      )
+    }
+  }
+
+  return(invisible(NULL))
+}
+
+#' Reset Output Directory
+#'
+#' Clears an existing BMLM optimization output directory by archiving previous results
+#' and removing all state files. This allows reinitializing a run from the same directory.
+#'
+#' @param outputDir Character string specifying the output directory to reset.
+#'
+#' @return Invisible NULL. Archives results and clears state files.
+#'
+#' @details
+#' This function:
+#' 1. Archives optimization results (result.RDS, bestOptimStatus.RDS, convergence.csv)
+#' 2. Removes all state files (status.RDS, optimStatus.RDS, convergence.csv, etc.)
+#' 3. Preserves data files (data.csv, prior.csv, etc.) for reuse
+#'
+#' Use this when you want to restart an optimization in an existing directory
+#' without losing the previous results.
+#'
+#' @export
+resetOutputDirectory <- function(outputDir) {
+  checkmate::assertDirectoryExists(outputDir)
+
+  # Archive previous results with reset mode (archives all files)
+  .archivePreviousResults(outputDir, mode = "reset")
+
+  # Remove state files
+  stateFiles <- c(
+    "status.RDS",
+    "optimStatus.RDS",
+    "bestOptimStatus.RDS",
+    "bestPrediction.RDS",
+    "convergence.csv",
+    "result.RDS",
+    "log.txt"
+  )
+
+  for (file in stateFiles) {
+    filePath <- file.path(outputDir, file)
+    if (file.exists(filePath)) {
+      file.remove(filePath)
+    }
+  }
+
+  return(invisible(NULL))
+}
+
+#' Copy Variability Template Sheet
+#'
+#' Copies the Template_Variability sheet from the Populations.xlsx template
+#' to a target Excel file. This sheet defines the structure for population
+#' parameter distributions.
+#'
+#' @param projectConfiguration A ProjectConfiguration object containing project paths.
+#' @param targetSheetName Character string for the target sheet name (default: "Template_Variability").
+#'
+#' @return Invisible NULL. Modifies the Populations.xlsx file by adding/updating the template sheet.
+#'
+#' @details
+#' The Template_Variability sheet from the package's Populations.xlsx template
+#' is copied to the projectConfiguration's Populations.xlsx file. This sheet
+#' is used as a template for creating population distribution parameter sheets
+#' during export operations.
+#'
+#' This function can be called independently to add variability structure to
+#' populations without running a full optimization.
+#'
+#' @export
+copyVariabilitySheet <- function(
+  projectConfiguration,
+  targetSheetName = "Template_Variability"
+) {
+  checkmate::assertClass(
+    projectConfiguration,
+    classes = "ProjectConfigurationRF"
+  )
+  checkmate::assertString(targetSheetName)
+
+  ospsuite.reportingframework::copyConfigSheet(
+    sourceFile = system.file(
+      "templates",
+      "Populations.xlsx",
+      package = "ospsuite.bmlm"
+    ),
+    sourceSheetName = "Template_Variability",
+    targetFile = projectConfiguration$populationsFile,
+    targetSheetName = targetSheetName,
+    overwrite = TRUE
+  )
+
+  return(invisible(NULL))
 }
