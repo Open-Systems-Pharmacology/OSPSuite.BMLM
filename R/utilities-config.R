@@ -119,13 +119,10 @@ copyVariabilitySheet <- function(
 
   wb <- openxlsx::loadWorkbook(projectConfiguration$populationsFile)
   if (targetSheetName %in% wb$sheet_names) {
-    stop(
-      "Sheet '",
+    stop(messages$errorCopyVariabilitySheetExists(
       targetSheetName,
-      "' already exists in ",
-      basename(projectConfiguration$populationsFile),
-      ". Remove it first or use a different sheet name."
-    )
+      projectConfiguration$populationsFile
+    ))
   }
 
   ospsuite.reportingframework::copyConfigSheet(
@@ -211,30 +208,22 @@ resetOutputDirectory <- function(
     filesDeletedAndNotArchived <- setdiff(filesToRemove, filesToArchive)
 
     cat("\n")
-    cat(
-      "WARNING: You are about to reset the output directory for run '",
-      runName,
-      "'\n",
-      sep = ""
-    )
+    cat(messages$messageResetWarning(runName))
     cat("Location: ", outputDir, "\n", sep = "")
-    cat("\nThis will:\n")
-    cat("  - Archive the following files:\n")
+    cat("\n", messages$messageResetWillArchive(), "\n", sep = "")
     for (f in filesToArchive) {
       cat("    * ", f, "\n", sep = "")
     }
-    cat("  - Delete (without archiving) the following files:\n")
+    cat(messages$messageResetWillDelete(), "\n", sep = "")
     for (f in filesDeletedAndNotArchived) {
       cat("    * ", f, "\n", sep = "")
     }
-    cat(
-      "\nYou can reinitialize a new optimization in this directory after reset.\n\n"
-    )
+    cat(messages$messageResetPreserveData(), "\n\n", sep = "")
 
     response <- readline("Do you want to proceed? (yes/no): ")
 
     if (!tolower(trimws(response)) %in% c("yes", "y")) {
-      cat("Reset cancelled.\n")
+      cat(messages$messageResetCancelled(), "\n", sep = "")
       return(invisible(NULL))
     }
   }
@@ -254,7 +243,7 @@ resetOutputDirectory <- function(
   }
 
   if (!skipDialogue) {
-    cat("Reset complete. Output directory is ready for new optimization.\n")
+    cat(messages$messageResetComplete(), "\n", sep = "")
   }
 
   return(invisible(NULL))

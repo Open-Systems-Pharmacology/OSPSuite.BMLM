@@ -140,10 +140,7 @@ BMLMOptimization <- R6::R6Class(
           stop(
             messages$errorNoBMLMConfiguration(),
             "\n",
-            "Expected configuration file at: ",
-            configPath,
-            "\n",
-            "Please create it using addBMLMPConfiguration()."
+            messages$errorNoBMLMConfigurationAtPath(configPath)
           )
         }
 
@@ -175,22 +172,13 @@ BMLMOptimization <- R6::R6Class(
       } else if (dirStatus == "valid") {
         # Warn if filename provided but using existing directory
         if (!is.null(filename)) {
-          warning(
-            "BMLMConfiguration file ignored; using existing configuration from ",
-            self$outputDir
-          )
+          warning(messages$warningBMLMConfigurationIgnored(self$outputDir))
         }
         # Reload from existing directory
         dtList <- loadListsForRun(self$outputDir, self$runName)
       } else if (dirStatus == "corrupt") {
         # Crash on corrupt directory
-        stop(
-          "Output directory is corrupt (missing required files): ",
-          self$outputDir,
-          "\n",
-          "Use resetOutputDirectory() to reset and restart optimization, or ",
-          "choose a different output directory."
-        )
+        stop(messages$errorOutputDirectoryCorrupt(self$outputDir))
       }
 
       # NOW create output directory (after dtList preparation)

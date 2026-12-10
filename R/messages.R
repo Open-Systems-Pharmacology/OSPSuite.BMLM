@@ -442,3 +442,68 @@ messages$warningCorruptOutputDirectory <- function(outputDir) {
     outputDir
   )
 }
+
+messages$errorNoBMLMConfigurationAtPath <- function(configPath) {
+  paste(
+    "Expected configuration file at: ",
+    configPath,
+    "\n",
+    "Please create it using addBMLMPConfiguration().",
+    sep = ""
+  )
+}
+
+messages$warningBMLMConfigurationIgnored <- function(outputDir) {
+  paste(
+    "BMLMConfiguration file ignored; using existing configuration from ",
+    outputDir,
+    sep = ""
+  )
+}
+
+messages$errorOutputDirectoryCorrupt <- function(outputDir) {
+  paste(
+    "Output directory is corrupt (missing required files): ",
+    outputDir,
+    "\n",
+    "Use resetOutputDirectory() to reset and restart optimization, or ",
+    "choose a different output directory.",
+    sep = ""
+  )
+}
+
+messages$messageResetWarning <- function(runName) {
+  paste0(
+    "WARNING: You are about to reset the output directory for run '",
+    runName,
+    "'\n"
+  )
+}
+
+messages$messageResetWillArchive <- function() {
+  "This will:\n  - Archive the following files:"
+}
+
+messages$messageResetWillDelete <- function() {
+  "  - Delete (without archiving) the following files:"
+}
+
+messages$messageResetPreserveData <- function() {
+  "\nYou can reinitialize a new optimization in this directory after reset."
+}
+
+messages$messageResetCancelled <- function() {
+  "Reset cancelled."
+}
+
+messages$messageResetComplete <- function() {
+  "Reset complete. Output directory is ready for new optimization."
+}
+
+messages$errorCopyVariabilitySheetExists <- function(sheetName, fileName) {
+  paste0(
+    "Sheet '", sheetName, "' already exists in ",
+    basename(fileName),
+    ". Remove it first or use a different sheet name."
+  )
+}
