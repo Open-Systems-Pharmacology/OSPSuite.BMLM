@@ -140,7 +140,6 @@ digraph BMLM_Workflow {
     style=filled
     fillcolor='#E0F2F1'
 
-    export_pop [label='export\nResultAsPopulation()', shape=ellipse, fillcolor='#B2DFDB']
     export_params [label='export\nModelParametersToConfigTables()', shape=ellipse, fillcolor='#B2DFDB']
     export_ind [label='export\nIndividualValuesToConfigTable()', shape=ellipse, fillcolor='#B2DFDB']
     export_pkml [label='export\nIndividualResultsToPkml()', shape=ellipse, fillcolor='#B2DFDB']
@@ -152,7 +151,6 @@ digraph BMLM_Workflow {
     style=filled
     fillcolor='#FFE0B2'
 
-    pop_files [label='Population CSV files\n(optimized individuals)', fillcolor='#FFCC80']
     model_params [label='ModelParameters.xlsx\n(global params, medians)', fillcolor='#FFCC80']
     pop_xlsx [label='Populations.xlsx\n(distribution params)', fillcolor='#FFCC80']
     ind_table [label='Individuals table\n(updated values)', fillcolor='#FFCC80']
@@ -198,12 +196,10 @@ digraph BMLM_Workflow {
   best_rds -> check_dist [style=dashed]
 
   # Export phase
-  best_rds -> export_pop
   best_rds -> export_params
   best_rds -> export_ind
   best_rds -> export_pkml
-  
-  export_pop -> pop_files
+
   export_params -> model_params
   export_params -> pop_xlsx
   export_ind -> ind_table
@@ -289,7 +285,8 @@ This package provides several vignettes to help you get started and make the mos
 - **BMLM Configuration** ([vignette](02-configuration.html)): Detailed guidance on setting up the BMLM configuration file, including parameter definitions, mappings, model errors, and priors
 
 ### Optimization and Analysis
-- **Running Optimization** ([vignette](03-optimization.html)): How to initialize the optimization object, start optimization runs, monitor progress with plotting functions, and export results back to the reporting framework
+- **Running Optimization** ([vignette](03-optimization.html)): How to initialize the optimization object, start optimization runs, monitor progress with plotting functions
+- **Exporting Results** ([vignette](05-exporting-results.html)): Comprehensive guide to exporting optimization results in various formats for integration with the reporting framework
 
 ### Theoretical Background
 - **Likelihood Components and Error Models** ([vignette](04-likelihood-components.html)): Mathematical formulation of the objective function, likelihood components, error models, and maximum likelihood estimation
@@ -339,8 +336,9 @@ myRun$startOptimization(
 myRun$checkConvergence()
 myRun$checkPredictedVsObserved()
 
-# Export results
-myRun$exportResultAsPopulation(projectConfiguration)
+# Export results (see Exporting Results vignette for details)
+myRun$exportModelParametersToConfigTables(projectConfiguration)
+myRun$exportIndividualValuesToConfigTable(projectConfiguration)
 ```
 
 ## Getting Help
@@ -349,18 +347,9 @@ For more detailed information on specific topics:
 
 - **Configuration questions**: See the [Configuration vignette](02-configuration.html)
 - **Optimization issues**: See the [Optimization vignette](03-optimization.html)
+- **Exporting results**: See the [Exporting Results vignette](05-exporting-results.html)
 - **Mathematical background**: See the [Likelihood Components vignette](04-likelihood-components.html)
 - **Function documentation**: Use `?BMLMOptimization` or `?configurePriors` in R
 - **Package issues**: Visit the [GitHub repository](https://github.com/Open-Systems-Pharmacology/OSPSuite.BMLM)
 
-## Next Steps
 
-Now that you understand the basics of {ospsuite.bmlm}, we recommend:
-
-1. Reading the [Configuration vignette](02-configuration.html) to learn how to set up your BMLM project
-2. Following the [Optimization vignette](03-optimization.html) to run your first optimization
-3. Consulting the [Likelihood Components vignette](04-likelihood-components.html) to understand the mathematical foundations
-
-## Conclusion
-
-The {ospsuite.bmlm} package provides a streamlined approach to fitting Bayesian multilevel models within the OSPSuite framework. By integrating with the reporting framework and providing flexible configuration options, it enables efficient parameter identification for pharmacometric models. We encourage you to explore the additional vignettes and consider contributing to the development of the package to enhance its capabilities.
