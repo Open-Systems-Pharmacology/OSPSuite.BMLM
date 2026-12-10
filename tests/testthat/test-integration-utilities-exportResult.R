@@ -1,4 +1,4 @@
-#skip_if_not(nzchar(Sys.getenv("RUN_INTEGRATION_TESTS")))
+skip_if_not(nzchar(Sys.getenv("RUN_INTEGRATION_TESTS")))
 skip_on_cran()
 
 # Setup BMLMOptimization object once for all tests
