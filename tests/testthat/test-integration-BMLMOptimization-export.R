@@ -34,7 +34,10 @@ test_that("exportIndividualValuesToConfigTable exports correctly", {
 
   # Verify that the new file was created with correct naming
   expect_true(file.exists(newIndividualsFile))
-  expect_true(grepl(paste0("Individuals_", myRun$runName, ".xlsx"), newIndividualsFile))
+  expect_true(grepl(
+    paste0("Individuals_", myRun$runName, ".xlsx"),
+    newIndividualsFile
+  ))
 
   # Verify that original file is unchanged
   expect_true(file.exists(originalIndividualsFile))
@@ -59,7 +62,10 @@ test_that("exportIndividualValuesToConfigTable exports correctly", {
     dtVirtual <- xlsxReadData(wb, sheetName = "VirtualTwinPopulation")
     expect_true(all(dtVirtual$individualId %in% individualIds))
     if ("populationName" %in% names(dtVirtual)) {
-      expect_true(all(grepl(paste0("_", myRun$runName, "$"), dtVirtual$populationName)))
+      expect_true(all(grepl(
+        paste0("_", myRun$runName, "$"),
+        dtVirtual$populationName
+      )))
     }
   }
 
@@ -67,21 +73,30 @@ test_that("exportIndividualValuesToConfigTable exports correctly", {
   logFile <- file.path(myRun$outputDir, "log.txt")
   expect_true(file.exists(logFile))
   logContent <- readLines(logFile)
-  expect_true(any(grepl("Export Individual Values to Individuals File", logContent)))
+  expect_true(any(grepl(
+    "Export Individual Values to Individuals File",
+    logContent
+  )))
 })
 
 test_that("reconstructBMLMConfiguration saves correctly", {
+  expect_true(file.exists(file.path(
+    myRun$outputDir,
+    BMLM_INITIAL_CONFIG_FILENAME
+  )))
+
   # Test that function completes without error
   expect_no_error(
     myRun$reconstructBMLMConfiguration(
-      projectConfiguration = testProj$projectConfiguration
+      projectConfiguration = testProj$projectConfiguration,
+      filename = "BMLMConfigurationNew.xlsx"
     )
   )
 
   # Read the saved data and verify structure
   bmlmConfigFile <- file.path(
     testProj$projectConfiguration$configurationsFolder,
-    "BMLMConfiguration.xlsx"
+    "BMLMConfigurationNew.xlsx"
   )
   expect_true(file.exists(bmlmConfigFile))
 
@@ -98,11 +113,23 @@ test_that("reconstructBMLMConfiguration saves correctly", {
   expect_true(nrow(dtStartValues) > 0)
   expect_true(all(!is.na(dtStartValues$finalValue)))
 
-  # Verify export is logged
-  logFile <- file.path(myRun$outputDir, "log.txt")
-  expect_true(file.exists(logFile))
-  logContent <- readLines(logFile)
-  expect_true(any(grepl("BMLM Configuration reconstructed", logContent)))
+  # Test that function does not overwrite existing file
+  expect_error(
+    myRun$reconstructBMLMConfiguration(
+      projectConfiguration = testProj$projectConfiguration,
+      filename = "BMLMConfigurationNew.xlsx"
+    ),
+    "File exists"
+  )
+
+  # It does overwrite if overwrtite = TRUE
+  expect_no_error(
+    myRun$reconstructBMLMConfiguration(
+      projectConfiguration = testProj$projectConfiguration,
+      filename = "BMLMConfigurationNew.xlsx",
+      overwrite = TRUE
+    )
+  )
 })
 
 test_that("exportModelParametersToConfigTables exports correctly", {
@@ -182,4 +209,3 @@ test_that("exportIndividualResultsToPkml exports PKML files correctly", {
     filePath = file.path(myRun$outputDir, exportedFiles[1])
   ))
 })
-

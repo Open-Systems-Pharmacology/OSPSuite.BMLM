@@ -161,7 +161,9 @@ messages$errorAliasesSheetDuplicateLongNames <- function() {
   "Invalid .aliases sheet: duplicate longName entries found"
 }
 
-messages$errorAliasesSheetConflictWithExistingSheets <- function(conflictingSheets) {
+messages$errorAliasesSheetConflictWithExistingSheets <- function(
+  conflictingSheets
+) {
   paste(
     "Invalid .aliases sheet: longName entries conflict with existing sheets:",
     paste(conflictingSheets, collapse = ", ")
@@ -170,8 +172,12 @@ messages$errorAliasesSheetConflictWithExistingSheets <- function(conflictingShee
 
 messages$warningSheetNameExceedsExcelLimit <- function(fullName, alias) {
   paste0(
-    "Sheet name '", fullName, "' exceeds Excel limit (31 chars). ",
-    "Using alias '", alias, "' instead. See '.aliases' sheet for mapping."
+    "Sheet name '",
+    fullName,
+    "' exceeds Excel limit (31 chars). ",
+    "Using alias '",
+    alias,
+    "' instead. See '.aliases' sheet for mapping."
   )
 }
 
@@ -212,10 +218,6 @@ messages$messagePopulationCreated <- function(newName) {
 }
 
 # BMLM Optimization Messages ----
-
-messages$errorNoBMLMConfiguration <- function() {
-  "Project configuration has no BMLM Configuration attached!"
-}
 
 messages$errorOnlyVirtualTwinPopulations <- function(invalidScenarios) {
   paste0(
@@ -421,11 +423,24 @@ messages$messagePredictedTimeRasterMatched <- function() {
   "time raster of predicted is matched to time raster of observed"
 }
 
-messages$messageNoCorrelatedColumnsFound <- function(maxCorrelation, corCut, minPvalue, pValueCut) {
+messages$messageNoCorrelatedColumnsFound <- function(
+  maxCorrelation,
+  corCut,
+  minPvalue,
+  pValueCut
+) {
   paste0(
     "No correlated columns found in population.\n",
-    "maximal Correlation: ", round(maxCorrelation, 2), " (cut: ", corCut, ")\n",
-    "minimal pValue of Chisquare test: ", signif(minPvalue, 2), " (cut: ", pValueCut, ")"
+    "maximal Correlation: ",
+    round(maxCorrelation, 2),
+    " (cut: ",
+    corCut,
+    ")\n",
+    "minimal pValue of Chisquare test: ",
+    signif(minPvalue, 2),
+    " (cut: ",
+    pValueCut,
+    ")"
   )
 }
 
@@ -502,8 +517,14 @@ messages$messageResetComplete <- function() {
 
 messages$errorCopyVariabilitySheetExists <- function(sheetName, fileName) {
   paste0(
-    "Sheet '", sheetName, "' already exists in ",
+    "Sheet '",
+    sheetName,
+    "' already exists in ",
     basename(fileName),
     ". Remove it first or use a different sheet name."
   )
+}
+
+messages$warningNoOptimizationResultsForReconstruction <- function() {
+  "No optimization results found, reconstructing configuration from initial snapshot."
 }

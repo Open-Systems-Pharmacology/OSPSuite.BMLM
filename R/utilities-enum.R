@@ -1,7 +1,8 @@
+# nolint start: camelCase
 #' @title Parameter types
 #' @export
 #' @family enum helpers
-PARAMETERTYPE <- ospsuite.utils::enum(c( # nolint camelCase
+PARAMETERTYPE <- ospsuite.utils::enum(c(
   "global",
   "hyperParameter",
   "outputError",
@@ -12,7 +13,7 @@ PARAMETERTYPE <- ospsuite.utils::enum(c( # nolint camelCase
 #' @title Error Model
 #' @export
 #' @family enum helpers
-ERRORMODEL <- ospsuite.utils::enum(c( # nolint camelCase
+ERRORMODEL <- ospsuite.utils::enum(c(
   "proportional",
   "absolute",
   "log_absolute"
@@ -21,14 +22,14 @@ ERRORMODEL <- ospsuite.utils::enum(c( # nolint camelCase
 #' @title Scalings
 #' @export
 #' @family enum helpers
-SCALING <- ospsuite.utils::enum(c( # nolint camelCase
+SCALING <- ospsuite.utils::enum(c(
   log = "log",
   linear = "linear"
 ))
 
 #' @title Status of optimization Runs
 #' @family enum helpers
-RUNSTATUS <- ospsuite.utils::enum(c( # nolint camelCase
+RUNSTATUS <- ospsuite.utils::enum(c(
   initialized = "initialized",
   running = "running",
   stopped = "stopped",
@@ -38,7 +39,7 @@ RUNSTATUS <- ospsuite.utils::enum(c( # nolint camelCase
 #' @title Methods to scale parameters
 #' @export
 #' @family enum helpers
-SCALINGMETHOD <- ospsuite.utils::enum(c( # nolint camelCase
+SCALINGMETHOD <- ospsuite.utils::enum(c(
   logsig = "logsig",
   hardBounds = "hardBounds"
 ))
@@ -47,3 +48,18 @@ SCALINGMETHOD <- ospsuite.utils::enum(c( # nolint camelCase
 #' @keywords internal
 #' @noRd
 BMLM_VERSION_PROPERTY <- "ospsuite.bmlm version"
+
+#' Initial configuration JSON snapshot filename
+#' @keywords internal
+#' @noRd
+BMLM_INITIAL_CONFIG_FILENAME <- "BMLM_CONFIG.json"
+
+#' Path to BMLM configuration template Excel file
+#' @keywords internal
+#' @noRd
+BMLM_CONFIG_TEMPLATE_PATH <- system.file(
+  "templates",
+  "BMLMConfiguration.xlsx",
+  package = "ospsuite.bmlm"
+)
+# nolint end: camelCase

@@ -134,13 +134,11 @@ BMLMOptimization <- R6::R6Class(
         # Validate that configuration file exists in configurations folder
         configPath <- file.path(
           projectConfiguration$configurationsFolder,
-          filename
+          basename(filename)
         )
         if (!file.exists(configPath)) {
           stop(
-            messages$errorNoBMLMConfiguration(),
-            "\n",
-            messages$errorNoBMLMConfigurationAtPath(configPath)
+            messages$errorNoBMLMConfigurationAtPath(configPath),
           )
         }
 
@@ -194,6 +192,9 @@ BMLMOptimization <- R6::R6Class(
 
         # Create version file in output directory
         private$.stampBMLMVersionToOutputDir()
+
+        # Save initial configuration as JSON for reconstruction
+        private$.saveInitialConfigAsJson(configPath)
       }
 
       # Process dtList
@@ -501,49 +502,99 @@ BMLMOptimization <- R6::R6Class(
       filename = "BMLMConfiguration.xlsx",
       overwrite = FALSE
     ) {
-      private$.logToOutputDirectory(
-        message = "Starting: Reconstruct BMLM Configuration from Results"
-      )
-
-      # Create configuration file from template (or use existing)
-      addBMLMPConfiguration(
-        projectConfiguration,
-        filename = filename,
-        overwrite = overwrite
-      )
-
-      # Load configuration from outputDir CSVs
-      dtList <- loadListsForRun(self$outputDir, self$runName)
-
-      # Get best optimization results
-      statusList <- private$.loadOptimStatusList(statusTypes = "best")
-      if (is.null(statusList)) {
-        private$.logToOutputDirectory(
-          message = "  No optimization results found, skipping export"
-        )
-        return(invisible())
-      }
-
-      # Update dtList with best parameters
-      dtList <- .setParameterToTables(
-        dtList = dtList,
-        params = statusList$best$params,
-        scalingMethod = statusList$best$scalingMethod
-      )
-
-      # Write final values to configuration file
+      # Setup target configuration file path
       configPath <- file.path(
         projectConfiguration$configurationsFolder,
         filename
       )
-      .saveFinalValuesToTables(
-        projectConfiguration = projectConfiguration,
-        dtList = dtList,
-        bMLMConfigurationFile = configPath
-      )
+      if (!overwrite && file.exists(configPath)) {
+        stop('File exists, use different `filename` or set `overwrite` TRUE')
+      }
 
-      private$.logToOutputDirectory(
-        message = "Completed: BMLM Configuration reconstructed with optimized values"
+      # Check if initial config JSON snapshot exists
+      jsonPath <- file.path(self$outputDir, BMLM_INITIAL_CONFIG_FILENAME)
+      if (!file.exists(jsonPath)) {
+        private$.logToOutputDirectory(
+          message = "  No initial configuration snapshot found, skipping reconstruction"
+        )
+        return(invisible())
+      }
+
+      tryCatch(
+        {
+          # Load initial config JSON snapshot (preserves all columns, comments, definitions)
+          configStructure <- jsonlite::fromJSON(
+            jsonPath,
+            simplifyVector = FALSE
+          )
+
+          # Convert JSON structure to dataframes
+          configDataFrames <- ospsuite.reportingframework:::.rfWorkbookListStructureToDataFrames(
+            configStructure
+          )
+
+          # Get best optimization results
+          statusList <- private$.loadOptimStatusList(statusTypes = "best")
+          if (is.null(statusList)) {
+            warning(messages$warningNoOptimizationResultsForReconstruction())
+          } else {
+            # Load current configuration from outputDir CSVs
+            dtList <- loadListsForRun(self$outputDir, self$runName)
+
+            # Update dtList with best parameters
+            dtList <- .setParameterToTables(
+              dtList = dtList,
+              params = statusList$best$params,
+              scalingMethod = statusList$best$scalingMethod
+            )
+
+            # Update dataframes with final values while preserving structure
+            if ("Prior" %in% names(configDataFrames)) {
+              configDataFrames$Prior <- .updateDataFrameWithFinalValues(
+                originalDf = configDataFrames$Prior,
+                dtValues = dtList$prior
+              )
+            }
+
+            if ("IndividualStartValues" %in% names(configDataFrames)) {
+              configDataFrames$IndividualStartValues <- .updateDataFrameWithFinalValues(
+                originalDf = configDataFrames$IndividualStartValues,
+                dtValues = dtList$startValues
+              )
+            }
+          }
+
+          # Copy empty template to target (pristine formatting)
+          file.copy(
+            BMLM_CONFIG_TEMPLATE_PATH,
+            configPath,
+            overwrite = overwrite
+          )
+
+          # Load template workbook and update with reconstructed data
+          wb <- openxlsx::loadWorkbook(configPath)
+
+          for (sheetName in names(configDataFrames)) {
+            if (sheetName %in% wb$sheet_names) {
+              ospsuite.reportingframework::xlsxWriteData(
+                wb = wb,
+                sheetName = sheetName,
+                dt = configDataFrames[[sheetName]]
+              )
+            }
+          }
+
+          # Save updated workbook
+          openxlsx::saveWorkbook(wb, configPath, overwrite = TRUE)
+        },
+        error = function(e) {
+          private$.logToOutputDirectory(
+            message = paste0(
+              "Error reconstructing configuration: ",
+              e$message
+            )
+          )
+        }
       )
 
       return(invisible(NULL))
@@ -1624,6 +1675,44 @@ BMLMOptimization <- R6::R6Class(
           )
         )
       }
+
+      return(invisible(NULL))
+    },
+    .saveInitialConfigAsJson = function(configPath) {
+      if (!file.exists(configPath)) {
+        return(invisible(NULL))
+      }
+
+      tryCatch(
+        {
+          # Convert Excel config to JSON-compatible list structure
+          configStructure <- ospsuite.reportingframework:::.rfExcelFileToListStructure(
+            configPath
+          )
+
+          # Save to outputDir as JSON
+          jsonPath <- file.path(self$outputDir, BMLM_INITIAL_CONFIG_FILENAME)
+          jsonContent <- jsonlite::toJSON(
+            configStructure,
+            pretty = TRUE,
+            auto_unbox = TRUE
+          )
+          writeLines(jsonContent, jsonPath)
+
+          private$.logToOutputDirectory(
+            message = paste0(
+              "Initial configuration snapshot saved to ",
+              BMLM_INITIAL_CONFIG_FILENAME
+            )
+          )
+        },
+        error = function(e) {
+          warning(
+            "Failed to save initial configuration JSON: ",
+            e$message
+          )
+        }
+      )
 
       return(invisible(NULL))
     },

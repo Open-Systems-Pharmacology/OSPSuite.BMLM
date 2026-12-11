@@ -129,7 +129,7 @@ test_that("initialize validates required configuration", {
       scenarioList = scenarioList,
       dataObserved = dataObserved
     ),
-    messages$errorNoBMLMConfiguration()
+    "Expected configuration file"
   )
 })
 

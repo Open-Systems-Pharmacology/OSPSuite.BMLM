@@ -1212,3 +1212,105 @@ exportPopulationWithVariability <- function(
   message(messages$messagePopulationCreated(newName))
   return(invisible())
 }
+
+# JSON Configuration Helpers ----
+
+#' Update DataFrame with Final Optimization Values
+#'
+#' Merges final optimized parameter values into an existing dataframe,
+#' preserving all original columns (descriptions, comments, etc.).
+#'
+#' @param originalDf Original dataframe from initial config
+#' @param dtPrior data.table with final values
+#'
+#' @return Updated dataframe with new values merged in
+#' @keywords internal
+#' @noRd
+.updateDataFrameWithFinalValues <- function(originalDf, dtValues) {
+  identifier <- intersect(
+    c(
+      "Name",
+      "IndividualId",
+      "ValueMode",
+      "HyperParameter",
+      "CategoricCovariate"
+    ),
+    names(originalDf)
+  )
+  # Find shared columns, ignoring differences in capitalization
+  sharedCols <- names(originalDf)[
+    tolower(names(originalDf)) %in% tolower(names(dtValues))
+  ]
+
+  # Select and rename values columns to match originalDf exactly
+  valueCols <- names(dtValues)[
+    match(tolower(sharedCols), tolower(names(dtValues)))
+  ]
+
+  dtValues[, finalValue := value]
+  valuesDt <- dtValues[, ..valueCols]
+  setnames(valuesDt, old = valueCols, new = sharedCols)
+
+  # Identifier columns are character-like key fields:
+  valuesDt[,
+    (identifier) := lapply(
+      .SD,
+      function(x) fifelse(is.na(x), "", as.character(x))
+    ),
+    .SDcols = identifier
+  ]
+
+  # All identifiers must exist in both tables
+  stopifnot(
+    length(identifier) > 0L,
+    all(identifier %in% names(valuesDt))
+  )
+
+  # Require one row per identifier combination
+  if (anyDuplicated(valuesDt, by = identifier)) {
+    stop("dtValues contains duplicate identifier combinations.")
+  }
+
+  updateCols <- setdiff(sharedCols, identifier)
+
+  # Update a copy, preserving originalDf's row and column order
+  result <- copy(originalDf) |>
+    setDT()
+  result[,
+    (identifier) := lapply(
+      .SD,
+      function(x) fifelse(is.na(x), "", as.character(x))
+    ),
+    .SDcols = identifier
+  ]
+
+  if (length(updateCols) > 0L) {
+    result <- result[
+      valuesDt,
+      on = identifier,
+      (updateCols) := mget(paste0("i.", updateCols))
+    ]
+  }
+
+  return(result)
+}
+
+#' Convert DataFrame to JSON Row Format
+#'
+#' Converts a data.frame to the list structure used by ReportingFramework
+#' for JSON serialization (preserves all columns and data).
+#'
+#' @param df A data.frame
+#'
+#' @return List with $column_names and $rows suitable for JSON conversion
+#' @keywords internal
+#' @noRd
+.dfToJsonRows <- function(df) {
+  rows <- list()
+  if (nrow(df) > 0) {
+    for (i in seq_len(nrow(df))) {
+      rows[[i]] <- as.list(as.character(df[i, ]))
+    }
+  }
+  return(rows)
+}
