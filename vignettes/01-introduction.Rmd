@@ -77,6 +77,15 @@ digraph BMLM_Workflow {
     observed [label='Observed Data\n(from Reporting Framework)', fillcolor='#FFE6E6']
     rf_config [label='Reporting Framework\nScenarios', fillcolor='#FFE6E6']
   }
+  
+  # Update reporting Framework
+  subgraph cluster_input_new {
+    label='Input Files for new analysis'
+    style=filled
+    fillcolor='#FFF4E6'
+
+    rf_config_new [label='Reporting Framework\nNew Scenarios', fillcolor='#FFE6E6']
+  }
 
   # Configuration phase
   subgraph cluster_config {
@@ -86,9 +95,22 @@ digraph BMLM_Workflow {
 
     add_config [label='addBMLMPConfiguration()', shape=ellipse, fillcolor='#C8E6C9']
     bmlm_xlsx [label='BMLMConfiguration.xlsx\n(Parameter definitions,\nMapped paths,\nModel errors)', fillcolor='#A5D6A7']
+    user_edit [label='✏️ Manual Editing', shape=note, fillcolor='#FFF9C4']
     config_priors [label='configurePriors()', shape=ellipse, fillcolor='#C8E6C9']
+
   }
 
+  # Reconstruction
+  subgraph cluster_reconstruct {
+    label='Configuration Phase'
+    style=filled
+    fillcolor='#E6F3E6'
+
+    reconstruct_func [label='reconstruct\nBMLMConfiguration()', shape=ellipse, fillcolor='#C8E6C9']
+    bmlm_config_new [label='BMLMConfigurationNew.xlsx\n(with optimized values)', fillcolor='#A5D6A7']
+
+  }
+  
   # Optimization initialization
   subgraph cluster_init {
     label='Optimization Initialization'
@@ -98,11 +120,11 @@ digraph BMLM_Workflow {
     bmlm_new [label='BMLMOptimization$new()', shape=ellipse, fillcolor='#B3E5FC']
     output_dir [label='Output Directory\nBMLMOptimization/<runName>/', fillcolor='#81D4FA']
 
-    # Configuration files in output
-    data_csv [label='data.csv', fillcolor='#4FC3F7']
-    prior_csv [label='prior.csv', fillcolor='#4FC3F7']
-    start_csv [label='startValues.csv', fillcolor='#4FC3F7']
-    mapped_csv [label='mappedPaths.csv', fillcolor='#4FC3F7']
+    # Files saved during initialization
+    json_config [label='BMLM_CONFIG.json\n(config snapshot)', fillcolor='#4FC3F7']
+    data_csv [label='data.csv\n(observed data)', fillcolor='#4FC3F7']
+    version_file [label='BMLM_VERSION.txt\n(version tracking)', fillcolor='#4FC3F7']
+    init_log [label='log.txt\n(execution log)', fillcolor='#4FC3F7']
   }
 
   # Optimization execution
@@ -124,14 +146,13 @@ digraph BMLM_Workflow {
 
   # Monitoring
   subgraph cluster_monitor {
-    label='Progress Monitoring'
+    label='Monitoring & Diagnostics'
     style=filled
     fillcolor='#FFF9C4'
 
-    check_conv [label='check\nConvergence()', shape=ellipse, fillcolor='#FFF59D']
-    check_pred [label='check\nPredictedVsObserved()', shape=ellipse, fillcolor='#FFF59D']
-    check_res [label='check\nResiduals()', shape=ellipse, fillcolor='#FFF59D']
-    check_dist [label='check\nDistributions()', shape=ellipse, fillcolor='#FFF59D']
+    check_func [label='check*()\n(convergence, residuals,\ndistributions, etc.)', shape=ellipse, fillcolor='#FFF59D']
+    check_plots [label='ggplot objects\n(diagnostic plots)', fillcolor='#FFF176']
+    check_tables [label='diagnostic data.tables\n(convergence history,\nparameter summaries)', fillcolor='#FFF176']
   }
 
   # Export phase
@@ -140,9 +161,9 @@ digraph BMLM_Workflow {
     style=filled
     fillcolor='#E0F2F1'
 
-    export_params [label='export\nModelParametersToConfigTables()', shape=ellipse, fillcolor='#B2DFDB']
-    export_ind [label='export\nIndividualValuesToConfigTable()', shape=ellipse, fillcolor='#B2DFDB']
-    export_pkml [label='export\nIndividualResultsToPkml()', shape=ellipse, fillcolor='#B2DFDB']
+    export_params [label='export\nModelParameters\nToConfigTables()', shape=ellipse, fillcolor='#B2DFDB']
+    export_ind [label='export\nIndividualValues\nToConfigTable()', shape=ellipse, fillcolor='#B2DFDB']
+    export_pkml [label='export\nIndividualResults\nToPkml()', shape=ellipse, fillcolor='#B2DFDB']
   }
 
   # Output files back to reporting framework
@@ -160,6 +181,7 @@ digraph BMLM_Workflow {
   # Main workflow edges
   snapshot -> add_config
   add_config -> bmlm_xlsx
+  user_edit -> bmlm_xlsx [style=dashed, penwidth=2]
 
   bmlm_xlsx -> config_priors
   observed -> config_priors
@@ -170,15 +192,13 @@ digraph BMLM_Workflow {
   rf_config -> bmlm_new
 
   bmlm_new -> output_dir
+  output_dir -> json_config
   output_dir -> data_csv
-  output_dir -> prior_csv
-  output_dir -> start_csv
-  output_dir -> mapped_csv
+  output_dir -> version_file
+  output_dir -> init_log
 
-  data_csv -> start_optim
-  prior_csv -> start_optim
-  start_csv -> start_optim
-  mapped_csv -> start_optim
+  json_config -> start_optim [label='Load config\nvia loadListsForRun()', style=dashed]
+  data_csv -> start_optim [label='Load data', style=dashed]
 
   start_optim -> conv_csv
   start_optim -> status_rds
@@ -188,12 +208,13 @@ digraph BMLM_Workflow {
   start_optim -> log_txt
 
   # Monitoring reads from intermediate files
-  conv_csv -> check_conv [style=dashed]
-  best_rds -> check_pred [style=dashed]
-  pred_rds -> check_pred [style=dashed]
-  best_rds -> check_res [style=dashed]
-  pred_rds -> check_res [style=dashed]
-  best_rds -> check_dist [style=dashed]
+  conv_csv -> check_func [style=dashed]
+  optim_rds -> check_func [style=dashed]
+  best_rds -> check_func [style=dashed]
+  pred_rds -> check_func [style=dashed]
+
+  check_func -> check_plots
+  check_func -> check_tables
 
   # Export phase
   best_rds -> export_params
@@ -205,41 +226,44 @@ digraph BMLM_Workflow {
   export_ind -> ind_table
   export_pkml -> pkml_files
 
-  # Legend
-  subgraph cluster_legend {
-    label='Legend'
-    style=filled
-    fillcolor='white'
+  # Reconstruction phase: take best results and recreate config
+  best_rds -> reconstruct_func [label='Optimized\nparameters', style=dashed]
+  json_config -> reconstruct_func [label='Config template', style=dashed]
+  reconstruct_func -> bmlm_config_new
 
-    leg_input [label='Input Files', fillcolor='#FFE6E6']
-    leg_config [label='Configuration', fillcolor='#A5D6A7']
-    leg_func [label='Functions', fillcolor='#C8E6C9', shape=ellipse]
-    leg_temp [label='Intermediate Files', fillcolor='#CE93D8']
-    leg_output [label='Output Files', fillcolor='#FFCC80']
-  }
+  # Feedback to create new scenarios
+  pop_xlsx -> rf_config_new [label='Distribution\nparameters', style=dashed]
+  ind_table -> rf_config_new [label='Individual\nvalues', style=dashed]
 
-  {rank=same; leg_input; leg_config; leg_func; leg_temp; leg_output}
 }
-", width=1600, height=1000)
+", width=900, height=1100)
 ```
 
 **Key File Dependencies:**
 
-**Configuration Files (Created During Setup):**
-- `BMLMConfiguration.xlsx`: Central configuration with multiple sheets (ParameterDefinition, ParameterMappedPaths, ModelError, Priors, IndividualStartValues)
-- `data.csv`, `prior.csv`, `startValues.csv`, `mappedPaths.csv`: Extracted from configuration for optimization
+**Input Configuration File (Temporary):**
 
-**Intermediate Files (Updated During Optimization):**
+- `BMLMConfiguration.xlsx`: Input file with multiple sheets (ParameterDefinition, ParameterMappedPaths, ModelError, Priors, IndividualStartValues). Used only for setup and configuration.
+
+**Output Directory Files (Persistent Run State):**
+
+- `BMLM_CONFIG.json`: JSON snapshot of configuration (single source of truth for reproducibility)
+- `data.csv`: Observed data snapshot specific to this run (derived from dataObserved)
+- `BMLM_VERSION.txt`: Version tracking (BMLM version and git branch used for this run)
+- `log.txt`: Detailed execution log
+- `status.RDS`: Current run status (initialized/running/stopped/completed)
+
+**Optimization Files (Intermediate Results):**
+
 - `convergence.csv`: Tracks log-likelihood and parameters at each iteration
-- `status.RDS`: Current status (initialized/running/stopped)
-- `optimStatus.RDS`: Current parameter values
+- `optimStatus.RDS`: Current parameter values during optimization
 - `bestOptimStatus.RDS`: Best parameters found so far
 - `bestPrediction.RDS`: Model predictions with best parameters
-- `log.txt`: Detailed execution log
 
 **Final Output (After Optimization):**
+
 - `result.RDS`: Complete optimization results
-- Population CSV files: Optimized individual parameter values
+- `Individuals.xlsx`: Optimized individual parameter values
 - `ModelParameters.xlsx`: Global parameters and hyperparameter medians
 - `Populations.xlsx`: Distribution parameters for population variability
 - PKML files: Individual-specific models for PK-Sim/MoBi
@@ -254,6 +278,50 @@ Before using BMLM, you need to set up your project configuration using the {osps
 - Observed data for parameter estimation
 
 The BMLM package extends this framework by adding parameter identification capabilities through Bayesian multilevel modeling.
+
+## Configuration and State Management
+
+### Configuration File as Temporary Input
+
+The `BMLMConfiguration.xlsx` file serves as a **temporary input file** during setup only. It contains your initial parameter definitions, priors, and mappings, but it is **not** the persistent source of truth for your optimization run.
+
+When you initialize a `BMLMOptimization` object with `BMLMOptimization$new()`:
+
+1. The configuration is read from the xlsx file
+2. A JSON snapshot (`BMLM_CONFIG.json`) is immediately saved to the output directory, capturing the initial configuration with all details (comments, definitions) - this becomes the **single source of truth**
+3. Configuration data is loaded on-demand from the JSON snapshot during optimization and reconstruction
+
+**Important**: After initialization, the xlsx file is not consulted again during optimization. You can safely archive or modify it without affecting your running optimization.
+
+### Output Directory as Source of Truth
+
+The **output directory** (`BMLMOptimization/<runName>/`) is the authoritative source for all run state and configuration information:
+
+**Configuration and data snapshots (single sources of truth):**
+
+- `BMLM_CONFIG.json`: Complete initial configuration snapshot with all metadata, comments, and definitions - **the master format** loaded on-demand during optimization
+- `data.csv`: Observed data snapshot specific to this run - loaded during initialization and reload (derived from your dataObserved)
+
+**Optimization state:**
+
+- `convergence.csv`: Iteration-by-iteration optimization history
+- `status.RDS`: Current run status (initialized/running/stopped/corrupt)
+- `optimStatus.RDS`: Current parameter values during optimization
+- `bestOptimStatus.RDS`: Best parameters found so far
+- `bestPrediction.RDS`: Model predictions with best parameters
+- `BMLM_VERSION.txt`: Version tracking (BMLM version and git branch used for this run)
+- `log.txt`: Complete execution log with all important events
+
+**Resuming optimization**: If you stop and restart an optimization run, the system automatically detects the existing output directory and continues from the previous best state without re-reading the original configuration file or observed data.
+
+**Configuration reconstruction**: When you export results using `reconstructBMLMConfiguration()`, the system:
+
+1. Reads the JSON snapshot from the output directory (preserves all metadata and formatting)
+2. Loads the best optimization results
+3. Updates the configuration with final optimized values
+4. Writes the result as `BMLMConfiguration.xlsx` for use as template in next optimization run
+
+This reconstructed configuration can then be used as input (`BMLMConfiguration.xlsx`) for a subsequent optimization iteration, creating a seamless iterative workflow.
 
 ## Using the BMLM Add-In
 

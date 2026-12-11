@@ -5,26 +5,27 @@
 skip_if_not(nzchar(Sys.getenv("RUN_INTEGRATION_TESTS")))
 skip_on_cran()
 
+
+testProj <- createBMLMTestProject(
+  analysisSubfolderName = "UC3a",
+  loadData = TRUE,
+  createScenarios = TRUE,
+  configStatus = 2
+)
+projectConfiguration <- testProj$projectConfiguration
+dataObserved <- testProj$dataObserved
+scenarioList <- testProj$scenarioList
+
+myRun <- BMLMOptimization$new(
+  projectConfiguration = projectConfiguration,
+  runName = 'myRun',
+  scenarioList = scenarioList,
+  dataObserved = dataObserved
+)
+
 # Test setup -------------------------------------------------------------------
 
 test_that("evaluateInitialValues runs without errors", {
-  testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC3a",
-    loadData = TRUE,
-    createScenarios = TRUE,
-    configStatus = 2
-  )
-  projectConfiguration <- testProj$projectConfiguration
-  dataObserved <- testProj$dataObserved
-  scenarioList <- testProj$scenarioList
-
-  myRun <- BMLMOptimization$new(
-    projectConfiguration = projectConfiguration,
-    runName = 'myRun',
-    scenarioList = scenarioList,
-    dataObserved = dataObserved
-  )
-
   expect_no_error(myRun$evaluateInitialValues())
 
   # Verify output directory was created and contains expected files
@@ -44,7 +45,9 @@ test_that("evaluateInitialValues runs without errors", {
   expect_true("iteration" %in% names(optimStatus))
   expect_true("params" %in% names(optimStatus))
   expect_true("scalingMethod" %in% names(optimStatus))
+})
 
+test_that("startOptimization runs without errors", {
   myRun$startOptimization(
     projectConfiguration = projectConfiguration,
     method = "Nelder-Mead", # Specify the optimization method

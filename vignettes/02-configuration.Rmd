@@ -20,15 +20,49 @@ library(ospsuite.bmlm)
 
 ## Introduction
 
-The {ospsuite.bmlm} package is designed to facilitate the fitting of Bayesian multilevel models within the OSPSuite framework. One of the critical components of this package is the configuration file, `BMLMConfiguration.xlsx`, which serves as the foundation for defining the parameters, priors, and mappings necessary for model optimization and analysis.
+The {ospsuite.bmlm} package is designed to facilitate the fitting of Bayesian multilevel models within the OSPSuite framework. One of the critical components of this package is the configuration file, `BMLMConfiguration.xlsx`, which serves as the **initial input** for defining the parameters, priors, and mappings necessary for model optimization.
 
-The configuration file is structured into multiple sheets, each dedicated to specific aspects of the modeling process. By utilizing this file, users can efficiently set up their modeling environment, ensuring that all relevant parameters are correctly defined. This structured approach allows for flexibility in model configuration, enabling users to adapt the model to their specific data and research questions.
+**Important Architecture Note**: The `BMLMConfiguration.xlsx` file is a **temporary input file**—not the persistent source of truth. Here's how the architecture works:
 
-In this vignette, we will guide you through the workflow for configuring your BMLM project, detailing each step necessary to prepare the `BMLMConfiguration.xlsx` file. We will also provide a comprehensive description of the contents of this configuration file, including the purpose of each sheet and the parameters that can be defined within them.
+1. **Input Phase**: You prepare `BMLMConfiguration.xlsx` with your parameter definitions and configurations
+2. **Initialization Phase**: When you create a `BMLMOptimization` object, the system:
+   - Reads the xlsx configuration
+   - Creates a JSON snapshot (`BMLM_CONFIG.json`) in the output directory for audit trail and reproducibility
+   - Extracts data to CSV files for internal use during optimization
+3. **Optimization Phase**: All run state is maintained in the **output directory**, not the xlsx file
+4. **Reconstruction Phase**: After optimization, you can export results using `reconstructBMLMConfiguration()`, which reads from the JSON snapshot and CSV files in the output directory—not from the original xlsx
+
+**Key Benefit**: This architecture ensures that your optimization run is completely self-contained. You can archive, modify, or delete the original `BMLMConfiguration.xlsx` without affecting your optimization results, since everything needed is preserved in the output directory.
 
 ## Configuration Workflow
 
 Configuring your Bayesian Multilevel Model (BMLM) involves several key steps to ensure that all parameters and settings are correctly defined. Below is the recommended workflow for setting up your BMLM configuration:
+
+### Important: The Configuration File Lifecycle
+
+The `BMLMConfiguration.xlsx` file you create has a specific lifecycle:
+
+**Before Optimization:**
+- You prepare and edit `BMLMConfiguration.xlsx` with all parameter definitions, mappings, and priors
+- This is your editable working file
+
+**During Initialization (`BMLMOptimization$new()`):**
+- The system reads your configuration from the xlsx file
+- **A JSON snapshot is automatically created** in the output directory (`BMLM_CONFIG.json`) preserving all configuration details
+- Configuration is extracted to CSV files in the output directory for use during optimization
+- The xlsx file is no longer consulted
+
+**After Initialization:**
+- Your optimization runs entirely from the output directory, not from the xlsx file
+- The JSON snapshot ensures your configuration is permanently archived with audit trail metadata
+- You can safely archive, modify, or delete the original `BMLMConfiguration.xlsx`
+
+**When Exporting Results:**
+- `reconstructBMLMConfiguration()` reads from the JSON snapshot and CSV files in the output directory
+- It creates a new xlsx file with your optimized results
+- This exported xlsx is your new configuration, ready for the next optimization if needed
+
+This design ensures your optimization results are **self-contained and reproducible**, completely independent of the original configuration file.
 
 ### Step 1: Add the BMLM Configuration File
 
@@ -433,6 +467,60 @@ The package supports all probability distributions available in R's `stats` pack
 #   StartValue: 30, MinValue: 5, MaxValue: 120, Scaling: linear,
 #   Prior Distribution: flat
 ```
+
+## Configuration and Run State Management
+
+This section explains how your configuration data flows through the BMLM system and where your run state is maintained.
+
+### Configuration Input (The xlsx File)
+
+The `BMLMConfiguration.xlsx` file you prepare is your **input template**. It contains:
+- Complete parameter definitions with all metadata
+- Prior distributions
+- Individual start values
+- Mappings to model parameters
+- Comments and documentation
+
+### JSON Snapshot for Audit Trail
+
+When you initialize an optimization with `BMLMOptimization$new()`, the system automatically creates a **JSON snapshot** of your complete configuration in the output directory:
+
+```
+BMLMOptimization/
+└── myRun/
+    ├── BMLM_CONFIG.json          # Complete configuration snapshot with metadata
+    ├── data.csv
+    ├── prior.csv
+    ├── startValues.csv
+    └── ...
+```
+
+This JSON snapshot serves as:
+- **Audit trail**: Preserves exactly what configuration was used for this run
+- **Reproducibility**: Complete record of all configuration details, including comments
+- **State persistence**: Loaded when reconstructing results with `reconstructBMLMConfiguration()`
+
+### Run State in Output Directory
+
+Your optimization run maintains all its state in the **output directory**, not in the xlsx file:
+
+- **Initial state**: BMLM_CONFIG.json and CSV extracts
+- **Optimization progress**: convergence.csv, optimStatus.RDS, bestOptimStatus.RDS
+- **Version tracking**: BMLM_VERSION.yaml tracks your package version and git branch
+- **Complete log**: log.txt records all important events with timestamps
+
+**Resuming a run**: If you stop and restart, the system detects the existing output directory and continues from the last saved best parameters—everything it needs is in the output directory.
+
+### Result Reconstruction
+
+When exporting optimized results:
+
+1. `reconstructBMLMConfiguration()` reads the JSON snapshot from the output directory
+2. Updates it with optimized values from `bestOptimStatus.RDS`
+3. Creates a fresh copy of the template for professional formatting
+4. Saves the result to a new xlsx file with both metadata and formatting preserved
+
+This ensures your exported configuration includes the complete audit trail while maintaining template formatting.
 
 ## Common Issues and Solutions
 

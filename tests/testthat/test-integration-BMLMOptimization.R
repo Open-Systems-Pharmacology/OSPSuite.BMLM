@@ -41,14 +41,21 @@ test_that("initialisation create a valid object with a valid ouputfolder", {
   # Verify status.RDS exists (run is valid/can be reloaded)
   expect_true(file.exists(file.path(myRun$outputDir, "status.RDS")))
 
+  # Verify JSON config file was created
+  expect_true(file.exists(file.path(
+    myRun$outputDir,
+    BMLM_INITIAL_CONFIG_FILENAME
+  )))
+
   # Reload the same run
-  expect_no_error(
+  expect_warning(
     myRun2 <- BMLMOptimization$new(
       projectConfiguration = projectConfiguration,
       runName = "myRun",
       scenarioList = scenarioList,
       dataObserved = dataObserved
-    )
+    ),
+    "BMLMConfiguration file ignored"
   )
 
   # Verify both have same output directory
@@ -58,22 +65,24 @@ test_that("initialisation create a valid object with a valid ouputfolder", {
   expect_equal(myRun$status, "initialized")
   expect_error(myRun$status <- "running")
 
-  # Verify all data files were created
-  mandatoryFiles <- c(
-    "data.csv",
-    "mappedPaths.csv",
-    "prior.csv",
-    "startValues.csv"
-  )
-  for (file in mandatoryFiles) {
-    expect_true(
-      file.exists(file.path(myRun$outputDir, file)),
-      label = paste("File", file, "should exist in output directory")
-    )
-  }
-
   # Verify initialization log was created
   expect_true(file.exists(file.path(myRun$outputDir, "log.txt")))
+
+  # Verify JSON config file was saved with all required data
+  jsonConfigFile <- file.path(myRun$outputDir, BMLM_INITIAL_CONFIG_FILENAME)
+  expect_true(file.exists(jsonConfigFile))
+
+  # Verify JSON file contains valid configuration
+  jsonContent <- jsonlite::read_json(jsonConfigFile)
+  expect_true("Prior" %in% names(jsonContent))
+  expect_true("IndividualStartValues" %in% names(jsonContent))
+  expect_true("ParameterMappedPaths" %in% names(jsonContent))
+
+  #Verify data file was created
+  dataFile <- file.path(myRun$outputDir, "data.csv")
+  expect_true(file.exists(dataFile))
+  dtData <- fread(dataFile)
+  expect_equal(nrow(dataObserved), nrow(dtData))
 
   # print method works without errors and displays all relevant information
   expect_no_error(

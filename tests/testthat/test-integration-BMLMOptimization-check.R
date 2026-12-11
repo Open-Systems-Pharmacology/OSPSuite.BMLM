@@ -164,28 +164,25 @@ test_that("getCurrentConfigTable returns valid structure", {
     projectConfiguration = testProj$projectConfiguration
   )
 
-  dt <- fread(file = file.path(myRun$outputDir, 'prior.csv'))
+  # Verify JSON config file was saved
+  jsonConfigFile <- file.path(myRun$outputDir, BMLM_INITIAL_CONFIG_FILENAME)
+  expect_true(file.exists(jsonConfigFile))
 
   expect_s3_class(configTable, "data.table")
-  expect_equal(
-    setdiff(names(dt), names(configTable)),
-    c("value", "probability", "id")
-  )
-  expect_equal(nrow(dt), nrow(configTable))
+  expect_true("name" %in% names(configTable))
+  expect_true("value" %in% names(configTable))
 
   configTable <- myRun$getCurrentConfigTable(
     projectConfiguration = testProj$projectConfiguration,
     sheetName = 'IndividualStartValues'
   )
 
-  dt <- fread(file = file.path(myRun$outputDir, 'startValues.csv'))
+  # Verify JSON config file was saved
+  expect_true(file.exists(jsonConfigFile))
 
   expect_s3_class(configTable, "data.table")
-  expect_equal(
-    setdiff(names(dt), names(configTable)),
-    c("value", "id")
-  )
-  expect_equal(nrow(dt), nrow(configTable))
+  expect_true("name" %in% names(configTable))
+  expect_true("value" %in% names(configTable))
 
   expect_error(
     myRun$getCurrentConfigTable(

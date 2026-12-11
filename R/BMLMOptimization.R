@@ -138,7 +138,7 @@ BMLMOptimization <- R6::R6Class(
         )
         if (!file.exists(configPath)) {
           stop(
-            messages$errorNoBMLMConfigurationAtPath(configPath),
+            messages$errorNoBMLMConfigurationAtPath(configPath)
           )
         }
 
@@ -187,14 +187,16 @@ BMLMOptimization <- R6::R6Class(
         private$.logToOutputDirectory(
           message = callDetails
         )
-        .saveDataTablesAsCSV(dtList = dtList, outputDir = self$outputDir)
         private$.setStatus(RUNSTATUS$initialized)
 
         # Create version file in output directory
         private$.stampBMLMVersionToOutputDir()
 
-        # Save initial configuration as JSON for reconstruction
+        # Save initial configuration as JSON for reconstruction (single source of truth)
         private$.saveInitialConfigAsJson(configPath)
+
+        # Save data.csv (observed data specific to this run)
+        .saveDataTablesAsCSV(dtList, self$outputDir)
       }
 
       # Process dtList
@@ -216,10 +218,9 @@ BMLMOptimization <- R6::R6Class(
     cleanUpStatus = function() {
       # initialized ?
       necessaryFiles <- c(
+        "BMLM_CONFIG.json",
         "data.csv",
-        "mappedPaths.csv",
-        "prior.csv",
-        "startValues.csv"
+        "status.RDS"
       )
       if (any(!file.exists(file.path(self$outputDir, necessaryFiles)))) {
         message(messages$statusRunCorrupt())
@@ -1224,10 +1225,8 @@ BMLMOptimization <- R6::R6Class(
 
       # Directory exists - check for mandatory files
       mandatoryFiles <- c(
+        "BMLM_CONFIG.json",
         "data.csv",
-        "mappedPaths.csv",
-        "prior.csv",
-        "startValues.csv",
         "status.RDS"
       )
 

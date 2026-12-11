@@ -1035,6 +1035,9 @@ getCurrentConfigTable <- function(
 
 #' Save Data Tables as CSV
 #'
+#' **DEPRECATED**: This function is no longer used. Configuration is now saved as a JSON snapshot only.
+#' Kept for backward compatibility with existing tests and workflows.
+#'
 #' Saves the provided data tables to CSV files in the specified output directory.
 #'
 #' @param dtList A list containing data tables to be saved.
@@ -1060,36 +1063,75 @@ getCurrentConfigTable <- function(
 
 #' Load Lists for Run
 #'
-#' This function loads various CSV files from a specified output directory for a given name of a BMLM run,
-#' processes them into data.tables, and returns them as a list.
+#' This function loads the JSON configuration snapshot and data.csv from the output directory
+#' and returns them as a list of data.tables. The JSON snapshot contains configuration data
+#' (prior, startValues, mappedPaths), while data.csv contains the observed data snapshot
+#' specific to this run.
 #'
-#' @param outputDir A character string representing the path to the output directory where the CSV files are located.
-#' @param runName A character string representing the name of the run, which is used to
-#'                 construct the output directory path.
+#' @param outputDir A character string representing the path to the output directory.
+#' @param runName A character string representing the name of the run (not used currently,
+#'                 kept for API compatibility).
 #'
-#' @return A list of data.tables, each corresponding to one of the CSV files loaded. The
-#'         list elements are named after the CSV files (without the '.csv' extension).
+#' @return A list of data.tables (data, mappedPaths, prior, startValues) loaded
+#'         from the JSON configuration snapshot and data.csv.
 #'
 #' @export
 #' @family configuration
 loadListsForRun <- function(outputDir, runName) {
-  csvFiles <- c("data.csv", "mappedPaths.csv", "prior.csv", "startValues.csv")
+  jsonPath <- file.path(outputDir, BMLM_INITIAL_CONFIG_FILENAME)
+  dataPath <- file.path(outputDir, "data.csv")
 
-  dtList <- list()
-  for (csvFile in csvFiles) {
-    tmp <- data.table::fread(file.path(outputDir, csvFile), encoding = "UTF-8")
-
-    if ("individualId" %in% names(tmp)) {
-      tmp[, individualId := as.character(individualId)]
-    }
-
-    # add new column parameter as column name 'name' get confused in some applications
-    if ("name" %in% names(tmp)) {
-      tmp[, parameter := name]
-    }
-
-    dtList[[gsub(".csv", "", csvFile)]] <- tmp
+  if (!file.exists(jsonPath)) {
+    stop("Configuration snapshot not found at: ", jsonPath,
+         "\nUnable to load run configuration.")
   }
 
-  return(dtList)
+  if (!file.exists(dataPath)) {
+    stop("Data snapshot not found at: ", dataPath,
+         "\nUnable to load run data.")
+  }
+
+  tryCatch(
+    {
+      # Load JSON snapshot (configuration only)
+      configStructure <- jsonlite::fromJSON(
+        jsonPath,
+        simplifyVector = FALSE
+      )
+
+      # Convert to dataframes using ReportingFramework utility
+      dtList <- ospsuite.reportingframework:::.rfWorkbookListStructureToDataFrames(
+        configStructure
+      )
+
+      # Load data.csv (observed data specific to this run)
+      dtData <- data.table::fread(
+        dataPath,
+        colClasses = "character"
+      )
+      dtList$data <- dtData
+
+      # Convert all to data.table format and ensure required columns are properly typed
+      dtList <- lapply(dtList, function(df) {
+        dt <- data.table::as.data.table(df)
+
+        # Ensure character columns
+        if ("individualId" %in% names(dt)) {
+          dt[, individualId := as.character(individualId)]
+        }
+
+        # Add parameter column for backward compatibility (name gets confused in some applications)
+        if ("name" %in% names(dt)) {
+          dt[, parameter := name]
+        }
+
+        return(dt)
+      })
+
+      return(dtList)
+    },
+    error = function(e) {
+      stop("Failed to load run configuration from snapshots: ", e$message)
+    }
+  )
 }

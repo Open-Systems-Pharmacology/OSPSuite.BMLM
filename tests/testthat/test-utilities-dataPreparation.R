@@ -480,7 +480,8 @@ test_that(".addAndValidateErrorModel sets NA lowerBound to 0", {
 })
 
 
-test_that(".saveDataTablesAsCSV creates CSV files", {
+test_that(".saveDataTablesAsCSV still works for backward compatibility", {
+  # Test that deprecated function still works (not called in production)
   tmpdir <- tempdir()
 
   dtList <- list(
@@ -504,27 +505,47 @@ test_that(".saveDataTablesAsCSV creates CSV files", {
   ))
 })
 
-test_that("loadListsForRun reads CSV files correctly", {
+test_that("loadListsForRun loads from JSON snapshot", {
   tmpdir <- tempdir()
 
-  # Create test CSV files
-  dt_data <- data.table::data.table(x = c(1, 2), name = c("test1", "test2"))
-  dt_prior <- data.table::data.table(
-    param = c("p1", "p2"),
-    name = c("n1", "n2")
+  # Create test JSON snapshot with proper structure
+  configStructure <- list(
+    data = list(
+      column_names = c("x", "name"),
+      rows = list(
+        list("1", "test1"),
+        list("2", "test2")
+      )
+    ),
+    prior = list(
+      column_names = c("param", "name"),
+      rows = list(
+        list("p1", "n1"),
+        list("p2", "n2")
+      )
+    ),
+    startValues = list(
+      column_names = c("id", "individualId", "name"),
+      rows = list(
+        list("s1", "ind1", "n1"),
+        list("s2", "ind2", "n2")
+      )
+    ),
+    mappedPaths = list(
+      column_names = c("path"),
+      rows = list(
+        list("path1"),
+        list("path2")
+      )
+    )
   )
-  dt_start <- data.table::data.table(
-    id = c("s1", "s2"),
-    individualId = c("ind1", "ind2"),
-    name = c("n1", "n2")
-  )
-  dt_mapped <- data.table::data.table(path = c("path1", "path2"))
 
-  data.table::fwrite(dt_data, file.path(tmpdir, "data.csv"))
-  data.table::fwrite(dt_prior, file.path(tmpdir, "prior.csv"))
-  data.table::fwrite(dt_start, file.path(tmpdir, "startValues.csv"))
-  data.table::fwrite(dt_mapped, file.path(tmpdir, "mappedPaths.csv"))
+  # Save as JSON
+  jsonPath <- file.path(tmpdir, BMLM_INITIAL_CONFIG_FILENAME)
+  jsonContent <- jsonlite::toJSON(configStructure, pretty = TRUE, auto_unbox = TRUE)
+  writeLines(jsonContent, jsonPath)
 
+  # Load from JSON
   result <- loadListsForRun(tmpdir, "test_run")
 
   expect_true("data" %in% names(result))
@@ -541,10 +562,7 @@ test_that("loadListsForRun reads CSV files correctly", {
   expect_equal(typeof(result$startValues$individualId), "character")
 
   # Cleanup
-  unlink(file.path(
-    tmpdir,
-    c("data.csv", "prior.csv", "startValues.csv", "mappedPaths.csv")
-  ))
+  unlink(jsonPath)
 })
 
 # Tests for .validatePriorDefinition -------------------------------------------

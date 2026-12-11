@@ -61,15 +61,20 @@ test_that(".validatePriorDefinition integrates with real configuration", {
   dataObserved <- testProj$dataObserved
   scenarioList <- testProj$scenarioList
 
+  bMLMConfigurationFile <- file.path(
+    projectConfiguration$configurationsFolder,
+    "BMLMConfiguration.xlsx"
+  )
+
   dtPrior <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
+    bMLMConfigurationFile,
     sheetName = "Prior",
     skipDescriptionRow = TRUE,
     alwaysCharacter = c("P1_type", "P2_type", "P3_type")
   )
 
   dtDefinition <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
+    bMLMConfigurationFile,
     sheetName = "ParameterDefinition",
     skipDescriptionRow = TRUE
   )
@@ -90,7 +95,7 @@ test_that(".validatePriorDefinition integrates with real configuration", {
   expect_true(all(dtPriorValidated$startValue <= dtPriorValidated$maxValue))
 
   dtStartValues <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
+    bMLMConfigurationFile,
     sheetName = "IndividualStartValues",
     skipDescriptionRow = TRUE
   )
@@ -112,7 +117,7 @@ test_that(".validatePriorDefinition integrates with real configuration", {
   }
 
   dtMappedPaths <- xlsxReadData(
-    projectConfiguration$addOns$bMLMConfigurationFile,
+    bMLMConfigurationFile,
     sheetName = "ParameterMappedPaths",
     skipDescriptionRow = TRUE
   )
@@ -148,8 +153,14 @@ test_that(".createDtList produces valid output structure", {
   expect_gt(nrow(dataObserved), 0)
   expect_gt(length(scenarioList), 0)
 
+  bMLMConfigurationFile <- file.path(
+    projectConfiguration$configurationsFolder,
+    "BMLMConfiguration.xlsx"
+  )
+
   dtList <- .createDtList(
     projectConfiguration = projectConfiguration,
+    bMLMConfigurationFile = bMLMConfigurationFile,
     scenarioList = scenarioList,
     dataObserved = dataObserved,
     seed = 123
@@ -190,9 +201,15 @@ test_that(".createDtList produces reproducible results with seed", {
   dataObserved <- testProj$dataObserved
   scenarioList <- testProj$scenarioList
 
+  bMLMConfigurationFile <- file.path(
+    projectConfiguration$configurationsFolder,
+    "BMLMConfiguration.xlsx"
+  )
+
   # Run twice with same seed
   dtList1 <- .createDtList(
     projectConfiguration = projectConfiguration,
+    bMLMConfigurationFile = bMLMConfigurationFile,
     scenarioList = scenarioList,
     dataObserved = dataObserved,
     seed = 42
@@ -200,6 +217,7 @@ test_that(".createDtList produces reproducible results with seed", {
 
   dtList2 <- .createDtList(
     projectConfiguration = projectConfiguration,
+    bMLMConfigurationFile = bMLMConfigurationFile,
     scenarioList = scenarioList,
     dataObserved = dataObserved,
     seed = 42
@@ -217,7 +235,7 @@ test_that(".createDtList produces reproducible results with seed", {
   }
 })
 
-test_that("Full workflow with saveDataTablesAsCSV and loadListsForRun", {
+test_that("Full workflow with JSON snapshot and loadListsForRun", {
 
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC2e",
@@ -231,27 +249,42 @@ test_that("Full workflow with saveDataTablesAsCSV and loadListsForRun", {
 
   tmpdir <- tempdir()
 
+  bMLMConfigurationFile <- file.path(
+    projectConfiguration$configurationsFolder,
+    "BMLMConfiguration.xlsx"
+  )
+
   # Create dtList
   dtList <- .createDtList(
     projectConfiguration = projectConfiguration,
+    bMLMConfigurationFile = bMLMConfigurationFile,
     scenarioList = scenarioList,
     dataObserved = dataObserved,
     seed = 123
   )
 
-  # Save to CSV
-  .saveDataTablesAsCSV(dtList, tmpdir)
+  # Convert to JSON structure (simulating what .saveInitialConfigAsJson does)
+  configStructure <- list()
+  for (name in names(dtList)) {
+    df <- dtList[[name]]
+    configStructure[[name]] <- list(
+      column_names = names(df),
+      rows = lapply(1:nrow(df), function(i) as.list(as.character(df[i, ])))
+    )
+  }
 
-  # Verify files created
-  expect_true(file.exists(file.path(tmpdir, "data.csv")))
-  expect_true(file.exists(file.path(tmpdir, "prior.csv")))
-  expect_true(file.exists(file.path(tmpdir, "startValues.csv")))
-  expect_true(file.exists(file.path(tmpdir, "mappedPaths.csv")))
+  # Save to JSON (single source of truth)
+  jsonPath <- file.path(tmpdir, BMLM_INITIAL_CONFIG_FILENAME)
+  jsonContent <- jsonlite::toJSON(configStructure, pretty = TRUE, auto_unbox = TRUE)
+  writeLines(jsonContent, jsonPath)
 
-  # Load from CSV
+  # Verify JSON file created
+  expect_true(file.exists(jsonPath))
+
+  # Load from JSON (the new approach)
   dtListLoaded <- loadListsForRun(tmpdir, "test_run")
 
-  # Verify loaded data matches original
+  # Verify loaded data matches original structure
   expect_equal(nrow(dtListLoaded$data), nrow(dtList$data))
   expect_equal(nrow(dtListLoaded$prior), nrow(dtList$prior))
   expect_equal(nrow(dtListLoaded$startValues), nrow(dtList$startValues))
@@ -262,8 +295,5 @@ test_that("Full workflow with saveDataTablesAsCSV and loadListsForRun", {
   expect_true("individualId" %in% names(dtListLoaded$startValues))
 
   # Cleanup
-  unlink(file.path(
-    tmpdir,
-    c("data.csv", "prior.csv", "startValues.csv", "mappedPaths.csv")
-  ))
+  unlink(jsonPath)
 })
