@@ -454,6 +454,9 @@
     subset.of = c("flat", getAllDistributions())
   )
 
+  .validateHyperParameterDefinition(dtPrior)
+  .validateDistributionParameterDefinition(dtPrior)
+
   dtPrior[, probability := apply(.SD, 1, calculateProbability)]
 
   if (any(is.na(dtPrior$probability))) {
@@ -471,6 +474,53 @@
   dtPrior[, id := paste0("P", .I)]
 
   return(dtPrior)
+}
+
+.validateHyperParameterDefinition <- function(dtPrior) {
+  dtHyperParam <- dtPrior[valueMode == PARAMETERTYPE$hyperParameter]
+  if (nrow(dtHyperParam) == 0) return(invisible())
+
+  for (i in seq_len(nrow(dtHyperParam))) {
+    row <- dtHyperParam[i]
+    dist_params <- getDistributionParameters(row$hyperDistribution)
+    if (!row$hyperParameter %in% dist_params) {
+      row_num <- which(dtPrior$name == row$name & dtPrior$hyperParameter == row$hyperParameter)[1]
+      stop(messages$errorInvalidHyperParameter(
+        row_num, row$name, row$hyperParameter, row$hyperDistribution, dist_params
+      ))
+    }
+  }
+}
+
+.validateDistributionParameterDefinition <- function(dtPrior) {
+  for (i in seq_len(nrow(dtPrior))) {
+    row <- dtPrior[i]
+    dist_params <- getDistributionParameters(row$distribution)
+    .validateParameterTypeValue(i, row, dist_params, "p1")
+    .validateParameterTypeValue(i, row, dist_params, "p2")
+    .validateParameterTypeValue(i, row, dist_params, "p3")
+  }
+}
+
+.validateParameterTypeValue <- function(rowNum, row, distParams, param) {
+  paramType <- paste0(param, "_type")
+  paramValue <- paste0(param, "_value")
+  typeValue <- row[[paramType]]
+
+  if (is.na(typeValue) || typeValue == "") return(invisible())
+
+  if (!typeValue %in% distParams) {
+    stop(messages$errorInvalidDistributionParameter(
+      rowNum, row$name, paramType, typeValue, row$distribution, distParams
+    ))
+  }
+
+  valueContent <- row[[paramValue]]
+  if (is.na(valueContent) || valueContent == "") {
+    stop(messages$errorMissingDistributionParameterValue(
+      rowNum, row$name, paramType, typeValue
+    ))
+  }
 }
 
 

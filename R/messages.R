@@ -528,3 +528,37 @@ messages$errorCopyVariabilitySheetExists <- function(sheetName, fileName) {
 messages$warningNoOptimizationResultsForReconstruction <- function() {
   "No optimization results found, reconstructing configuration from initial snapshot."
 }
+
+messages$errorInvalidHyperParameter <- function(rowNum, name, hyperParam, distribution, validParams) {
+  sprintf(
+    "Row %d (name='%s', hyperParameter='%s'): hyperParameter must be a valid parameter of hyperDistribution '%s'. Valid parameters are: %s",
+    rowNum,
+    name,
+    hyperParam,
+    distribution,
+    paste(validParams, collapse = ", ")
+  )
+}
+
+messages$errorInvalidDistributionParameter <- function(rowNum, name, paramType, paramValue, distribution, validParams) {
+  sprintf(
+    "Row %d (name='%s'): %s='%s' is not a valid parameter of distribution '%s'. Valid parameters are: %s",
+    rowNum,
+    name,
+    paramType,
+    paramValue,
+    distribution,
+    paste(validParams, collapse = ", ")
+  )
+}
+
+messages$errorMissingDistributionParameterValue <- function(rowNum, name, paramType, paramValue) {
+  sprintf(
+    "Row %d (name='%s'): %s_value must be filled when %s='%s' is specified",
+    rowNum,
+    name,
+    sub("_type$", "", paramType),
+    paramType,
+    paramValue
+  )
+}

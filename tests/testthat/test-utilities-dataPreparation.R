@@ -562,7 +562,7 @@ test_that(".validatePriorDefinition validates prior correctly", {
     probability = c(NA, NA, NA),
     scaling = c("linear", "linear", "linear"),
     useAsFactor = c(0, 0, 0),
-    distribution = c("norm", "flat", "flat"),
+    distribution = c("norm", "unif", "unif"),
     p1_type = c("mean", "min", "min"),
     p1_value = c(1, 0.1, 1),
     p2_type = c("sd", "max", "max"),
@@ -614,7 +614,7 @@ test_that(".validatePriorDefinition generates missing startValues", {
     probability = c(NA, NA, NA),
     scaling = c("linear", "linear", "linear"),
     useAsFactor = c(0, 0, 0),
-    distribution = c("norm", "flat", "flat"),
+    distribution = c("norm", "unif", "unif"),
     p1_type = c("mean", "min", "min"),
     p1_value = c(1, 0.1, 1),
     p2_type = c("sd", "max", "max"),
@@ -1060,4 +1060,250 @@ test_that(".calculateUnitFactors updates yUnit to displayUnit", {
 
   expect_equal(result$yUnit[1], "ng/mL")
   expect_equal(result$yUnit[2], "ng/L")
+})
+
+# Tests for .validateHyperParameterDefinition ---------------------------------
+
+test_that(".validateHyperParameterDefinition accepts valid hyperParameter", {
+  dtPrior <- data.table::data.table(
+    name = "CL",
+    valueMode = "hyperParameter",
+    hyperParameter = "mean",
+    hyperDistribution = "norm",
+    unit = "L/h"
+  )
+
+  expect_silent(
+    .validateHyperParameterDefinition(dtPrior)
+  )
+})
+
+test_that(".validateHyperParameterDefinition rejects invalid hyperParameter", {
+  dtPrior <- data.table::data.table(
+    name = "CL",
+    valueMode = "hyperParameter",
+    hyperParameter = "invalidParam",
+    hyperDistribution = "norm",
+    unit = "L/h"
+  )
+
+  expect_error(
+    .validateHyperParameterDefinition(dtPrior),
+    "invalidParam.*norm.*Valid parameters"
+  )
+})
+
+test_that(".validateHyperParameterDefinition skips non-hyperParameter rows", {
+  dtPrior <- data.table::data.table(
+    name = c("param1", "param2"),
+    valueMode = c("individual", "global"),
+    hyperParameter = c(NA_character_, NA_character_),
+    hyperDistribution = c(NA_character_, NA_character_)
+  )
+
+  expect_silent(
+    .validateHyperParameterDefinition(dtPrior)
+  )
+})
+
+# Tests for .validateDistributionParameterDefinition --------------------------
+
+test_that(".validateDistributionParameterDefinition accepts valid p1_type", {
+  dtPrior <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "mean",
+    p1_value = 5.0,
+    p2_type = NA_character_,
+    p2_value = NA_real_,
+    p3_type = NA_character_,
+    p3_value = NA_real_
+  )
+
+  expect_silent(
+    .validateDistributionParameterDefinition(dtPrior)
+  )
+})
+
+test_that(".validateDistributionParameterDefinition rejects invalid p1_type", {
+  dtPrior <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "invalidType",
+    p1_value = 5.0,
+    p2_type = NA_character_,
+    p2_value = NA_real_,
+    p3_type = NA_character_,
+    p3_value = NA_real_
+  )
+
+  expect_error(
+    .validateDistributionParameterDefinition(dtPrior),
+    "invalidType.*norm.*Valid parameters"
+  )
+})
+
+test_that(".validateDistributionParameterDefinition requires p1_value when p1_type given", {
+  dtPrior <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "mean",
+    p1_value = NA_real_,
+    p2_type = NA_character_,
+    p2_value = NA_real_,
+    p3_type = NA_character_,
+    p3_value = NA_real_
+  )
+
+  expect_error(
+    .validateDistributionParameterDefinition(dtPrior),
+    "p1_value must be filled"
+  )
+})
+
+test_that(".validateDistributionParameterDefinition accepts empty p1_type", {
+  dtPrior <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "",
+    p1_value = NA_real_,
+    p2_type = NA_character_,
+    p2_value = NA_real_,
+    p3_type = NA_character_,
+    p3_value = NA_real_
+  )
+
+  expect_silent(
+    .validateDistributionParameterDefinition(dtPrior)
+  )
+})
+
+test_that(".validateDistributionParameterDefinition accepts multiple parameters", {
+  dtPrior <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "mean",
+    p1_value = 5.0,
+    p2_type = "sd",
+    p2_value = 1.0,
+    p3_type = NA_character_,
+    p3_value = NA_real_
+  )
+
+  expect_silent(
+    .validateDistributionParameterDefinition(dtPrior)
+  )
+})
+
+test_that(".validateDistributionParameterDefinition rejects missing p2_value", {
+  dtPrior <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "mean",
+    p1_value = 5.0,
+    p2_type = "sd",
+    p2_value = NA_real_,
+    p3_type = NA_character_,
+    p3_value = NA_real_
+  )
+
+  expect_error(
+    .validateDistributionParameterDefinition(dtPrior),
+    "p2_value must be filled"
+  )
+})
+
+test_that(".validateDistributionParameterDefinition rejects invalid p3_type", {
+  dtPrior <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "mean",
+    p1_value = 5.0,
+    p2_type = "sd",
+    p2_value = 1.0,
+    p3_type = "invalid",
+    p3_value = 0.5
+  )
+
+  expect_error(
+    .validateDistributionParameterDefinition(dtPrior),
+    "invalid.*norm.*Valid parameters"
+  )
+})
+
+test_that(".validateDistributionParameterDefinition handles lognormal parameters", {
+  dtPrior <- data.table::data.table(
+    name = "param1",
+    distribution = "lnorm",
+    p1_type = "meanlog",
+    p1_value = 1.0,
+    p2_type = "sdlog",
+    p2_value = 0.5,
+    p3_type = NA_character_,
+    p3_value = NA_real_
+  )
+
+  expect_silent(
+    .validateDistributionParameterDefinition(dtPrior)
+  )
+})
+
+# Tests for .validateParameterTypeValue ----------------------------------------
+
+test_that(".validateParameterTypeValue accepts valid parameter", {
+  row <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "mean",
+    p1_value = 5.0
+  )[1, ]
+  dist_params <- c("mean", "sd")
+
+  expect_silent(
+    .validateParameterTypeValue(1, row, dist_params, "p1")
+  )
+})
+
+test_that(".validateParameterTypeValue rejects empty value for given type", {
+  row <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "mean",
+    p1_value = NA_real_
+  )[1, ]
+  dist_params <- c("mean", "sd")
+
+  expect_error(
+    .validateParameterTypeValue(1, row, dist_params, "p1"),
+    "p1_value must be filled"
+  )
+})
+
+test_that(".validateParameterTypeValue skips empty type", {
+  row <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "",
+    p1_value = NA_real_
+  )[1, ]
+  dist_params <- c("mean", "sd")
+
+  expect_silent(
+    .validateParameterTypeValue(1, row, dist_params, "p1")
+  )
+})
+
+test_that(".validateParameterTypeValue rejects invalid parameter", {
+  row <- data.table::data.table(
+    name = "param1",
+    distribution = "norm",
+    p1_type = "invalid",
+    p1_value = 5.0
+  )[1, ]
+  dist_params <- c("mean", "sd")
+
+  expect_error(
+    .validateParameterTypeValue(1, row, dist_params, "p1"),
+    "invalid.*not a valid parameter"
+  )
 })
