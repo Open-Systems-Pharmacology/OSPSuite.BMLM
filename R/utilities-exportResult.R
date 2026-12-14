@@ -827,7 +827,8 @@
       templateSheet = "Template_Variability",
       sheetName = actualSheetName,
       dtNewData = dt,
-      templateXlsx = system.file(
+      templateXlsx = "Populations.xlsx",
+      templatePath = system.file(
         "templates",
         "Populations.xlsx",
         package = "ospsuite.bmlm"

@@ -868,73 +868,6 @@
   }
 
 
-# get Tables -----------
-
-#' Get Current Configuration Table
-#'
-#' This function retrieves the current configuration table from the specified sheet in the Excel workbook.
-#'
-#' @param projectConfiguration A ProjectConfiguration object containing project configuration details, including paths to Excel files.
-#' @param dtList A list of data.tables containing the values.
-#' @param sheetName A character string specifying the name of the sheet to retrieve data from. Options are 'Prior' or 'IndividualStartValues'.
-#'
-#' @return A data.table containing the current configuration values.
-#' @export
-#' @family configuration
-getCurrentConfigTable <- function(
-  projectConfiguration,
-  dtList,
-  bMLMConfigFile = "BMLMConfiguration.xlsx",
-  sheetName = c("Prior", "IndividualStartValues")
-) {
-  sheetName <- match.arg(sheetName)
-
-  if (sheetName == "IndividualStartValues" & nrow(dtList$startValues) == 0) {
-    warning(messages$warningNoIndividualStartValues())
-    return(data.table())
-  }
-
-  identifier <- switch(
-    sheetName,
-    Prior = c("name", "hyperParameter", "categoricCovariate"),
-    IndividualStartValues = c("name", "individualId", "categoricCovariate")
-  )
-
-  dtOld <- switch(
-    sheetName,
-    Prior = dtList$prior,
-    IndividualStartValues = dtList$startValues
-  )
-
-  bMLMConfigFileTotalPath <- file.path(
-    projectConfiguration$configurationsFolder,
-    bMLMConfigFile
-  )
-
-  if (!file.exists(bMLMConfigFileTotalPath)) {
-    stop(
-      bMLMConfigFile,
-      " not found in configurations folder: ",
-      projectConfiguration$configurationsFolder,
-      "\n",
-      "Please create it using addBMLMPConfiguration() first."
-    )
-  }
-
-  wb <- openxlsx::loadWorkbook(
-    file = bMLMConfigFileTotalPath
-  )
-
-  dtNew <- .addFinalValue(
-    wb,
-    sheetName = sheetName,
-    identifier = identifier,
-    newTable = dtOld
-  )
-
-  return(dtNew[-1, ])
-}
-
 # auxiliaries --------------
 #' Check Consistency with Parameter Definition
 #'
@@ -1101,12 +1034,17 @@ loadListsForRun <- function(outputDir, runName) {
     csvPath <- file.path(outputDir, paste0(name, ".csv"))
 
     if (!file.exists(csvPath)) {
-      stop("CSV file not found: ", csvPath, "\nUnable to load run data for '", name, "'.")
+      stop(
+        "CSV file not found: ",
+        csvPath,
+        "\nUnable to load run data for '",
+        name,
+        "'."
+      )
     }
 
     dtList[[name]] <- data.table::fread(
-      csvPath,
-      colClasses = "character"
+      csvPath
     )
 
     # Ensure character columns for ID fields
@@ -1114,10 +1052,11 @@ loadListsForRun <- function(outputDir, runName) {
       dtList[[name]][, individualId := as.character(individualId)]
     }
 
-    # Add parameter column for backward compatibility
-    if ("name" %in% names(dtList[[name]])) {
-      dtList[[name]][, parameter := name]
-    }
+    # # Add parameter column for backward compatibility
+    # if ("name" %in% names(dtList[[name]])) {
+    #   dtList[[name]][, parameter := name]
+    # }
+    # }
   }
 
   return(dtList)

@@ -159,39 +159,6 @@ test_that("checkCorrelations returns valid plot structure", {
   }
 })
 
-test_that("getCurrentConfigTable returns valid structure", {
-  configTable <- myRun$getCurrentConfigTable(
-    projectConfiguration = testProj$projectConfiguration
-  )
-
-  # Verify JSON config file was saved
-  jsonConfigFile <- file.path(myRun$outputDir, BMLM_INITIAL_CONFIG_FILENAME)
-  expect_true(file.exists(jsonConfigFile))
-
-  expect_s3_class(configTable, "data.table")
-  expect_true("name" %in% names(configTable))
-  expect_true("value" %in% names(configTable))
-
-  configTable <- myRun$getCurrentConfigTable(
-    projectConfiguration = testProj$projectConfiguration,
-    sheetName = 'IndividualStartValues'
-  )
-
-  # Verify JSON config file was saved
-  expect_true(file.exists(jsonConfigFile))
-
-  expect_s3_class(configTable, "data.table")
-  expect_true("name" %in% names(configTable))
-  expect_true("value" %in% names(configTable))
-
-  expect_error(
-    myRun$getCurrentConfigTable(
-      projectConfiguration = testProj$projectConfiguration,
-      sheetName = 'Invalid'
-    ),
-    "should be one of"
-  )
-})
 
 
 test_that("preparePopulationForCorrelationCheck returns valid structure", {

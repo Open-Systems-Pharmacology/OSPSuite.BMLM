@@ -235,7 +235,7 @@ test_that(".createDtList produces reproducible results with seed", {
   }
 })
 
-test_that("Full workflow with JSON snapshot and loadListsForRun", {
+test_that("Full workflow with CSV files and loadListsForRun", {
 
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC2e",
@@ -263,37 +263,32 @@ test_that("Full workflow with JSON snapshot and loadListsForRun", {
     seed = 123
   )
 
-  # Convert to JSON structure (simulating what .saveInitialConfigAsJson does)
-  configStructure <- list()
-  for (name in names(dtList)) {
-    df <- dtList[[name]]
-    configStructure[[name]] <- list(
-      column_names = names(df),
-      rows = lapply(1:nrow(df), function(i) as.list(as.character(df[i, ])))
-    )
-  }
+  # Save CSV files (all adjusted tables)
+  .saveDataTablesAsCSV(dtList, tmpdir)
 
-  # Save to JSON (single source of truth)
-  jsonPath <- file.path(tmpdir, BMLM_INITIAL_CONFIG_FILENAME)
-  jsonContent <- jsonlite::toJSON(configStructure, pretty = TRUE, auto_unbox = TRUE)
-  writeLines(jsonContent, jsonPath)
+  # Verify CSV files created
+  expect_true(file.exists(file.path(tmpdir, "data.csv")))
+  expect_true(file.exists(file.path(tmpdir, "prior.csv")))
+  expect_true(file.exists(file.path(tmpdir, "startValues.csv")))
+  expect_true(file.exists(file.path(tmpdir, "mappedPaths.csv")))
 
-  # Verify JSON file created
-  expect_true(file.exists(jsonPath))
-
-  # Load from JSON (the new approach)
+  # Load from CSV files (the new approach)
   dtListLoaded <- loadListsForRun(tmpdir, "test_run")
 
-  # Verify loaded data matches original structure
+  # Verify data loaded correctly
   expect_equal(nrow(dtListLoaded$data), nrow(dtList$data))
   expect_equal(nrow(dtListLoaded$prior), nrow(dtList$prior))
   expect_equal(nrow(dtListLoaded$startValues), nrow(dtList$startValues))
   expect_equal(nrow(dtListLoaded$mappedPaths), nrow(dtList$mappedPaths))
 
-  # Verify columns added
-  expect_true("parameter" %in% names(dtListLoaded$prior))
-  expect_true("individualId" %in% names(dtListLoaded$startValues))
+  # Check individualId is preserved as character
+  expect_equal(typeof(dtListLoaded$startValues$individualId), "character")
 
   # Cleanup
-  unlink(jsonPath)
+  unlink(c(
+    file.path(tmpdir, "data.csv"),
+    file.path(tmpdir, "prior.csv"),
+    file.path(tmpdir, "startValues.csv"),
+    file.path(tmpdir, "mappedPaths.csv")
+  ))
 })

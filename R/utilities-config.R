@@ -64,6 +64,11 @@ addBMLMPConfiguration <- function(
   )
   targetPath <- file.path(projectConfiguration$configurationsFolder, filename)
 
+  # Check if file exists and not overwriting
+  if (file.exists(targetPath) && !overwrite) {
+    stop(messages$errorBMLMConfigurationFileAlreadyExists(targetPath))
+  }
+
   # Copy template to configurations folder if it doesn't exist or overwrite is TRUE
   if (!file.exists(targetPath) || overwrite) {
     file.copy(from = templatePath, to = targetPath, overwrite = TRUE)

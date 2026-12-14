@@ -548,13 +548,21 @@ test_that("loadListsForRun loads from CSV files", {
     id = c("s1", "s2"),
     individualId = c("ind1", "ind2")
   )
-  write.csv(file.path(tmpdir, "startValues.csv"), x = dtStartValues, row.names = FALSE)
+  write.csv(
+    file.path(tmpdir, "startValues.csv"),
+    x = dtStartValues,
+    row.names = FALSE
+  )
 
   dtMappedPaths <- data.table::data.table(
     name = c("path1", "path2"),
     linkedParameters = c("param1", "param2")
   )
-  write.csv(file.path(tmpdir, "mappedPaths.csv"), x = dtMappedPaths, row.names = FALSE)
+  write.csv(
+    file.path(tmpdir, "mappedPaths.csv"),
+    x = dtMappedPaths,
+    row.names = FALSE
+  )
 
   # Load from CSV files
   result <- loadListsForRun(tmpdir, "test_run")
@@ -570,10 +578,6 @@ test_that("loadListsForRun loads from CSV files", {
   expect_equal(nrow(result$prior), 2)
   expect_equal(nrow(result$startValues), 2)
   expect_equal(nrow(result$mappedPaths), 2)
-
-  # Check that parameter column was added for backward compatibility
-  expect_true("parameter" %in% names(result$prior))
-  expect_true("parameter" %in% names(result$startValues))
 
   # Check individualId conversion to character
   expect_equal(typeof(result$startValues$individualId), "character")

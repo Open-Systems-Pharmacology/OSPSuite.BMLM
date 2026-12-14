@@ -89,6 +89,9 @@ BMLMOptimization <- R6::R6Class(
     #'   the model scenarios to optimize (e.g., different dose levels, formulations).
     #' @param dataObserved A data.table containing the observed data to fit. Must have columns:
     #'   scenario, outputPathId, group, individualId, xValues, yValues, isCensored, etc.
+    #' @param bmlmConfigFile A character string specifying the name of the BMLMConfiguration.xlsx file
+    #'   to use (default: "BMLMConfiguration.xlsx"). Only used if creating a new optimization run.
+    #'   For existing runs, the configuration is loaded from the output directory.
     #' @param seed A numeric value to initialize the random number generator for reproducibility
     #'   (default = 1234).
     #'
@@ -118,7 +121,7 @@ BMLMOptimization <- R6::R6Class(
       runName,
       scenarioList,
       dataObserved,
-      filename = "BMLMConfiguration.xlsx",
+      bmlmConfigFile = "BMLMConfiguration.xlsx",
       seed = 1234
     ) {
       # Check output directory status to determine if we need configuration file
@@ -129,12 +132,12 @@ BMLMOptimization <- R6::R6Class(
 
       dirStatus <- private$.checkOutputDirectory()
 
-      # Only use filename if directory is new or empty
+      # Only use bmlmConfigFile if directory is new or empty
       if (dirStatus %in% c("new", "empty")) {
         # Validate that configuration file exists in configurations folder
         configPath <- file.path(
           projectConfiguration$configurationsFolder,
-          basename(filename)
+          basename(bmlmConfigFile)
         )
         if (!file.exists(configPath)) {
           stop(
@@ -146,7 +149,7 @@ BMLMOptimization <- R6::R6Class(
         callDetails <- paste(
           "Configuration Call:\n",
           "      BMLM Configuration file: ",
-          filename,
+          bmlmConfigFile,
           "\n",
           "      scenarios: ",
           paste(names(scenarioList), collapse = ", "),
@@ -168,8 +171,8 @@ BMLMOptimization <- R6::R6Class(
           seed = seed
         )
       } else if (dirStatus == "valid") {
-        # Warn if filename provided but using existing directory
-        if (!is.null(filename)) {
+        # Warn if bmlmConfigFile provided but using existing directory
+        if (!is.null(bmlmConfigFile)) {
           warning(messages$warningBMLMConfigurationIgnored(self$outputDir))
         }
         # Reload from existing directory
@@ -599,47 +602,6 @@ BMLMOptimization <- R6::R6Class(
       )
 
       return(invisible(NULL))
-    },
-    #' Get Current Configuration Table
-    #'
-    #' Retrieves the current parameter configuration from the BMLM configuration Excel file,
-    #' including final optimized values if optimization has completed.
-    #'
-    #' @param projectConfiguration A ProjectConfiguration object containing project paths.
-    #' @param sheetName A character string specifying which sheet to retrieve: "Prior" or "IndividualStartValues"
-    #'   (default = "Prior").
-    #'
-    #' @return A data.table containing the configuration data with columns for parameter name,
-    #'   distribution, value, and other configuration details.
-    #'
-    #' @details
-    #' This method reads configuration from the BMLM configuration file and merges it with
-    #' final optimized values from the most recent optimization run (if available).
-    #' Useful for reviewing parameter estimates after optimization.
-    getCurrentConfigTable = function(
-      projectConfiguration,
-      sheetName = c("Prior", "IndividualStartValues")
-    ) {
-      sheetName <- match.arg(sheetName)
-
-      statusList <- private$.loadOptimStatusList(statusTypes = "best")
-      if (is.null(statusList)) {
-        return(invisible())
-      }
-
-      private$.dtList <- .setParameterToTables(
-        dtList = private$.dtList,
-        params = statusList$best$params,
-        scalingMethod = statusList$best$scalingMethod
-      )
-
-      dt <- getCurrentConfigTable(
-        projectConfiguration = projectConfiguration,
-        dtList = private$.dtList,
-        sheetName = sheetName
-      )
-
-      return(dt)
     },
     #' Check Residuals as QQ Plot
     #'

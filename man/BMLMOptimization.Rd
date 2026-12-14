@@ -91,10 +91,11 @@ myRun$reconstructBMLMConfiguration(projectConfiguration)
 # Now BMLMConfiguration.xlsx has final optimized values
 # and can be used as template for next optimization
 }
-Get Current Configuration Table
+Check Residuals as QQ Plot
 
-Retrieves the current parameter configuration from the BMLM configuration Excel file,
-including final optimized values if optimization has completed.
+Generates Q-Q plots to assess normality of residuals. Points should follow
+the diagonal line if residuals are normally distributed.
+Plots are displayed in the viewer and printed to the console.
 
 }
 \section{Active bindings}{
@@ -125,7 +126,6 @@ This validates all inputs and prepares directories and data structures for optim
     \item \href{#method-BMLMOptimization-exportModelParametersToConfigTables}{\code{BMLMOptimization$exportModelParametersToConfigTables()}}
     \item \href{#method-BMLMOptimization-exportHyperParametersToConfigTables}{\code{BMLMOptimization$exportHyperParametersToConfigTables()}}
     \item \href{#method-BMLMOptimization-reconstructBMLMConfiguration}{\code{BMLMOptimization$reconstructBMLMConfiguration()}}
-    \item \href{#method-BMLMOptimization-getCurrentConfigTable}{\code{BMLMOptimization$getCurrentConfigTable()}}
     \item \href{#method-BMLMOptimization-checkResidualsAsQQ}{\code{BMLMOptimization$checkResidualsAsQQ()}}
     \item \href{#method-BMLMOptimization-checkResidualsVsTime}{\code{BMLMOptimization$checkResidualsVsTime()}}
     \item \href{#method-BMLMOptimization-checkResidualDistribution}{\code{BMLMOptimization$checkResidualDistribution()}}
@@ -154,7 +154,7 @@ This validates all inputs and prepares directories and data structures for optim
   runName,
   scenarioList,
   dataObserved,
-  filename = "BMLMConfiguration.xlsx",
+  bmlmConfigFile = "BMLMConfiguration.xlsx",
   seed = 1234
 )}
     \if{html}{\out{</div>}}
@@ -171,6 +171,9 @@ Used as folder name in output directory and default name for exported scenarios/
 the model scenarios to optimize (e.g., different dose levels, formulations).}
       \item{\code{dataObserved}}{A data.table containing the observed data to fit. Must have columns:
 scenario, outputPathId, group, individualId, xValues, yValues, isCensored, etc.}
+      \item{\code{bmlmConfigFile}}{A character string specifying the name of the BMLMConfiguration.xlsx file
+to use (default: "BMLMConfiguration.xlsx"). Only used if creating a new optimization run.
+For existing runs, the configuration is loaded from the output directory.}
       \item{\code{seed}}{A numeric value to initialize the random number generator for reproducibility
 (default = 1234).}
     }
@@ -411,49 +414,13 @@ For complete export workflow information, see the
 myRun$reconstructBMLMConfiguration(projectConfiguration)
 # Now BMLMConfiguration.xlsx has final optimized values
 # and can be used as template for next optimization
-Get Current Configuration Table
-
-Retrieves the current parameter configuration from the BMLM configuration Excel file,
-including final optimized values if optimization has completed.
-}
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-BMLMOptimization-getCurrentConfigTable"></a>}}
-\if{latex}{\out{\hypertarget{method-BMLMOptimization-getCurrentConfigTable}{}}}
-\subsection{\code{BMLMOptimization$getCurrentConfigTable()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{BMLMOptimization$getCurrentConfigTable(
-  projectConfiguration,
-  sheetName = c("Prior", "IndividualStartValues")
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project paths.}
-      \item{\code{sheetName}}{A character string specifying which sheet to retrieve: "Prior" or "IndividualStartValues"
-(default = "Prior").}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Details}{
-    This method reads configuration from the BMLM configuration file and merges it with
-final optimized values from the most recent optimization run (if available).
-Useful for reviewing parameter estimates after optimization.
 Check Residuals as QQ Plot
 
 Generates Q-Q plots to assess normality of residuals. Points should follow
 the diagonal line if residuals are normally distributed.
 Plots are displayed in the viewer and printed to the console.
-  }
-  \subsection{Returns}{
-    A data.table containing the configuration data with columns for parameter name,
-distribution, value, and other configuration details.
+}
+    \if{html}{\out{</div>}}
   }
 }
 

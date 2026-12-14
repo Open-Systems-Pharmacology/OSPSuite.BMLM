@@ -24,7 +24,6 @@ Other configuration:
 \code{\link[=addBMLMPConfiguration]{addBMLMPConfiguration()}},
 \code{\link[=addBMLMWorkflowTemplate]{addBMLMWorkflowTemplate()}},
 \code{\link[=configurePriors]{configurePriors()}},
-\code{\link[=convertVersionBMLM]{convertVersionBMLM()}},
-\code{\link[=getCurrentConfigTable]{getCurrentConfigTable()}}
+\code{\link[=convertVersionBMLM]{convertVersionBMLM()}}
 }
 \concept{configuration}

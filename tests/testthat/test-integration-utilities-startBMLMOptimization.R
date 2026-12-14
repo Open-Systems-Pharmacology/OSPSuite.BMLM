@@ -91,6 +91,9 @@ test_that("startOptimization runs without errors", {
   expect_true(file.exists(bestPredFile))
 
   # Verify log file contains optimization info
+  logFile <- file.path(myRun$outputDir, "log.txt")
+  expect_true(file.exists(logFile))
+
   logContent <- readLines(logFile)
   expect_true(any(grepl("Optimization started", logContent)))
   expect_true(any(grepl("Function call", logContent)))

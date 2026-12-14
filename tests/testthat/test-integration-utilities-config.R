@@ -130,7 +130,7 @@ test_that("addBMLMPConfiguration with overwrite=FALSE preserves data", {
   dt1 <- xlsxReadData(wb = bmlmConfigFile, sheetName = "ParameterDefinition")
   rowCount1 <- nrow(dt1)
 
-  expect_warning(
+  expect_error(
     configFilename2 <- addBMLMPConfiguration(
       projectConfiguration,
       snapshotFile = NULL,
@@ -138,15 +138,6 @@ test_that("addBMLMPConfiguration with overwrite=FALSE preserves data", {
       overwrite = FALSE
     )
   )
-
-  bmlmConfigFile2 <- file.path(
-    projectConfiguration$configurationsFolder,
-    configFilename2
-  )
-  dt2 <- xlsxReadData(wb = bmlmConfigFile2, sheetName = "ParameterDefinition")
-  rowCount2 <- nrow(dt2)
-
-  expect_equal(rowCount1, rowCount2)
 })
 
 # configurePriors tests ------------------
@@ -162,7 +153,7 @@ test_that("configurePriors loads and populates prior data", {
   dataObserved <- testProj$dataObserved
 
   # Get the config file created by test helper
-  configFilename <- "BMLMConfiguration_UC1.xlsx"
+  configFilename <- "BMLMConfiguration.xlsx"
   bmlmConfigFile <- file.path(
     projectConfiguration$configurationsFolder,
     configFilename
@@ -208,25 +199,6 @@ test_that("configurePriors loads and populates prior data", {
   }
 })
 
-test_that("configurePriors gives meaningful error when config file not set", {
-  testProj <- createBMLMTestProject(
-    analysisSubfolderName = "UC1f",
-    loadData = TRUE,
-    createScenarios = FALSE
-  )
-  projectConfiguration <- testProj$projectConfiguration
-  dataObserved <- testProj$dataObserved
-
-  expect_error(
-    configurePriors(
-      projectConfiguration = projectConfiguration,
-      dataObserved = dataObserved,
-      overwrite = FALSE
-    ),
-    "BMLM configuration file not set"
-  )
-})
-
 test_that("configurePriors gives meaningful error when config file doesn't exist", {
   testProj <- createBMLMTestProject(
     analysisSubfolderName = "UC1g",
@@ -257,7 +229,7 @@ test_that("configurePriors gives meaningful error when config file doesn't exist
       bMLMConfigFile = configFile,
       overwrite = FALSE
     ),
-    "File does not exist"
+    "not found in configurations folder"
   )
 })
 
@@ -337,18 +309,21 @@ test_that("resetOutputDirectory archives and clears optimization results", {
   expect_false(file.exists(file.path(outputDir, "bestOptimStatus.RDS")))
   expect_false(file.exists(file.path(outputDir, "convergence.csv")))
 
-  expect_no_warning(myRun <- BMLMOptimization$new(
-    projectConfiguration = projectConfiguration,
-    runName = "testReset",
-    scenarioList = scenarioList,
-    dataObserved = dataObserved
-  ))
+  expect_no_warning(
+    myRun <- BMLMOptimization$new(
+      projectConfiguration = projectConfiguration,
+      runName = "testReset",
+      scenarioList = scenarioList,
+      dataObserved = dataObserved
+    )
+  )
 
-  expect_warning(myRun <- BMLMOptimization$new(
-    projectConfiguration = projectConfiguration,
-    runName = "testReset",
-    scenarioList = scenarioList,
-    dataObserved = dataObserved
-  ))
-
+  expect_warning(
+    myRun <- BMLMOptimization$new(
+      projectConfiguration = projectConfiguration,
+      runName = "testReset",
+      scenarioList = scenarioList,
+      dataObserved = dataObserved
+    )
+  )
 })

@@ -14,7 +14,6 @@ Other configuration:
 \code{\link[=addBMLMPConfiguration]{addBMLMPConfiguration()}},
 \code{\link[=configurePriors]{configurePriors()}},
 \code{\link[=convertVersionBMLM]{convertVersionBMLM()}},
-\code{\link[=getCurrentConfigTable]{getCurrentConfigTable()}},
 \code{\link[=loadListsForRun]{loadListsForRun()}}
 }
 \concept{configuration}

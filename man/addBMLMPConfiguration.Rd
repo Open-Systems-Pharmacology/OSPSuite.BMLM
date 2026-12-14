@@ -54,7 +54,6 @@ Other configuration:
 \code{\link[=addBMLMWorkflowTemplate]{addBMLMWorkflowTemplate()}},
 \code{\link[=configurePriors]{configurePriors()}},
 \code{\link[=convertVersionBMLM]{convertVersionBMLM()}},
-\code{\link[=getCurrentConfigTable]{getCurrentConfigTable()}},
 \code{\link[=loadListsForRun]{loadListsForRun()}}
 }
 \concept{configuration}

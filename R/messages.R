@@ -306,6 +306,13 @@ messages$errorBMLMConfigurationFileNotFound <- function(filePath) {
   paste("BMLM configuration file not found:", filePath)
 }
 
+messages$errorBMLMConfigurationFileAlreadyExists <- function(filePath) {
+  paste(
+    "BMLM configuration file already exists at:", filePath,
+    "\nPlease use a different filename or set overwrite = TRUE"
+  )
+}
+
 messages$errorInvalidModelPath <- function(pathName) {
   paste(
     "Invalid model path. Path must contain at least 2 segments separated by pipe (|). Got:",
