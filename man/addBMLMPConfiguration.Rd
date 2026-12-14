@@ -8,6 +8,7 @@ addBMLMPConfiguration(
   projectConfiguration,
   nameOfParameterIdentification = NULL,
   snapshotFile = NULL,
+  filename = "BMLMConfiguration.xlsx",
   overwrite = FALSE
 )
 }
@@ -21,15 +22,32 @@ This should match one of the names specified in the snapshot file. If NULL, the 
 \item{snapshotFile}{A string representing the path to the snapshot file. This file contains parameter identifications
 that will be read and potentially used to update the project configuration. If NULL, no updates from a snapshot will occur.}
 
+\item{filename}{Character string specifying the name of the BMLMConfiguration.xlsx file to create (default: "BMLMConfiguration.xlsx").
+If nameOfParameterIdentification is provided, it will be used to create a filename like "BMLMConfiguration_nameOfParameterIdentification.xlsx"
+unless filename is explicitly provided.}
+
 \item{overwrite}{A logical indicating whether to overwrite existing data in the configuration file if it already exists.
 Default is FALSE, meaning existing data will not be overwritten unless specified.}
 }
 \value{
-An object of class \code{ProjectConfiguration}, which includes the updated configuration details after processing.
+Character string containing the basename of the created BMLMConfiguration.xlsx file.
+The file is created in projectConfiguration$configurationsFolder.
 }
 \description{
-This function creates and initializes a project configuration for BMLM (Biologically-Based Modeling and Learning Model).
-It sets up the necessary configuration table and updates parameters based on a provided snapshot file.
+This function creates and initializes a BMLM (Bayesian Multilevel Model) configuration file
+in the project's configurations folder. It sets up the configuration table and optionally
+reads parameters from a snapshot file.
+}
+\details{
+This function:
+\enumerate{
+\item Creates BMLMConfiguration.xlsx in the configurations folder (not added to project addons)
+\item Optionally reads parameter identification from snapshot file
+\item Returns the filename for user reference
+}
+
+The configuration file is temporary (input-only) and not part of the project state.
+For state management, the optimization output directory is the source of truth.
 }
 \seealso{
 Other configuration:

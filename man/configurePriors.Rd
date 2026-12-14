@@ -4,7 +4,12 @@
 \alias{configurePriors}
 \title{Configure Priors}
 \usage{
-configurePriors(projectConfiguration, dataObserved, overwrite = FALSE)
+configurePriors(
+  projectConfiguration,
+  bMLMConfigFile = "BMLMConfiguration.xlsx",
+  dataObserved,
+  overwrite = FALSE
+)
 }
 \arguments{
 \item{projectConfiguration}{An object of class \code{ProjectConfigurationBMLM}.}

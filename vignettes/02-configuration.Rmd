@@ -506,7 +506,7 @@ Your optimization run maintains all its state in the **output directory**, not i
 
 - **Initial state**: BMLM_CONFIG.json and CSV extracts
 - **Optimization progress**: convergence.csv, optimStatus.RDS, bestOptimStatus.RDS
-- **Version tracking**: BMLM_VERSION.yaml tracks your package version and git branch
+- **Version tracking**: BMLM_VERSION.yaml tracks your package version and timestamp
 - **Complete log**: log.txt records all important events with timestamps
 
 **Resuming a run**: If you stop and restart, the system detects the existing output directory and continues from the last saved best parameters—everything it needs is in the output directory.

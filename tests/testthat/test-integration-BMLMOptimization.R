@@ -116,7 +116,6 @@ test_that("initialisation create a valid object with a valid ouputfolder", {
   expect_true(any(grepl("package: ospsuite.bmlm", content)))
   expect_true(any(grepl("release:", content)))
   expect_true(any(grepl("timestamp:", content)))
-  expect_true(any(grepl("branch:", content)))
 })
 
 test_that("initialize validates required configuration", {

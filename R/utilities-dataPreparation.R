@@ -478,15 +478,23 @@
 
 .validateHyperParameterDefinition <- function(dtPrior) {
   dtHyperParam <- dtPrior[valueMode == PARAMETERTYPE$hyperParameter]
-  if (nrow(dtHyperParam) == 0) return(invisible())
+  if (nrow(dtHyperParam) == 0) {
+    return(invisible())
+  }
 
   for (i in seq_len(nrow(dtHyperParam))) {
     row <- dtHyperParam[i]
     dist_params <- getDistributionParameters(row$hyperDistribution)
     if (!row$hyperParameter %in% dist_params) {
-      row_num <- which(dtPrior$name == row$name & dtPrior$hyperParameter == row$hyperParameter)[1]
+      row_num <- which(
+        dtPrior$name == row$name & dtPrior$hyperParameter == row$hyperParameter
+      )[1]
       stop(messages$errorInvalidHyperParameter(
-        row_num, row$name, row$hyperParameter, row$hyperDistribution, dist_params
+        row_num,
+        row$name,
+        row$hyperParameter,
+        row$hyperDistribution,
+        dist_params
       ))
     }
   }
@@ -507,18 +515,28 @@
   paramValue <- paste0(param, "_value")
   typeValue <- row[[paramType]]
 
-  if (is.na(typeValue) || typeValue == "") return(invisible())
+  if (is.na(typeValue) || typeValue == "") {
+    return(invisible())
+  }
 
   if (!typeValue %in% distParams) {
     stop(messages$errorInvalidDistributionParameter(
-      rowNum, row$name, paramType, typeValue, row$distribution, distParams
+      rowNum,
+      row$name,
+      paramType,
+      typeValue,
+      row$distribution,
+      distParams
     ))
   }
 
   valueContent <- row[[paramValue]]
   if (is.na(valueContent) || valueContent == "") {
     stop(messages$errorMissingDistributionParameterValue(
-      rowNum, row$name, paramType, typeValue
+      rowNum,
+      row$name,
+      paramType,
+      typeValue
     ))
   }
 }
@@ -1035,27 +1053,27 @@ getCurrentConfigTable <- function(
 
 #' Save Data Tables as CSV
 #'
-#' **DEPRECATED**: This function is no longer used. Configuration is now saved as a JSON snapshot only.
-#' Kept for backward compatibility with existing tests and workflows.
+#' Saves all adjusted data tables (data, prior, startValues, mappedPaths) to CSV files
+#' in the specified output directory. These CSV files contain the transformed data with
+#' all adjustments applied during initialization.
 #'
-#' Saves the provided data tables to CSV files in the specified output directory.
-#'
-#' @param dtList A list containing data tables to be saved.
+#' @param dtList A list containing data tables to be saved (data, prior, startValues, mappedPaths).
 #' @param outputDir A character string representing the path to the output directory.
 #'
 #' @return NULL (invisibly).
 #' @keywords internal
 #' @noRd
 .saveDataTablesAsCSV <- function(dtList, outputDir) {
-  for (name in csvFiles <-
-    c("data", "mappedPaths", "prior", "startValues")) {
-    filePath <- file.path(outputDir, paste0(name, ".csv"))
-    write.csv(
-      dtList[[name]],
-      file = filePath,
-      row.names = FALSE,
-      fileEncoding = "UTF-8"
-    )
+  for (name in c("data", "mappedPaths", "prior", "startValues")) {
+    if (name %in% names(dtList)) {
+      filePath <- file.path(outputDir, paste0(name, ".csv"))
+      write.csv(
+        dtList[[name]],
+        file = filePath,
+        row.names = FALSE,
+        fileEncoding = "UTF-8"
+      )
+    }
   }
   return(invisible(NULL))
 }
@@ -1063,75 +1081,44 @@ getCurrentConfigTable <- function(
 
 #' Load Lists for Run
 #'
-#' This function loads the JSON configuration snapshot and data.csv from the output directory
-#' and returns them as a list of data.tables. The JSON snapshot contains configuration data
-#' (prior, startValues, mappedPaths), while data.csv contains the observed data snapshot
-#' specific to this run.
+#' This function loads the adjusted configuration and data from CSV files in the
+#' output directory for an existing run. The CSV files contain all the transformations
+#' and adjustments applied during initialization.
 #'
 #' @param outputDir A character string representing the path to the output directory.
-#' @param runName A character string representing the name of the run (not used currently,
-#'                 kept for API compatibility).
+#' @param runName A character string representing the name of the run (kept for API compatibility).
 #'
-#' @return A list of data.tables (data, mappedPaths, prior, startValues) loaded
-#'         from the JSON configuration snapshot and data.csv.
+#' @return A list of data.tables (data, mappedPaths, prior, startValues) with all adjustments.
 #'
 #' @export
 #' @family configuration
 loadListsForRun <- function(outputDir, runName) {
-  jsonPath <- file.path(outputDir, BMLM_INITIAL_CONFIG_FILENAME)
-  dataPath <- file.path(outputDir, "data.csv")
+  # Load adjusted tables from CSV files
+  dtList <- list()
+  csvFiles <- c("data", "prior", "startValues", "mappedPaths")
 
-  if (!file.exists(jsonPath)) {
-    stop("Configuration snapshot not found at: ", jsonPath,
-         "\nUnable to load run configuration.")
-  }
+  for (name in csvFiles) {
+    csvPath <- file.path(outputDir, paste0(name, ".csv"))
 
-  if (!file.exists(dataPath)) {
-    stop("Data snapshot not found at: ", dataPath,
-         "\nUnable to load run data.")
-  }
-
-  tryCatch(
-    {
-      # Load JSON snapshot (configuration only)
-      configStructure <- jsonlite::fromJSON(
-        jsonPath,
-        simplifyVector = FALSE
-      )
-
-      # Convert to dataframes using ReportingFramework utility
-      dtList <- ospsuite.reportingframework:::.rfWorkbookListStructureToDataFrames(
-        configStructure
-      )
-
-      # Load data.csv (observed data specific to this run)
-      dtData <- data.table::fread(
-        dataPath,
-        colClasses = "character"
-      )
-      dtList$data <- dtData
-
-      # Convert all to data.table format and ensure required columns are properly typed
-      dtList <- lapply(dtList, function(df) {
-        dt <- data.table::as.data.table(df)
-
-        # Ensure character columns
-        if ("individualId" %in% names(dt)) {
-          dt[, individualId := as.character(individualId)]
-        }
-
-        # Add parameter column for backward compatibility (name gets confused in some applications)
-        if ("name" %in% names(dt)) {
-          dt[, parameter := name]
-        }
-
-        return(dt)
-      })
-
-      return(dtList)
-    },
-    error = function(e) {
-      stop("Failed to load run configuration from snapshots: ", e$message)
+    if (!file.exists(csvPath)) {
+      stop("CSV file not found: ", csvPath, "\nUnable to load run data for '", name, "'.")
     }
-  )
+
+    dtList[[name]] <- data.table::fread(
+      csvPath,
+      colClasses = "character"
+    )
+
+    # Ensure character columns for ID fields
+    if ("individualId" %in% names(dtList[[name]])) {
+      dtList[[name]][, individualId := as.character(individualId)]
+    }
+
+    # Add parameter column for backward compatibility
+    if ("name" %in% names(dtList[[name]])) {
+      dtList[[name]][, parameter := name]
+    }
+  }
+
+  return(dtList)
 }

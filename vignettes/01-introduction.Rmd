@@ -249,7 +249,7 @@ digraph BMLM_Workflow {
 
 - `BMLM_CONFIG.json`: JSON snapshot of configuration (single source of truth for reproducibility)
 - `data.csv`: Observed data snapshot specific to this run (derived from dataObserved)
-- `BMLM_VERSION.txt`: Version tracking (BMLM version and git branch used for this run)
+- `BMLM_VERSION.yaml`: Version tracking (BMLM version and timestamp)
 - `log.txt`: Detailed execution log
 - `status.RDS`: Current run status (initialized/running/stopped/completed)
 
@@ -309,7 +309,7 @@ The **output directory** (`BMLMOptimization/<runName>/`) is the authoritative so
 - `optimStatus.RDS`: Current parameter values during optimization
 - `bestOptimStatus.RDS`: Best parameters found so far
 - `bestPrediction.RDS`: Model predictions with best parameters
-- `BMLM_VERSION.txt`: Version tracking (BMLM version and git branch used for this run)
+- `BMLM_VERSION.yaml`: Version tracking (BMLM version and timestamp)
 - `log.txt`: Complete execution log with all important events
 
 **Resuming optimization**: If you stop and restart an optimization run, the system automatically detects the existing output directory and continues from the previous best state without re-reading the original configuration file or observed data.

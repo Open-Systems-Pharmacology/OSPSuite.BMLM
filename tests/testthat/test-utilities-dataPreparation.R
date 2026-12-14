@@ -480,8 +480,9 @@ test_that(".addAndValidateErrorModel sets NA lowerBound to 0", {
 })
 
 
-test_that(".saveDataTablesAsCSV still works for backward compatibility", {
-  # Test that deprecated function still works (not called in production)
+test_that(".saveDataTablesAsCSV saves all adjusted tables", {
+  # Test that function saves all 4 tables: data, prior, startValues, mappedPaths
+  # These tables contain all adjustments from .createDtList() transformations
   tmpdir <- tempdir()
 
   dtList <- list(
@@ -493,68 +494,84 @@ test_that(".saveDataTablesAsCSV still works for backward compatibility", {
 
   .saveDataTablesAsCSV(dtList, tmpdir)
 
+  # All 4 CSV files should be created
   expect_true(file.exists(file.path(tmpdir, "data.csv")))
   expect_true(file.exists(file.path(tmpdir, "prior.csv")))
   expect_true(file.exists(file.path(tmpdir, "startValues.csv")))
   expect_true(file.exists(file.path(tmpdir, "mappedPaths.csv")))
 
+  # Verify data content
+  dtData <- data.table::fread(file.path(tmpdir, "data.csv"))
+  expect_equal(nrow(dtData), 3)
+  expect_equal(names(dtData), c("x", "y"))
+
+  dtPrior <- data.table::fread(file.path(tmpdir, "prior.csv"))
+  expect_equal(nrow(dtPrior), 2)
+
+  dtStartValues <- data.table::fread(file.path(tmpdir, "startValues.csv"))
+  expect_equal(nrow(dtStartValues), 2)
+
+  dtMappedPaths <- data.table::fread(file.path(tmpdir, "mappedPaths.csv"))
+  expect_equal(nrow(dtMappedPaths), 2)
+
   # Cleanup
-  unlink(file.path(
-    tmpdir,
-    c("data.csv", "prior.csv", "startValues.csv", "mappedPaths.csv")
+  unlink(c(
+    file.path(tmpdir, "data.csv"),
+    file.path(tmpdir, "prior.csv"),
+    file.path(tmpdir, "startValues.csv"),
+    file.path(tmpdir, "mappedPaths.csv")
   ))
 })
 
-test_that("loadListsForRun loads from JSON snapshot", {
+test_that("loadListsForRun loads from CSV files", {
   tmpdir <- tempdir()
 
-  # Create test JSON snapshot with proper structure
-  configStructure <- list(
-    data = list(
-      column_names = c("x", "name"),
-      rows = list(
-        list("1", "test1"),
-        list("2", "test2")
-      )
-    ),
-    prior = list(
-      column_names = c("param", "name"),
-      rows = list(
-        list("p1", "n1"),
-        list("p2", "n2")
-      )
-    ),
-    startValues = list(
-      column_names = c("id", "individualId", "name"),
-      rows = list(
-        list("s1", "ind1", "n1"),
-        list("s2", "ind2", "n2")
-      )
-    ),
-    mappedPaths = list(
-      column_names = c("path"),
-      rows = list(
-        list("path1"),
-        list("path2")
-      )
-    )
+  # Create CSV files with adjusted data
+  dtData <- data.table::data.table(
+    outputPathId = c("out1", "out2"),
+    xValues = c("1", "2"),
+    yValues = c("10", "20"),
+    unitFactorX = c("1", "1"),
+    unitFactorY = c("1", "1")
   )
+  write.csv(file.path(tmpdir, "data.csv"), x = dtData, row.names = FALSE)
 
-  # Save as JSON
-  jsonPath <- file.path(tmpdir, BMLM_INITIAL_CONFIG_FILENAME)
-  jsonContent <- jsonlite::toJSON(configStructure, pretty = TRUE, auto_unbox = TRUE)
-  writeLines(jsonContent, jsonPath)
+  dtPrior <- data.table::data.table(
+    name = c("param1", "param2"),
+    id = c("p1", "p2"),
+    probability = c("0.5", "0.5")
+  )
+  write.csv(file.path(tmpdir, "prior.csv"), x = dtPrior, row.names = FALSE)
 
-  # Load from JSON
+  dtStartValues <- data.table::data.table(
+    name = c("start1", "start2"),
+    id = c("s1", "s2"),
+    individualId = c("ind1", "ind2")
+  )
+  write.csv(file.path(tmpdir, "startValues.csv"), x = dtStartValues, row.names = FALSE)
+
+  dtMappedPaths <- data.table::data.table(
+    name = c("path1", "path2"),
+    linkedParameters = c("param1", "param2")
+  )
+  write.csv(file.path(tmpdir, "mappedPaths.csv"), x = dtMappedPaths, row.names = FALSE)
+
+  # Load from CSV files
   result <- loadListsForRun(tmpdir, "test_run")
 
+  # Verify all required components are present
   expect_true("data" %in% names(result))
   expect_true("prior" %in% names(result))
   expect_true("startValues" %in% names(result))
   expect_true("mappedPaths" %in% names(result))
 
-  # Check that columns were added
-  expect_true("parameter" %in% names(result$data))
+  # Verify data was loaded correctly
+  expect_equal(nrow(result$data), 2)
+  expect_equal(nrow(result$prior), 2)
+  expect_equal(nrow(result$startValues), 2)
+  expect_equal(nrow(result$mappedPaths), 2)
+
+  # Check that parameter column was added for backward compatibility
   expect_true("parameter" %in% names(result$prior))
   expect_true("parameter" %in% names(result$startValues))
 
@@ -562,7 +579,12 @@ test_that("loadListsForRun loads from JSON snapshot", {
   expect_equal(typeof(result$startValues$individualId), "character")
 
   # Cleanup
-  unlink(jsonPath)
+  unlink(c(
+    file.path(tmpdir, "data.csv"),
+    file.path(tmpdir, "prior.csv"),
+    file.path(tmpdir, "startValues.csv"),
+    file.path(tmpdir, "mappedPaths.csv")
+  ))
 })
 
 # Tests for .validatePriorDefinition -------------------------------------------

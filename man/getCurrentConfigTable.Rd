@@ -7,6 +7,7 @@
 getCurrentConfigTable(
   projectConfiguration,
   dtList,
+  bMLMConfigFile = "BMLMConfiguration.xlsx",
   sheetName = c("Prior", "IndividualStartValues")
 )
 }

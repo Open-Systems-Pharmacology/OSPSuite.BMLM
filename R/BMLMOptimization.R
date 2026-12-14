@@ -192,10 +192,10 @@ BMLMOptimization <- R6::R6Class(
         # Create version file in output directory
         private$.stampBMLMVersionToOutputDir()
 
-        # Save initial configuration as JSON for reconstruction (single source of truth)
+        # Save original unadjusted configuration as JSON snapshot
         private$.saveInitialConfigAsJson(configPath)
 
-        # Save data.csv (observed data specific to this run)
+        # Save all adjusted tables as CSV files (data, prior, startValues, mappedPaths)
         .saveDataTablesAsCSV(dtList, self$outputDir)
       }
 
@@ -1609,16 +1609,6 @@ BMLMOptimization <- R6::R6Class(
 
       versionFile <- file.path(self$outputDir, "BMLM_VERSION.yaml")
 
-      # Get current git branch
-      currentBranch <- tryCatch(
-        {
-          system("git rev-parse --abbrev-ref HEAD", intern = TRUE)
-        },
-        error = function(e) {
-          "unknown"
-        }
-      )
-
       currentVersion <- as.character(utils::packageVersion("ospsuite.bmlm"))
       versionChanged <- TRUE
 
@@ -1629,13 +1619,8 @@ BMLMOptimization <- R6::R6Class(
             previousContent <- readLines(versionFile)
             previousVersion <- grep("release:", previousContent, value = TRUE)
             previousVersion <- trimws(gsub("release:", "", previousVersion))
-            previousBranch <- grep("branch:", previousContent, value = TRUE)
-            previousBranch <- trimws(gsub("branch:", "", previousBranch))
 
-            if (
-              previousVersion == currentVersion &&
-                previousBranch == currentBranch
-            ) {
+            if (previousVersion == currentVersion) {
               versionChanged <- FALSE
             }
           },
@@ -1654,10 +1639,7 @@ BMLMOptimization <- R6::R6Class(
         currentVersion,
         "\n",
         "  timestamp: ",
-        format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ"),
-        "\n",
-        "  branch: ",
-        currentBranch
+        format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ")
       )
 
       writeLines(versionContent, versionFile)
@@ -1667,10 +1649,7 @@ BMLMOptimization <- R6::R6Class(
         private$.logToOutputDirectory(
           message = paste0(
             "BMLM version: ",
-            currentVersion,
-            " (branch: ",
-            currentBranch,
-            ")"
+            currentVersion
           )
         )
       }
@@ -1684,7 +1663,7 @@ BMLMOptimization <- R6::R6Class(
 
       tryCatch(
         {
-          # Convert Excel config to JSON-compatible list structure
+          # Convert Excel config to JSON-compatible list structure (original, unadjusted)
           configStructure <- ospsuite.reportingframework:::.rfExcelFileToListStructure(
             configPath
           )

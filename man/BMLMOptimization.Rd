@@ -21,8 +21,8 @@ Typical usage follows this sequence:
 \item \strong{Optimize}: Call \code{startOptimization()} to run the optimization
 \item \strong{Check}: Use \verb{check*()} methods to visualize results (e.g., \code{checkPredictedVsTime()},
 \code{checkResidualsAsQQ()}, \code{checkCorrelations()})
-\item \strong{Export}: Call \verb{export*()} methods to save results (e.g., \code{exportResultAsPopulation()},
-\code{exportFinalValuesToBMLConfigTable()})
+\item \strong{Export}: Call \verb{export*()} or \verb{reconstruct*()} methods to save results (e.g., \code{exportModelParametersToConfigTables()},
+\code{exportIndividualValuesToConfigTable()}, \code{reconstructBMLMConfiguration()})
 }
 }
 
@@ -80,6 +80,22 @@ Clean up the status of the optimization run
 
 This method checks the status of the optimization run and updates it accordingly.
 
+
+## ------------------------------------------------
+## Method `BMLMOptimization$reconstructBMLMConfiguration()`
+## ------------------------------------------------
+
+\dontrun{
+# After optimization completes
+myRun$reconstructBMLMConfiguration(projectConfiguration)
+# Now BMLMConfiguration.xlsx has final optimized values
+# and can be used as template for next optimization
+}
+Get Current Configuration Table
+
+Retrieves the current parameter configuration from the BMLM configuration Excel file,
+including final optimized values if optimization has completed.
+
 }
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
@@ -104,12 +120,11 @@ This validates all inputs and prepares directories and data structures for optim
     \item \href{#method-BMLMOptimization-initialize}{\code{BMLMOptimization$new()}}
     \item \href{#method-BMLMOptimization-cleanUpStatus}{\code{BMLMOptimization$cleanUpStatus()}}
     \item \href{#method-BMLMOptimization-print}{\code{BMLMOptimization$print()}}
-    \item \href{#method-BMLMOptimization-resetOutputDirectory}{\code{BMLMOptimization$resetOutputDirectory()}}
     \item \href{#method-BMLMOptimization-exportIndividualResultsToPkml}{\code{BMLMOptimization$exportIndividualResultsToPkml()}}
     \item \href{#method-BMLMOptimization-exportIndividualValuesToConfigTable}{\code{BMLMOptimization$exportIndividualValuesToConfigTable()}}
     \item \href{#method-BMLMOptimization-exportModelParametersToConfigTables}{\code{BMLMOptimization$exportModelParametersToConfigTables()}}
     \item \href{#method-BMLMOptimization-exportHyperParametersToConfigTables}{\code{BMLMOptimization$exportHyperParametersToConfigTables()}}
-    \item \href{#method-BMLMOptimization-exportFinalValuesToBMLConfigTable}{\code{BMLMOptimization$exportFinalValuesToBMLConfigTable()}}
+    \item \href{#method-BMLMOptimization-reconstructBMLMConfiguration}{\code{BMLMOptimization$reconstructBMLMConfiguration()}}
     \item \href{#method-BMLMOptimization-getCurrentConfigTable}{\code{BMLMOptimization$getCurrentConfigTable()}}
     \item \href{#method-BMLMOptimization-checkResidualsAsQQ}{\code{BMLMOptimization$checkResidualsAsQQ()}}
     \item \href{#method-BMLMOptimization-checkResidualsVsTime}{\code{BMLMOptimization$checkResidualsVsTime()}}
@@ -139,6 +154,7 @@ This validates all inputs and prepares directories and data structures for optim
   runName,
   scenarioList,
   dataObserved,
+  filename = "BMLMConfiguration.xlsx",
   seed = 1234
 )}
     \if{html}{\out{</div>}}
@@ -211,29 +227,11 @@ Print properties and status of the BMLMOptimization object
 \if{latex}{\out{\hypertarget{method-BMLMOptimization-print}{}}}
 \subsection{\code{BMLMOptimization$print()}}{
   This method prints the current properties and status of the BMLMOptimization object to the console.
-Reset output directory with confirmation
-
-Interactively prompts user to confirm reset of output directory.
-Preserves the optimization log file for audit trail.
+This function exports individual results to a PKML file for a specified individual ID across scenarios.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{BMLMOptimization$print()}
     \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-BMLMOptimization-resetOutputDirectory"></a>}}
-\if{latex}{\out{\hypertarget{method-BMLMOptimization-resetOutputDirectory}{}}}
-\subsection{\code{BMLMOptimization$resetOutputDirectory()}}{
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{BMLMOptimization$resetOutputDirectory()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    invisible(NULL)
-This function exports individual results to a PKML file for a specified individual ID across scenarios.
   }
 }
 
@@ -355,12 +353,11 @@ This function exports global parameters from the provided data table to a new sh
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including the path to the model parameters file.}
       \item{\code{overwrite}}{A boolean indicating whether to overwrite an existing sheet.
-This function saves final values from a provided data table to specified sheets in an Excel workbook.
+Reconstruct BMLM Configuration from Optimization Results
 
-Export Final Values to BMLM Configuration
-
-Saves all optimized parameter values back to the BMLM configuration file.
-Updates the Prior and IndividualStartValues sheets with final optimized values.}
+Reconstructs a BMLMConfiguration.xlsx file from optimization results stored in the output directory.
+This creates a new configuration file with final optimized parameter values that can be used
+as a template for subsequent optimizations.}
       \item{\code{dtList}}{A list of data.tables containing the prior values.}
       \item{\code{runName}}{A string representing the name of the run.}
     }
@@ -369,36 +366,57 @@ Updates the Prior and IndividualStartValues sheets with final optimized values.}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-BMLMOptimization-exportFinalValuesToBMLConfigTable"></a>}}
-\if{latex}{\out{\hypertarget{method-BMLMOptimization-exportFinalValuesToBMLConfigTable}{}}}
-\subsection{\code{BMLMOptimization$exportFinalValuesToBMLConfigTable()}}{
+\if{html}{\out{<a id="method-BMLMOptimization-reconstructBMLMConfiguration"></a>}}
+\if{latex}{\out{\hypertarget{method-BMLMOptimization-reconstructBMLMConfiguration}{}}}
+\subsection{\code{BMLMOptimization$reconstructBMLMConfiguration()}}{
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{BMLMOptimization$exportFinalValuesToBMLConfigTable(projectConfiguration)}
+    \preformatted{BMLMOptimization$reconstructBMLMConfiguration(
+  projectConfiguration,
+  filename = "BMLMConfiguration.xlsx",
+  overwrite = FALSE
+)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{projectConfiguration}}{A ProjectConfiguration object containing project configuration details, including paths to Excel files.}
+      \item{\code{filename}}{Character string specifying the name of the BMLMConfiguration.xlsx file to create (default: "BMLMConfiguration.xlsx").}
+      \item{\code{overwrite}}{Logical indicating whether to overwrite an existing BMLMConfiguration.xlsx file (default: FALSE).}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    This function updates:
-\itemize{
-\item Prior sheet: Global and hyperparameter final values
-\item IndividualStartValues sheet: Individual-specific optimized parameter values
+    This function:
+\enumerate{
+\item Creates/refreshes BMLMConfiguration.xlsx in the configurations folder via addBMLMPConfiguration()
+\item Loads configuration from optimization output directory (CSV files)
+\item Retrieves best optimization results
+\item Updates the configuration file with final optimized parameter values
+\item Saves Prior and IndividualStartValues sheets with final values
 }
 
-Preserves optimization results for reproducibility and documentation.
+The outputDir is the source of truth for run state; the configuration file is derived from it.
 
 For complete export workflow information, see the
 "Exporting Optimization Results" vignette: \code{vignette("05-exporting-results")}
+  }
+  \subsection{Returns}{
+    Invisible NULL. Creates/updates BMLMConfiguration.xlsx in projectConfiguration$configurationsFolder.
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{# After optimization completes
+myRun$reconstructBMLMConfiguration(projectConfiguration)
+# Now BMLMConfiguration.xlsx has final optimized values
+# and can be used as template for next optimization
 Get Current Configuration Table
 
 Retrieves the current parameter configuration from the BMLM configuration Excel file,
 including final optimized values if optimization has completed.
+}
+    \if{html}{\out{</div>}}
   }
 }
 
