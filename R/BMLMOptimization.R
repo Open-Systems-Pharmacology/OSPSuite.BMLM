@@ -570,7 +570,7 @@ BMLMOptimization <- R6::R6Class(
 
           # Copy empty template to target (pristine formatting)
           file.copy(
-            BMLM_CONFIG_TEMPLATE_PATH,
+            .getBMLMConfigTemplatePath(),
             configPath,
             overwrite = overwrite
           )

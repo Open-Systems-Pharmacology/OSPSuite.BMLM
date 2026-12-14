@@ -3,7 +3,7 @@ skip_on_cran()
 
 # Setup BMLMOptimization object once for all tests
 testProj <- createBMLMTestProject(
-  analysisSubfolderName = "UC6a",
+  analysisSubfolderName = "UC7a",
   loadData = TRUE,
   createScenarios = TRUE,
   configStatus = 2

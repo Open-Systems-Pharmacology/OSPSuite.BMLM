@@ -63,7 +63,7 @@ digraph BMLM_Workflow {
   graph [rankdir=TB, fontname=Helvetica, compound=true]
   node [shape=box, style=filled, fontname=Helvetica, margin=0.2]
   edge [fontname=Helvetica]
-  
+
   # Styling
   node [fillcolor='#E8F4F8']
 
@@ -77,7 +77,7 @@ digraph BMLM_Workflow {
     observed [label='Observed Data\n(from Reporting Framework)', fillcolor='#FFE6E6']
     rf_config [label='Reporting Framework\nScenarios', fillcolor='#FFE6E6']
   }
-  
+
   # Update reporting Framework
   subgraph cluster_input_new {
     label='Input Files for new analysis'
@@ -110,7 +110,7 @@ digraph BMLM_Workflow {
     bmlm_config_new [label='BMLMConfigurationNew.xlsx\n(with optimized values)', fillcolor='#A5D6A7']
 
   }
-  
+
   # Optimization initialization
   subgraph cluster_init {
     label='Optimization Initialization'

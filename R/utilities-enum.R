@@ -57,9 +57,11 @@ BMLM_INITIAL_CONFIG_FILENAME <- "BMLM_CONFIG.json"
 #' Path to BMLM configuration template Excel file
 #' @keywords internal
 #' @noRd
-BMLM_CONFIG_TEMPLATE_PATH <- system.file(
-  "templates",
-  "BMLMConfiguration.xlsx",
-  package = "ospsuite.bmlm"
-)
+.getBMLMConfigTemplatePath <- function() {
+  system.file(
+    "templates",
+    "BMLMConfiguration.xlsx",
+    package = "ospsuite.bmlm"
+  )
+}
 # nolint end: camelCase

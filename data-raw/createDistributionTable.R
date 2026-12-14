@@ -19,10 +19,10 @@ availableDistributions <- intersect(
 hyperParameters <-
   stats::setNames(
     lapply(availableDistributions, function(distributionName) {
-      checkmate::assertChoice(x = distributionName, getAllDistributions())
-
       return(setdiff(
-        names(formals(eval(parse(text = paste0("stats::d", distributionName))))),
+        names(formals(eval(parse(
+          text = paste0("stats::d", distributionName)
+        )))),
         c("x", "log")
       ))
     }),
@@ -44,9 +44,12 @@ for (distribution in names(hyperParameters)) {
   for (parameter in parameters) {
     # Get the default value if it exists
     startValue <- NA
-    if (parameter %in% names(args) &&
-      !is.symbol(args[[parameter]]) && # nolint identation
-      !is.language(args[[parameter]])) {
+    if (
+      parameter %in%
+        names(args) &&
+        !is.symbol(args[[parameter]]) && # nolint identation
+        !is.language(args[[parameter]])
+    ) {
       startValue <- args[[parameter]]
     }
 
@@ -56,7 +59,8 @@ for (distribution in names(hyperParameters)) {
     startValue <- NA
     scaling <- SCALING$linear
 
-    switch(paste(distribution, parameter, sep = "_"),
+    switch(
+      paste(distribution, parameter, sep = "_"),
       norm_mean = {
         minValue <- "minValue"
         maxValue <- "maxValue"
@@ -99,18 +103,24 @@ distributionTable <- rbind(distributionList)
 # add lnorm_geomean
 newLines <- distributionTable[distribution == "lnorm"]
 newLines[, distribution := "lnorm_geomean"]
-newLines[parameter == "meanlog", `:=`(
-  parameter = "geomean",
-  minValue = "minValue",
-  maxValue = "maxValue",
-  startValue = "startValue",
-  scaling = SCALING$log
-)]
-newLines[parameter == "sdlog", `:=`(
-  parameter = "geosd",
-  minValue = 1,
-  scaling = SCALING$linear
-)]
+newLines[
+  parameter == "meanlog",
+  `:=`(
+    parameter = "geomean",
+    minValue = "minValue",
+    maxValue = "maxValue",
+    startValue = "startValue",
+    scaling = SCALING$log
+  )
+]
+newLines[
+  parameter == "sdlog",
+  `:=`(
+    parameter = "geosd",
+    minValue = 1,
+    scaling = SCALING$linear
+  )
+]
 
 distributionTable <- rbind(
   distributionTable,
