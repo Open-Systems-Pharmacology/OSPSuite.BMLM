@@ -143,7 +143,6 @@ plotDistributions <- function(
   if (nrow(dtList$startValues) == 0) {
     stop(messages$errorNoDistributedParameters())
   }
-
   plotData <- .prepareDataForDistributionPlot(
     dtList = dtList,
     statusList = statusList,
@@ -154,6 +153,11 @@ plotDistributions <- function(
 
   dtValues <- plotData[valueMode == PARAMETERTYPE$individual] %>%
     setorderv(c("label", "status", "statusValue"))
+
+  # Check if any distributed individual parameters remain after filtering
+  if (nrow(dtValues) == 0) {
+    stop(messages$errorNoDistributedParameters())
+  }
 
   dtValues[, ecdf := seq_len(.N) / .N, by = c("status", "label")]
 
@@ -168,6 +172,8 @@ plotDistributions <- function(
     dtStartValues = dtValues,
     identifier = c("name", "categoricCovariate", "status"),
     colsToKeep = c(
+      "name",
+      "categoricCovariate",
       "hyperParameter",
       "hyperDistribution",
       "logTruncationOffset",
@@ -300,6 +306,13 @@ plotBestVsStartParameter <- function(
         title = title
       ) +
       theme(aspect.ratio = 1)
+
+    # Apply scale transformation if log
+    if (xyScale == "log") {
+      plotObject <- plotObject +
+        scale_x_continuous(trans = "log10") +
+        scale_y_continuous(trans = "log10")
+    }
 
     plotList[[paste(
       "best_vs_start",
@@ -698,7 +711,6 @@ plotParameterValuesVsPrior <- function(
       )
     ))
   ]
-
   hyperParameter <- hyperParameter %>%
     merge(
       dtPrior[, c(

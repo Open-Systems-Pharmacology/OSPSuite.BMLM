@@ -145,7 +145,7 @@ plotPredictedVsTime <- function(
     ) {
       plotObject <- plotObject +
         scale_shape_manual(
-          values = c("FALSE" = "circle", "TRUE" = "circle open")
+          values = c("FALSE" = "circle", "TRUE" = "circleOpen")
         )
     }
 

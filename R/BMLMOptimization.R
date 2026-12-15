@@ -752,6 +752,7 @@ BMLMOptimization <- R6::R6Class(
       filterScenarioName = NULL,
       ...
     ) {
+      xyScale <- match.arg(xyScale)
       private$.checkResiduals(
         plotFunction = plotPredictedVsObserved,
         nCols = nCols,
@@ -792,6 +793,7 @@ BMLMOptimization <- R6::R6Class(
       filterScenarioName = NULL,
       ...
     ) {
+      yScale <- match.arg(yScale)
       dtRes <- private$.updatePredictedValues(
         filterOutputPathId = filterOutputPathId,
         filterScenarioName = filterScenarioName
@@ -826,7 +828,7 @@ BMLMOptimization <- R6::R6Class(
     #' @param nPlotsPopulation Number of plots in one figure for correlations with population
     checkCorrelations = function(
       method = "spearman",
-      statusToShow = c("best", "current", "start"),
+      statusToShow = "best",
       corCut = 0.5,
       pValueCut = 0.1,
       nPlotsPopulation = 12

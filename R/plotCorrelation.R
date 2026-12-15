@@ -390,9 +390,9 @@ preparePopulationForCorrelationCheck <- function(scenarioList, dtMappedPaths) {
   dtPop <- .excludeIdenticalFactors(dtPop)
   return(list(
     numerics = dtPop %>%
-      dplyr::select(c("ObservedIndividualId", numericColumns)),
+      dplyr::select(c("ObservedIndividualId", dplyr::all_of(numericColumns))),
     factors = dtPop %>%
-      dplyr::select(c("ObservedIndividualId", !numericColumns))
+      dplyr::select(c("ObservedIndividualId", !dplyr::all_of(numericColumns)))
   ))
 }
 
